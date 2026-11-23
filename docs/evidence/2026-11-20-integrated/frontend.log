@@ -1,0 +1,181 @@
+
+> flutterforge@0.3.0 test:frontend
+> vitest run
+
+
+ RUN  v2.1.9 /Users/ulavayyak/Downloads/flutterforge 15-27
+
+(node:88397) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:88400) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:88399) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:88394) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:88401) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:88393) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:88392) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/components/landing/LimeCarousel.test.tsx (18 tests) 2361ms
+   ✓ LimeCarousel > exposes one slide at a time in a labeled carousel without focusable inactive text 397ms
+ ✓ src/features/workspace/RevisionHistory.test.tsx (5 tests) 1616ms
+   ✓ RevisionHistory > renders revisions and restores via the inline confirm, then refreshes the list 689ms
+   ✓ RevisionHistory > renders pending approvals with a risk chip; Approve posts the decision and the row disappears after refresh 325ms
+   ✓ RevisionHistory > toggles to the audit view: lists entries and verifies the chain (ok and broken) 354ms
+ ✓ src/agent/llmClient.test.ts (22 tests) 4069ms
+   ✓ callLLM — timeout > throws LLMTimeoutError when fetch never resolves (1s budget = clamp floor) 3014ms
+   ✓ callLLM — timeout > streaming path aborts the underlying request on timeout 1004ms
+ ✓ src/pages/AuthPages.test.tsx (8 tests) 3573ms
+   ✓ LoginPage > renders the Lime & Agents design elements on login page 387ms
+   ✓ LoginPage > validates empty inputs and displays alert 438ms
+   ✓ LoginPage > calls signIn on submit and navigates to dashboard on success 666ms
+   ✓ SignupPage > validates password length and displays error 754ms
+   ✓ SignupPage > calls signUp and handles success confirmation 787ms
+   ✓ ForgotPasswordPage > renders reset form and submits recovery request 405ms
+(node:88538) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:88540) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/dashboard/sections/Sections.test.tsx (13 tests) 3823ms
+   ✓ DeploymentsSection > lists only deployed apps with workspace and live links 495ms
+   ✓ UsageSection > hands plan management to the embedded billing page 310ms
+   ✓ ProfileSection > saves the display name and avatar 498ms
+   ✓ ProfileSection > rejects an invalid avatar URL without saving 407ms
+   ✓ AgentsSection > opens the wizard with a typed brief 898ms
+(node:88537) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/preWriteValidator.test.ts (13 tests) 29ms
+(node:88637) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/chatAnswer.test.ts (6 tests) 271ms
+ ✓ src/features/workspace/GenerationStudio.test.tsx (5 tests) 6614ms
+   ✓ GenerationStudio > compiles a brief and renders the app spec with entity and screen counts 3169ms
+   ✓ GenerationStudio > forges, posts the right body, streams run events and lands the quality report 630ms
+   ✓ GenerationStudio > surfaces a failed fetch as human text with a retry action and does not crash 1598ms
+   ✓ GenerationStudio > disables Forge without a prompt and while a run is active 940ms
+stderr | src/pages/LimeLandingPage.test.tsx > Homepage > shows the new design at the canonical home URL when entering /
+You have Reduced Motion enabled on your device. Animations may not appear as expected.. For more information and steps for solving, visit https://motion.dev/troubleshooting/reduced-motion-disabled
+
+(node:88692) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:88691) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+stderr | src/pages/AgentsLandingPage.test.tsx > Agents landing page > keeps home and section destinations reachable from Agents navigation
+You have Reduced Motion enabled on your device. Animations may not appear as expected.. For more information and steps for solving, visit https://motion.dev/troubleshooting/reduced-motion-disabled
+
+(node:88732) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:88734) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/workspace/AIBuilderPanel.test.tsx (11 tests) 5013ms
+   ✓ AIBuilderPanel realtime chat > renders chat tokens before the send request finishes 1947ms
+   ✓ AIBuilderPanel realtime chat > sends Chat mode and keeps retries read-only after switching the composer to Build 882ms
+   ✓ AIBuilderPanel retry and wizard handoff > never auto-starts a handoff over an existing conversation with files 466ms
+   ✓ AIBuilderPanel stop, keyboard and accessibility > shows Stop only while streaming, cancels the request and retains the partial reply 370ms
+   ✓ AIBuilderPanel stop, keyboard and accessibility > closes an open popover or dialog with Escape 487ms
+ ✓ src/components/ui/sidebar.test.tsx (8 tests) 748ms
+   ✓ SidebarProvider > starts expanded on desktop and collapses from the trigger 413ms
+ ✓ src/agent/chatIntent.test.ts (8 tests) 45ms
+ ✓ src/features/dashboard/DashboardSidebar.test.tsx (7 tests) 2036ms
+   ✓ DashboardSidebar navigation > renders the Platform, Workspace and Account groups 622ms
+   ✓ DashboardSidebar navigation > links each section to its own dashboard route 575ms
+(node:88865) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:88866) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/chatContext.test.ts (3 tests) 7ms
+(node:88868) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:88932) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/pages/WorkspacePage.test.tsx (6 tests) 488ms
+ ✓ src/features/workspace/chat/ChatTranscript.test.tsx (6 tests) 748ms
+   ✓ ChatTranscript > renders every message passed to it 391ms
+(node:88983) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/pages/LimeLandingPage.test.tsx (10 tests) 6849ms
+   ✓ Homepage > shows the new design at the canonical home URL when entering / 810ms
+   ✓ Homepage > links navigation to current sections without retired-homepage links 329ms
+   ✓ Homepage > opens the Agents page from Landing navigation 426ms
+   ✓ Homepage > updates the Pro monthly equivalent and annual total when billing changes 604ms
+   ✓ Homepage > carries a trimmed app idea through signup in navigation state and session storage 2621ms
+   ✓ Homepage > still forwards the idea if browser storage is blocked 703ms
+   ✓ Homepage > sends signed-in builders to their dashboard instead of signup 713ms
+ ✓ src/features/workspace/chat/CodeBlock.test.tsx (5 tests) 310ms
+(node:89009) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89008) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/chatHistory.test.ts (4 tests) 8ms
+ ✓ src/features/dashboard/sections/ProjectsSection.test.tsx (4 tests) 1031ms
+   ✓ ProjectsSection create card > renders Create new app as the first card in the project grid 625ms
+ ✓ src/pages/AgentsLandingPage.test.tsx (7 tests) 7583ms
+   ✓ Agents landing page > keeps home and section destinations reachable from Agents navigation 1477ms
+   ✓ Agents landing page > keeps home and section destinations reachable from Agents quick navigation 943ms
+   ✓ Agents landing page > moves a complete library prompt into the focused builder field 2059ms
+   ✓ Agents landing page > keeps blank prompts from navigating and trims a valid brief 1073ms
+   ✓ Agents landing page > keeps navigation state when storage is blocked 719ms
+   ✓ Agents landing page > opens the dashboard for an authenticated builder 766ms
+   ✓ Agents landing page > keeps source and build views keyboard accessible 545ms
+ ✓ src/components/landing/PromptLibrary.test.tsx (6 tests) 2298ms
+   ✓ Prompt library > provides category navigation to each actual section 529ms
+   ✓ Prompt library > uses the full prompt rather than its visual truncation 357ms
+   ✓ Prompt library > copies the complete prompt and announces completion 419ms
+   ✓ Prompt library > keeps a matching live film at the top of each section 436ms
+(node:89053) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/engineClient.test.ts (4 tests) 19ms
+(node:89061) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/visualEditorClient.test.ts (3 tests) 4ms
+(node:89099) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89100) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89094) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/utils/versionDiff.test.ts (4 tests) 9ms
+(node:89103) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/dashboard/CreateProjectWizard.test.tsx (2 tests) 3063ms
+   ✓ CreateProjectWizard generation handoff > passes the project and initial prompt into workspace navigation 1893ms
+   ✓ CreateProjectWizard generation handoff > shows create failures and unlocks the form for retry 1168ms
+(node:89108) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ src/features/workspace/VisualEditorInspector.test.tsx (2 tests | 2 failed) 280ms
+   × edits selected widget properties and exposes the actual source diff and undo 204ms
+     → Invalid Chai property: toHaveTextContent
+   × blocks stale or conflicting mutations and requires source reconciliation 75ms
+     → Invalid Chai property: toBeDisabled
+(node:89112) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89123) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/stores/workspace.store.test.ts (3 tests) 34ms
+ ✓ src/features/workspace/EngineerControls.test.tsx (2 tests) 1173ms
+   ✓ engine collaboration controls > submits the exact pending approval and an explicit rejection 688ms
+   ✓ engine collaboration controls > preserves an instruction when submission fails 458ms
+(node:89129) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89134) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89135) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89137) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/workspace/ResizeHandle.test.tsx (2 tests) 107ms
+ ✓ src/features/workspace/BuildBreak.test.tsx (1 test) 323ms
+   ✓ keeps the puzzle playable across build updates and resets on a new game 322ms
+ ✓ src/features/workspace/ProjectConnectors.test.tsx (1 test) 1032ms
+   ✓ syncs a repository and sends the saved revision on disconnect 1029ms
+ ✓ src/features/workspace/GeneratorPanel.test.tsx (1 test) 872ms
+   ✓ single engineer configuration > keeps project skills editable without offering delegation 871ms
+ ✓ src/components/ui/Dropdown.test.tsx (1 test) 1058ms
+   ✓ Dropdown keyboard interaction > opens from the keyboard, invokes actions, and restores focus on Escape 1043ms
+ ❯ src/features/workspace/EngineerPreviewPanel.test.tsx (2 tests | 1 failed) 1967ms
+   ✓ changes device, orientation and zoom without reloading, then compiles the current source 1021ms
+   × selects a widget from its instrumented frame, applies a guarded edit and refreshes project files 945ms
+     → Invalid Chai property: toHaveTextContent

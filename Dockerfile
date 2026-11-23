@@ -17,6 +17,7 @@ ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
 COPY package*.json ./
 RUN npm ci
 COPY server ./server
+COPY scripts/copy-platform-assets.mjs ./scripts/copy-platform-assets.mjs
 COPY tsconfig.json ./
 RUN npm run build:server
 # Prune to production dependencies for the final image.
@@ -27,13 +28,13 @@ FROM node:24-alpine
 
 WORKDIR /app
 ENV NODE_ENV=production \
-    HOST=0.0.0.0 \
+    HOST=127.0.0.1 \
     PORT=8787 \
-    FLUTTERFORGE_ALLOW_REMOTE=1 \
     FLUTTERFORGE_DATA_DIR=/data/.flutterforge
 
 # Unprivileged user for the app; /data holds workspaces, previews and caches.
-RUN addgroup -S flutterforge && adduser -S flutterforge -G flutterforge \
+RUN apk add --no-cache docker-cli ca-certificates \
+  && addgroup -S flutterforge && adduser -S flutterforge -G flutterforge \
   && mkdir -p /data && chown -R flutterforge:flutterforge /data
 
 COPY --from=server /app/node_modules ./node_modules
@@ -41,9 +42,8 @@ COPY --from=server /app/dist-server ./dist-server
 COPY --from=web /app/dist ./dist
 COPY package.json ./
 
-# The harness engine (dsh) is optional at runtime: when it is not mounted the
-# UI still loads and the browser-side agent remains available as a fallback.
-# Mount a Linux DeepSeek Harness runtime and set DSH_BIN to enable it.
+# The autonomous engine requires an isolated Flutter worker and provider.
+# See docker-compose.selfhost.yml for the supported single-operator topology.
 EXPOSE 8787
 VOLUME ["/data"]
 

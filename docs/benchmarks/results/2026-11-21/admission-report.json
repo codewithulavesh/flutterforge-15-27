@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "benchmark": "sqlite-engine-admission",
+  "generatedAt": "2026-11-20T21:38:57.713Z",
+  "scope": "Single host, one Node process, four independent SQLite connections, 20 simultaneous async claims per burst. No model calls, Flutter builds, browser work or multi-host scheduling.",
+  "node": "v26.3.0",
+  "platform": "darwin/arm64",
+  "limits": {
+    "global": 4,
+    "perTenant": 2,
+    "leaseMs": 120000
+  },
+  "interpretation": "Small deterministic overload/correctness workload. Latency percentiles are descriptive for this local sample, not a production capacity or generation-throughput SLO.",
+  "bursts": [
+    {
+      "label": "global-capacity",
+      "requests": 20,
+      "admitted": 4,
+      "rejected": 16,
+      "activeClaims": 4,
+      "expectedAdmissions": 4,
+      "elapsedMs": 2.27854099999999,
+      "p50Ms": 1.6483340000000055,
+      "p95Ms": 1.9589169999999996,
+      "passed": true,
+      "samples": [
+        {
+          "outcome": "admitted",
+          "latencyMs": 1.2228330000000085
+        },
+        {
+          "outcome": "admitted",
+          "latencyMs": 1.105125000000001
+        },
+        {
+          "outcome": "admitted",
+          "latencyMs": 1.0602910000000065
+        },
+        {
+          "outcome": "admitted",
+          "latencyMs": 1.0197080000000085
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.9938330000000093
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.9589169999999996
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.9257500000000078
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.8923750000000013
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.858542
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.820333000000005
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.7841669999999965
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.7487500000000011
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.7136660000000035
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.6801670000000115
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.6483340000000055
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.6149169999999913
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.580791000000005
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.5472910000000013
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.5156669999999934
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.4827089999999998
+        }
+      ]
+    },
+    {
+      "label": "tenant-isolation",
+      "requests": 20,
+      "admitted": 2,
+      "rejected": 18,
+      "activeClaims": 2,
+      "expectedAdmissions": 2,
+      "elapsedMs": 0.9899589999999989,
+      "p50Ms": 0.6370419999999939,
+      "p95Ms": 0.9050419999999946,
+      "passed": true,
+      "samples": [
+        {
+          "outcome": "admitted",
+          "latencyMs": 0.9050419999999946
+        },
+        {
+          "outcome": "admitted",
+          "latencyMs": 0.8701250000000016
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.9079580000000078
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.8722920000000016
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.8317079999999919
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.794667000000004
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.7634999999999934
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.7317919999999987
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.6999160000000018
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.6681250000000034
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.6370419999999939
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.6035419999999903
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.5680830000000014
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.5346250000000055
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.4973329999999976
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.46529199999999094
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.431083000000001
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.3987910000000028
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.36650000000000205
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.32783299999999826
+        }
+      ]
+    },
+    {
+      "label": "after-release",
+      "requests": 20,
+      "admitted": 4,
+      "rejected": 16,
+      "activeClaims": 4,
+      "expectedAdmissions": 4,
+      "elapsedMs": 2.051333000000014,
+      "p50Ms": 1.3494159999999908,
+      "p95Ms": 1.9407499999999942,
+      "passed": true,
+      "samples": [
+        {
+          "outcome": "admitted",
+          "latencyMs": 1.9714580000000126
+        },
+        {
+          "outcome": "admitted",
+          "latencyMs": 1.9407499999999942
+        },
+        {
+          "outcome": "admitted",
+          "latencyMs": 1.9085409999999996
+        },
+        {
+          "outcome": "admitted",
+          "latencyMs": 1.8737919999999946
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.9107919999999865
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.7717919999999907
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.678541999999993
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.5705829999999992
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.4832079999999905
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.4297910000000087
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.3494159999999908
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.2567920000000044
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.165417000000005
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.0824170000000066
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 1.0202079999999825
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.9298330000000021
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.8487909999999914
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.773333000000008
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.7040409999999895
+        },
+        {
+          "outcome": "rejected",
+          "latencyMs": 0.607042000000007
+        }
+      ]
+    }
+  ],
+  "ttl": {
+    "simulatedLeaseExpiry": true,
+    "oldOwnerRenewed": false,
+    "replacementStillOwned": true,
+    "passed": true
+  },
+  "finalActiveClaims": 0,
+  "passed": true
+}

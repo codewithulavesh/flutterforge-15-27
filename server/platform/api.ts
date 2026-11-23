@@ -1,6 +1,10 @@
+import { saveSpecInput, milestoneInput } from './engine/productSpec.js';
+import { maxImageUrlLength } from './engine/inputImages.js';
 import { connectorMutation, listProjectConnectors, updateProjectConnector } from './connectors/projectConnectors.js';
 import { loadGeneratorSettings, saveGeneratorSettings } from './engine/generatorSettings.js';
+import { planInput } from './engine/plan.js';
 import { EngineerRuntime } from './engine/runtime.js';
+import { validateWorkspaceOrigin } from './visualEditor/origin.js';
 import { z } from 'zod';
 /**
  * Platform HTTP API.
@@ -155,6 +159,8 @@ export function isPlatformPath(pathname: string): boolean {
 
 
 const engineerInput = z.object({
+  executionMode: z.enum(['chat', 'build']).default('build'),
+  images: z.array(z.string().max(maxImageUrlLength)).max(3).optional(),
   specialists: z.array(z.enum(['planner', 'reviewer'])).max(2).optional(),
   prompt: z.string().trim().min(1).max(32000),
   files: z.array(z.object({ path: z.string().min(1).max(500), content: z.string().max(2 * 1024 * 1024) })).max(3000).optional(),
@@ -454,8 +460,18 @@ for (const method of ['GET', 'POST']) {
   });
 }
 
-for (const operation of ['run', 'build', 'state', 'events', 'files', 'resume', 'instruction', 'pause', 'cancel', 'edit-file'] as const) {
-  const method = ['state', 'events', 'files'].includes(operation) ? 'GET' : 'POST';
+add('POST', '/api/platform/engine/projects/:projectId/spec', async ({ res, params, principal, platform, body }) => {
+  const projectId = params.projectId;
+  if (!projectId || projectId.length > 128) throw new ValidationError('Invalid projectId.');
+  requirePermission(principal, 'project:write', projectId);
+  const parsed = saveSpecInput.safeParse(body);
+  if (!parsed.success) throw new ValidationError('Invalid specification.');
+  const runtime = await getEngineer(platform);
+  sendJson(res, 200, await runtime.saveSpec({ projectId, tenantId: principal.tenantId, actor: principal.userId }, parsed.data));
+});
+
+for (const operation of ['run', 'plan', 'spec', 'milestone', 'build', 'state', 'events', 'files', 'resume', 'instruction', 'pause', 'cancel', 'edit-file', 'checkpoints', 'restore-checkpoint'] as const) {
+  const method = ['state', 'events', 'files', 'spec', 'checkpoints'].includes(operation) ? 'GET' : 'POST';
   add(method, `/api/platform/engine/projects/:projectId/${operation}`, async ({ req, res, params, body, platform, principal, url }) => {
     const projectId = params.projectId;
     if (!projectId || projectId.length > 128) throw new ValidationError('Invalid projectId.');
@@ -466,11 +482,37 @@ for (const operation of ['run', 'build', 'state', 'events', 'files', 'resume', '
       if (!expensiveRouteBucket.consume(principal.userId).allowed) throw new RateLimitError(60000);
       const parsed = engineerInput.safeParse(body);
       if (!parsed.success) throw new ValidationError(parsed.error.message);
-      sendJson(res, 202, await runtime.start(identity, parsed.data.prompt, parsed.data.files as Array<{ path: string; content: string }>, {}, parsed.data.specialists));
+      sendJson(res, 202, await runtime.start(identity, parsed.data.prompt, parsed.data.files as Array<{ path: string; content: string }>, {}, parsed.data.specialists, parsed.data.images, undefined, parsed.data.executionMode));
+    } else if (operation === 'spec') {
+      sendJson(res, 200, await runtime.getSpec(identity));
+    } else if (operation === 'milestone') {
+      const parsed = milestoneInput.safeParse(body);
+      if (!parsed.success) throw new ValidationError('Invalid milestone request.');
+      if (!expensiveRouteBucket.consume(principal.userId).allowed) throw new RateLimitError(60000);
+      sendJson(res, 202, await runtime.startMilestone(identity, parsed.data));
+    } else if (operation === 'plan') {
+      if (!expensiveRouteBucket.consume(principal.userId).allowed) throw new RateLimitError(60000);
+      const parsed = planInput.safeParse(body);
+      if (!parsed.success) throw new ValidationError('Invalid planning request or source excerpts.');
+      const abort = new AbortController();
+      const disconnect = () => abort.abort();
+      res.once('close', disconnect);
+      try { sendJson(res, 200, await runtime.plan(identity, parsed.data, abort.signal)); }
+      finally { res.off('close', disconnect); }
     } else if (operation === 'build') {
       if (!expensiveRouteBucket.consume(principal.userId).allowed) throw new RateLimitError(60000);
       sendJson(res, 202, await runtime.build(identity));
+    } else if (operation === 'checkpoints') {
+      sendJson(res, 200, { checkpoints: await runtime.checkpoints(identity) });
+    } else if (operation === 'restore-checkpoint') {
+      requirePermission(principal, 'project:write', projectId);
+      requirePermission(principal, 'project:rollback', projectId);
+      const parsed = z.object({ checkpointId: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/) }).strict().safeParse(body);
+      if (!parsed.success) throw new ValidationError('Invalid checkpoint restoration request.');
+      if (!expensiveRouteBucket.consume(principal.userId).allowed) throw new RateLimitError(60000);
+      sendJson(res, 202, await runtime.restoreCheckpoint(identity, parsed.data.checkpointId));
     } else if (operation === 'edit-file') {
+      requirePermission(principal, 'project:write', projectId);
       const parsed = z.object({ path: z.string().min(1).max(500), content: z.string().max(2 * 1024 * 1024).nullable(), expectedContent: z.string().nullable(), destination: z.string().min(1).max(500).optional() }).strict().safeParse(body);
       if (!parsed.success) throw new ValidationError(parsed.error.message);
       await runtime.editFile(identity, parsed.data.path, parsed.data.content, parsed.data.expectedContent, parsed.data.destination);
@@ -508,6 +550,27 @@ for (const operation of ['run', 'build', 'state', 'events', 'files', 'resume', '
       const heartbeat = setInterval(() => { if (!res.writableEnded) res.write(': heartbeat\n\n'); }, 15000);
       res.on('close', () => { clearInterval(heartbeat); unsubscribe(); });
     }
+  });
+}
+
+for (const operation of ['session', 'apply', 'undo', 'redo'] as const) {
+  add('POST', `/api/platform/engine/projects/:projectId/visual-editor/${operation}`, async ({ req, res, params, body, platform, principal }) => {
+    const projectId = params.projectId;
+    if (!projectId || projectId.length > 128) throw new ValidationError('Invalid projectId.');
+    requirePermission(principal, 'project:write', projectId);
+    requirePermission(principal, 'workflow:start', projectId);
+    if (!expensiveRouteBucket.consume(principal.userId).allowed) throw new RateLimitError(60000);
+    const sessionSchema = z.object({ parentOrigin: z.string().max(2048) }).strict();
+    const mutationSchema = z.object({ sessionId: z.string().regex(/^[a-f0-9]{48}$/), expectedRevision: z.string().regex(/^[a-f0-9]{64}$/) }).strict();
+    const schema = operation === 'session' ? sessionSchema : operation === 'apply' ? mutationSchema.extend({ widgetId: z.string().min(1).max(1000), property: z.enum(['text', 'color']), value: z.string().max(10000) }).strict() : mutationSchema;
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) throw new ValidationError('Invalid visual editor request.');
+    if (operation === 'session') {
+      const origin = validateWorkspaceOrigin(body.parentOrigin, platform.config.http.allowedOrigins, platform.config.auth.mode === 'local');
+      if (req.headers.origin && req.headers.origin !== origin) throw new ValidationError('Workspace origin does not match the request origin.');
+    }
+    const runtime = await getEngineer(platform);
+    sendJson(res, 200, await runtime.visualEditor({ projectId, tenantId: principal.tenantId, actor: principal.userId }, operation, parsed.data));
   });
 }
 

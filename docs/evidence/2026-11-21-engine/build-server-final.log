@@ -1,0 +1,4 @@
+
+> flutterforge@0.3.0 build:server
+> tsc -p server/tsconfig.json && node scripts/copy-platform-assets.mjs
+

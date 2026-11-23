@@ -316,8 +316,21 @@ export class ChromeBrowser implements BrowserPort {
     });
     await this.connection.send('Page.navigate', { url }, this.sessionId, 30_000);
     await load;
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    return this.readSnapshot();
+    // Flutter initializes its canvas/semantics after document load. Give it a
+    // bounded readiness window instead of returning an empty page as evidence.
+    let snapshot = await this.readSnapshot();
+    const deadline = Date.now() + 10_000;
+    while (!snapshot.text.trim() && snapshot.elements.length === 0 && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 250));
+      snapshot = await this.readSnapshot();
+    }
+    return snapshot;
+  }
+
+  async setViewport(width: number, height: number): Promise<void> {
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width < 320 || width > 2560 || height < 400 || height > 2000) throw new Error('Viewport dimensions exceed supported bounds.');
+    await this.connection.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, this.sessionId);
+    await new Promise(resolve => setTimeout(resolve, 250));
   }
 
   async snapshot(): Promise<BrowserSnapshot> {
@@ -389,7 +402,7 @@ export class ChromeBrowser implements BrowserPort {
     return `Pressed ${key}.`;
   }
 
-  async screenshot(name: string): Promise<string> {
+  async screenshot(_name: string): Promise<string> {
     const result = await this.connection.send('Page.captureScreenshot', { format: 'png', fromSurface: true }, this.sessionId, 30_000);
     return String(result?.data ?? '');
   }

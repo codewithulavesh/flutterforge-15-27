@@ -1,0 +1,23 @@
+{"command":["flutter","create","--platforms=web","--project-name=visual_acceptance","."],"exit":0,"stdout":"Recreating project ....\n  visual_acceptance.iml (created)\n  .gitignore (created)\n  web/favicon.png (created)\n  web/index.html (created)\n  web/manifest.json (created)\n  web/icons/Icon-maskable-512.png (created)\n  web/icons/Icon-192.png (created)\n  web/icons/Icon-maskable-192.png (created)\n  web/icons/Icon-512.png (created)\n  pubspec.yaml (created)\n  README.md (created)\n  lib/main.dart (created)\n  analysis_options.yaml (created)\n  .idea/runConfigurations/main_dart.xml (created)\n  .idea/libraries/Dart_SDK.xml (created)\n  .idea/libraries/KotlinJavaRuntime.xml (created)\n  .idea/modules.xml (created)\n  .idea/workspace.xml (created)\n  test/widget_test.dart (created)\nGot dependencies.\nWrote 19 files.\n\nAll done!\nYou can find general documentation for Flutter at: https://docs.flutter.dev/\nDetailed API documentation is available at: https://api.flutter.dev/\nIf you prefer video documentation, consider: https://www.youtube.com/c/flutterdev\n\nIn order to run your application, type:\n\n  $ flutter run\n\nYour application code is in ./lib/main.dart.\n\n","stderr":""}
+Retained /Users/ulavayyak/Downloads/flutterforge 15-27/.flutterforge/visual-acceptance/project-n4ESgX
+/Users/ulavayyak/Downloads/flutterforge 15-27/server/platform/sandbox/policy.ts:506
+    throw new SandboxError(code, decision.reason ?? 'Command denied by sandbox policy', {
+          ^
+
+SandboxError: dart: subcommand "run" is not allowed
+    at assertAllowed (/Users/ulavayyak/Downloads/flutterforge 15-27/server/platform/sandbox/policy.ts:506:11)
+    at DockerSandboxRunner.run (/Users/ulavayyak/Downloads/flutterforge 15-27/server/platform/sandbox/dockerRunner.ts:272:22)
+    at FlutterVisualEditor.run (/Users/ulavayyak/Downloads/flutterforge 15-27/server/platform/visualEditor/service.ts:85:47)
+    at FlutterVisualEditor.parse (/Users/ulavayyak/Downloads/flutterforge 15-27/server/platform/visualEditor/service.ts:113:31)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (/Users/ulavayyak/Downloads/flutterforge 15-27/server/platform/visualEditor/service.ts:159:61)
+    at async FlutterVisualEditor.exclusive (/Users/ulavayyak/Downloads/flutterforge 15-27/server/platform/visualEditor/service.ts:62:18)
+    at async <anonymous> (/Users/ulavayyak/Downloads/flutterforge 15-27/.flutterforge/visual-acceptance/run.ts:14:15) {
+  code: 'POLICY_DENIED',
+  details: {
+    argv: [ 'dart', 'run', 'parser.dart' ],
+    cwd: '/Users/ulavayyak/Downloads/flutterforge 15-27/.flutterforge/visual-acceptance/project-n4ESgX/.flutterforge/visual-editor/tools'
+  }
+}
+
+Node.js v26.3.0

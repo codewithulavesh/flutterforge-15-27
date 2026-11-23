@@ -55,8 +55,59 @@ export const MessageContent = ({
   <div
     className={cn(
       "is-user:dark flex w-fit min-w-0 max-w-full flex-col gap-2 overflow-hidden text-sm",
-      "group-[.is-user]:ml-auto group-[.is-user]:rounded-lg group-[.is-user]:bg-secondary group-[.is-user]:px-4 group-[.is-user]:py-3 group-[.is-user]:text-foreground",
+      "group-[.is-user]:ml-auto group-[.is-user]:rounded-2xl group-[.is-user]:bg-secondary group-[.is-user]:border group-[.is-user]:border-border/40 group-[.is-user]:px-4 group-[.is-user]:py-2.5 group-[.is-user]:text-foreground",
       "group-[.is-assistant]:text-foreground",
+      className
+    )}
+    {...props}
+  >
+    {children}
+  </div>
+);
+
+export type MessageAvatarProps = ComponentProps<"div"> & {
+  src?: string;
+  name?: string;
+  icon?: ReactElement | React.ReactNode;
+};
+
+export const MessageAvatar = ({
+  className,
+  src,
+  name,
+  icon,
+  children,
+  ...props
+}: MessageAvatarProps) => (
+  <div
+    className={cn(
+      "flex size-8 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-muted/50 text-foreground select-none overflow-hidden",
+      className
+    )}
+    {...props}
+  >
+    {children ? (
+      children
+    ) : src ? (
+      <img src={src} alt={name || "Avatar"} className="size-full object-cover" />
+    ) : icon ? (
+      icon
+    ) : name ? (
+      <span className="text-xs font-semibold uppercase">{name.slice(0, 2)}</span>
+    ) : null}
+  </div>
+);
+
+export type MessageHeaderProps = ComponentProps<"div">;
+
+export const MessageHeader = ({
+  className,
+  children,
+  ...props
+}: MessageHeaderProps) => (
+  <div
+    className={cn(
+      "flex items-center gap-2 text-xs text-muted-foreground",
       className
     )}
     {...props}
@@ -90,20 +141,21 @@ export const MessageAction = ({
   size = "icon-sm",
   ...props
 }: MessageActionProps) => {
+  const effectiveTooltip = tooltip || label || (typeof props.title === "string" ? props.title : undefined);
   const button = (
     <Button size={size} type="button" variant={variant} {...props}>
       {children}
-      <span className="sr-only">{label || tooltip}</span>
+      <span className="sr-only">{label || effectiveTooltip}</span>
     </Button>
   );
 
-  if (tooltip) {
+  if (effectiveTooltip) {
     return (
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>{button}</TooltipTrigger>
           <TooltipContent>
-            <p>{tooltip}</p>
+            <p>{effectiveTooltip}</p>
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>

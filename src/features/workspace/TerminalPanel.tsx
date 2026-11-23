@@ -161,12 +161,12 @@ export function TerminalPanel() {
 
   return (
     <div
-      className="flex flex-col h-full bg-[#00101e] font-mono text-xs"
+      className="flex flex-col h-full bg-[var(--studio-surface)] font-mono text-xs"
       onClick={() => inputRef.current?.focus()}
     >
       <div ref={scrollRef} className="flex-1 overflow-y-auto ff-scrollbar px-3 py-2 space-y-0.5">
         {lines.length === 0 && (
-          <div className="text-[#748ea0]">
+          <div className="text-[var(--studio-muted)]">
             FlutterForge Terminal — real commands in the project workspace. Type &quot;help&quot; for the allowlist.
           </div>
         )}
@@ -174,9 +174,9 @@ export function TerminalPanel() {
           <div
             key={line.id}
             className={cn(
-              'whitespace-pre-wrap',
-              line.type === 'command' && 'text-[#c5fa75]',
-              line.type === 'output' && 'text-[rgba(248,255,248,0.75)]',
+              'whitespace-pre-wrap break-words',
+              line.type === 'command' && 'text-[var(--studio-accent)]',
+              line.type === 'output' && 'text-[var(--studio-text)]',
               line.type === 'error' && 'text-red-400',
               line.type === 'success' && 'text-emerald-400'
             )}
@@ -185,20 +185,21 @@ export function TerminalPanel() {
           </div>
         ))}
       </div>
-      <div className="flex items-center gap-1 px-3 py-1.5 border-t border-[rgba(248,255,248,0.10)] bg-[rgba(0,16,30,0.80)]">
-        <span className={cn('text-[#c5fa75]', running && 'animate-pulse')}>
+      <div className="flex items-center gap-1 px-3 py-1.5 border-t border-[var(--studio-line)] bg-[var(--studio-surface)]">
+        <span className={cn('text-[var(--studio-accent)]', running && 'animate-pulse')}>
           {running ? '…' : '$'}
         </span>
         <input
+          aria-label="Terminal command"
           ref={inputRef}
           onKeyDown={handleKeyDown}
           placeholder={running ? 'Running on the harness server…' : 'Type a command… (help)'}
           disabled={running}
           spellCheck={false}
           autoComplete="off"
-          className="flex-1 bg-transparent outline-none text-[#f8fff8] placeholder:text-[#748ea0] font-mono text-xs disabled:opacity-60"
+          className="flex-1 bg-transparent outline-none text-[var(--studio-text)] placeholder:text-[var(--studio-muted)] font-mono text-xs disabled:opacity-60"
         />
-        <span className="text-[10px] text-[#748ea0] select-none">
+        <span className="text-[10px] text-[var(--studio-muted)] select-none">
           {currentProject ? 'project shell' : 'no project'}
         </span>
       </div>

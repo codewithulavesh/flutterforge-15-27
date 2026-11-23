@@ -309,7 +309,7 @@ export function IntegrationsSection({ onOpenBilling }: { onOpenBilling: () => vo
           <Panel description="Subscriptions and credit top-ups." title="Billing">
             <div className="space-y-4 p-4 sm:p-5">
               <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--fb-lime)] text-black">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--fb-soft)] text-[var(--fb-lime)]">
                   <CreditCard size={17} />
                 </span>
                 <div className="min-w-0 flex-1">

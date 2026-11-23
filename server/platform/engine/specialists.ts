@@ -12,9 +12,9 @@ const instructions: Record<SpecialistRole, string> = {
   reviewer: 'Review the supplied Flutter source excerpts against the request. Identify concrete regressions and missing tests. Cite paths. Distinguish observed code from assumptions.',
 };
 
-async function sourceExcerpts(state: EngineerStateType, root: string) {
+export async function sourceExcerpts(root: string, candidates: string[]) {
   const paths = new Set([
-    ...state.changedFiles.filter(file => file.action !== 'deleted' && /^(lib|test)\/.*\.dart$/.test(file.path)).map(file => file.path),
+    ...candidates.filter(name => /^(lib|test)\/.*\.dart$/.test(name)),
     'lib/main.dart', 'pubspec.yaml',
   ]);
   const excerpts: Array<{ path: string; excerpt: string }> = [];
@@ -49,7 +49,7 @@ export async function runSpecialist(
 
   const usage = { modelCalls: 0, iterations: 0, toolCalls: 0, promptTokens: 0, completionTokens: 0 };
   try {
-    const sources = await sourceExcerpts(state, context.projectRoot);
+    const sources = await sourceExcerpts(context.projectRoot, state.changedFiles.filter(file => file.action !== 'deleted').map(file => file.path));
     const timeout = AbortSignal.timeout(Math.min(remaining, 60_000));
     const signal = context.signal ? AbortSignal.any([context.signal, timeout]) : timeout;
     signal.throwIfAborted();

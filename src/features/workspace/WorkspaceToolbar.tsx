@@ -15,7 +15,7 @@ import {
   Play,
   Settings as SettingsIcon,
   Sparkles,
-  Square,
+  Loader2,
   TerminalSquare,
   RotateCw,
   Hammer,
@@ -25,13 +25,13 @@ import {
   RotateCcw,
   FolderOpen,
   Command,
-  Zap,
+  Columns3,
+  Maximize2,
   type LucideIcon,
 } from 'lucide-react';
 import { useWorkspaceStore } from '@/stores/workspace.store';
 import { useProjectStore } from '@/stores/project.store';
 import { useTerminalStore } from '@/stores/terminal.store';
-import { usePreviewStore } from '@/stores/preview.store';
 import { BrandLogo } from '@/components/BrandLogo';
 import { getProjectWorkspacePath } from '@/utils/previewWorkspace';
 import { Button } from '@/components/ui/Button';
@@ -66,15 +66,14 @@ const WORKSPACE_NAV_ITEMS = SIDEBAR_SECTIONS.reduce<Array<{ id: string; label: s
 export function WorkspaceToolbar() {
   const navigate = useNavigate();
   const { currentProject, files } = useProjectStore();
-  const { activeView, setActiveView, setCommandPaletteOpen, setBottomPanelOpen, setBottomPanelTab } = useWorkspaceStore();
+  const { activeView, setActiveView, setCommandPaletteOpen, layoutMode, setLayoutMode } = useWorkspaceStore();
   const { setBuilding, addBuildLog, clearBuildLogs, isBuilding } = useTerminalStore();
 
+  const selectedLayout = layoutMode === 'focus' ? 'focus' : activeView === 'code' ? (layoutMode === 'split' ? 'split' : 'code') : activeView === 'preview' ? 'build' : null;
   const hasSecondaryActiveView = WORKSPACE_NAV_ITEMS.some(
     (item) => item.id === activeView && !PRIMARY_NAV_ITEMS.has(item.id),
   );
 
-  const dartFileCount = files.filter((f) => !f.is_directory && f.path.endsWith('.dart')).length;
-  const hasCode = dartFileCount > 0;
 
   async function handleExportZip() {
     if (!currentProject) {
@@ -107,7 +106,7 @@ export function WorkspaceToolbar() {
   }
 
   async function handleBuild() {
-    if (!currentProject) return;
+    if (!currentProject || isBuilding) return;
     setBuilding(true); clearBuildLogs(); setActiveView('preview');
     try {
       await engineerRequest(currentProject.id, 'build', {});
@@ -117,7 +116,7 @@ export function WorkspaceToolbar() {
   }
 
   return (
-    <header className="studio-toolbar sticky top-0 z-30 shrink-0 border-b border-[rgba(248,255,248,0.10)] bg-[linear-gradient(180deg,#001525_0%,#00101e_100%)] backdrop-blur-xl shadow-[0_1px_0_rgba(248,255,248,0.07)]">
+    <header className="studio-toolbar sticky top-0 z-30 shrink-0 border-b border-[var(--studio-line)] bg-[linear-gradient(180deg,#001525_0%,var(--studio-surface)_100%)] backdrop-blur-xl shadow-[0_1px_0_rgba(248,255,248,0.07)]">
       <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-h-[60px] px-3 sm:px-4 py-2">
 
         {/* ── Left: logo + project name ─────────────────────── */}
@@ -126,12 +125,12 @@ export function WorkspaceToolbar() {
             onClick={() => navigate('/dashboard')}
             className="group flex items-center gap-2.5 rounded-[14px] px-2 py-1.5 transition-colors hover:bg-[rgba(248,255,248,0.07)]"
           >
-            <BrandLogo size={28} className="rounded-[8px] border border-[rgba(248,255,248,0.14)]" />
+            <BrandLogo size={28} className="rounded-[8px] border border-[var(--studio-line)]" />
             <div className="flex flex-col leading-none text-left">
-              <span className="max-w-24 truncate text-[13px] font-semibold text-[#f8fff8] sm:max-w-36" >
+              <span className="max-w-24 truncate text-[13px] font-semibold text-[var(--studio-text)] sm:max-w-36" >
                 {currentProject?.name ?? 'FlutterForge'}
               </span>
-              <span className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[#748ea0]">Workspace</span>
+              <span className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--studio-muted)]">Workspace</span>
             </div>
           </button>
 
@@ -140,34 +139,9 @@ export function WorkspaceToolbar() {
 
         {/* ── Center: primary nav ───────────────────────────── */}
         <div className="flex items-center order-last w-full sm:order-none sm:w-auto sm:contents">
-          <nav
-            className="flex items-center gap-0.5 flex-1 overflow-x-auto ff-scrollbar min-w-0 mx-1 sm:mx-2"
-            aria-label="Workspace navigation"
-            style={{ scrollbarWidth: 'none' }}
-          >
-            {WORKSPACE_NAV_ITEMS.filter((item) => PRIMARY_NAV_ITEMS.has(item.id) && item.id !== 'dashboard').map((item) => {
-              const Icon = NAV_ICONS[item.icon] ?? Circle;
-              const isActive = item.id === activeView;
-              return (
-                <button
-                  key={item.id}
-                  aria-current={isActive ? 'page' : undefined}
-                  aria-label={item.id === 'ai-builder' ? 'Chat' : item.label}
-                  onClick={() => item.id === 'dashboard' ? navigate('/dashboard') : setActiveView(item.id as typeof activeView)}
-                  className={cn(
-                    'relative flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-medium whitespace-nowrap transition-all shrink-0',
-                    isActive
-                      ? 'bg-[rgba(197,250,117,0.12)] border border-[rgba(197,250,117,0.35)] text-[#f8fff8] shadow-[0_0_12px_rgba(197,250,117,0.12)]'
-                      : 'border border-transparent text-[#748ea0] hover:bg-[rgba(248,255,248,0.07)] hover:text-[#f8fff8]'
-                  )}
-
-                >
-                  <Icon size={13} className={cn('shrink-0', isActive && 'text-[#c5fa75]')} />
-                  <span>{item.id === 'ai-builder' ? 'Chat' : item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+          <div className="workspace-mode-switch" role="group" aria-label="Workspace layout">
+            {([{ id: 'build', label: 'Build', Icon: Eye }, { id: 'code', label: 'Code', Icon: Code2 }, { id: 'split', label: 'Split', Icon: Columns3 }, { id: 'focus', label: 'Focus', Icon: Maximize2 }] as const).map(({ id, label, Icon }) => <button key={id} aria-pressed={selectedLayout === id} onClick={() => setLayoutMode(id)} title={`${label} layout`}><Icon size={15} /><span>{label}</span></button>)}
+          </div>
 
           {/* More dropdown - outside scroll container to avoid clipping */}
           <div className="shrink-0">
@@ -178,8 +152,8 @@ export function WorkspaceToolbar() {
                   className={cn(
                     'relative flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-medium whitespace-nowrap transition-all shrink-0 border',
                     hasSecondaryActiveView
-                      ? 'bg-[rgba(197,250,117,0.12)] border-[rgba(197,250,117,0.35)] text-[#f8fff8]'
-                      : 'border-transparent text-[#748ea0] hover:bg-[rgba(248,255,248,0.07)] hover:text-[#f8fff8]'
+                      ? 'bg-[var(--studio-raised)] border-[var(--studio-line)] text-[var(--studio-text)]'
+                      : 'border-transparent text-[var(--studio-muted)] hover:bg-[rgba(248,255,248,0.07)] hover:text-[var(--studio-text)]'
                   )}
                 >
                   <MoreHorizontal size={13} />
@@ -208,10 +182,10 @@ export function WorkspaceToolbar() {
 
         {/* ── Right: command + build actions ───────────────── */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto sm:ml-0">
-          <ThemeToggle className="rounded-full !border-[rgba(248,255,248,0.14)] !bg-[rgba(248,255,248,0.05)] text-[#748ea0] hover:text-[#f8fff8] hover:!bg-[rgba(248,255,248,0.10)]" />
+          <ThemeToggle className="rounded-full !border-[var(--studio-line)] !bg-[var(--studio-raised)] text-[var(--studio-muted)] hover:text-[var(--studio-text)] hover:!bg-[var(--studio-line)]" />
           <button
             onClick={() => setCommandPaletteOpen(true)}
-            className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full border border-[rgba(248,255,248,0.12)] bg-[rgba(248,255,248,0.05)] text-xs text-[#748ea0] hover:border-[rgba(248,255,248,0.25)] hover:text-[#f8fff8] transition-colors w-48 shrink-0"
+            className="workspace-command-search hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full border border-[rgba(248,255,248,0.12)] bg-[var(--studio-raised)] text-xs text-[var(--studio-muted)] hover:border-[rgba(248,255,248,0.25)] hover:text-[var(--studio-text)] transition-colors w-36 shrink-0"
           >
             <Command size={11} />
             <span className="flex-1 text-left truncate">Search commands...</span>
@@ -223,24 +197,26 @@ export function WorkspaceToolbar() {
             size="sm"
             icon={<RotateCw size={13} />}
             onClick={handleBuild}
-            className="hidden md:flex text-[#748ea0] hover:text-[#f8fff8] border-[rgba(248,255,248,0.12)] hover:border-[rgba(248,255,248,0.25)] hover:bg-[rgba(248,255,248,0.07)]"
+            disabled={isBuilding || !currentProject}
+            className="hidden md:flex text-[var(--studio-muted)] hover:text-[var(--studio-text)] border-[rgba(248,255,248,0.12)] hover:border-[rgba(248,255,248,0.25)] hover:bg-[rgba(248,255,248,0.07)]"
           >
             <span className="hidden lg:inline">Rebuild</span>
           </Button>
 
           <button
             onClick={handleBuild}
-            className="flex items-center gap-2 h-9 px-4 rounded-full bg-[#c5fa75] text-[#00101e] text-[11px] font-bold transition-all hover:brightness-105 hover:-translate-y-px active:scale-95 shadow-[0_4px_16px_rgba(197,250,117,0.25)]"
+            disabled={isBuilding || !currentProject}
+            className="workspace-build-action flex items-center gap-2 h-9 px-4 rounded-full bg-[var(--studio-accent)] text-[var(--studio-surface)] text-[11px] font-bold transition-all hover:brightness-105 hover:-translate-y-px active:scale-95 shadow-sm"
           >
-            {isBuilding ? <Square size={13} /> : <Play size={13} />}
-            <span>{isBuilding ? 'Building...' : 'Build'}</span>
+            {isBuilding ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
+            <span>{isBuilding ? 'Building…' : 'Build app'}</span>
           </button>
 
           <Dropdown
             trigger={
               <button
                 aria-label="Build options"
-                className="p-2 rounded-full text-[#748ea0] hover:bg-[rgba(248,255,248,0.07)] hover:text-[#f8fff8] transition-colors border border-transparent hover:border-[rgba(248,255,248,0.12)]"
+                className="p-2 rounded-full text-[var(--studio-muted)] hover:bg-[rgba(248,255,248,0.07)] hover:text-[var(--studio-text)] transition-colors border border-transparent hover:border-[rgba(248,255,248,0.12)]"
               >
                 <Hammer size={13} />
               </button>

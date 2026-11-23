@@ -26,7 +26,7 @@ export function EngineerControls({ projectId }: { projectId?: string }) {
     <div className="engine-console-heading">
       <button className="engine-console-toggle" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
         {error ? <WifiOff size={14} /> : state?.verification?.passed ? <CheckCircle2 size={14} /> : <Circle size={9} className={!terminal ? 'engine-live-dot' : ''} fill="currentColor" />}
-        <span>{status.replaceAll('_', ' ')}</span><ChevronDown size={13} />
+        {state?.executionMode && <span>{state.executionMode === 'chat' ? 'Read-only Chat' : state.executionMode === 'plan' ? 'Plan' : 'Build'} · </span>}<span>{status.replaceAll('_', ' ')}</span><ChevronDown size={13} />
       </button>
       <div className="engine-actions">
         {['paused', 'interrupted'].includes(status) && !state?.approval && <button disabled={busy} onClick={() => void act('resume')} title="Resume execution" aria-label="Resume execution"><Play size={14} /></button>}

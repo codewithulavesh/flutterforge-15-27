@@ -47,7 +47,7 @@ export function LegalInfoPage() {
 
   if (!page) {
     return (
-      <main className="min-h-screen bg-[var(--ff-bg)] px-6 py-20 text-center text-[var(--ff-text)]">
+      <main className="ff-information min-h-screen bg-[var(--ff-bg)] px-6 py-20 text-center text-[var(--ff-text)]">
         <h1 className="text-xl font-semibold">Information page not found</h1>
         <Link to="/" className="mt-4 inline-flex items-center gap-2 text-sm text-[var(--ff-brand-teal)]"><ArrowLeft size={14} /> Back to FlutterForge</Link>
       </main>
@@ -55,7 +55,7 @@ export function LegalInfoPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[var(--ff-bg)] px-4 py-8 text-[var(--ff-text)] sm:px-8 sm:py-12">
+    <main className="ff-information min-h-screen bg-[var(--ff-bg)] px-4 py-8 text-[var(--ff-text)] sm:px-8 sm:py-12">
       <div className="mx-auto max-w-4xl">
         <Link to="/" className="inline-flex items-center gap-2 text-xs text-[var(--ff-text-muted)] transition-colors hover:text-[var(--ff-text)]">
           <ArrowLeft size={14} /> FlutterForge

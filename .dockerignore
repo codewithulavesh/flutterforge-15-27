@@ -35,3 +35,6 @@ coverage
 .tmp
 preview-infra
 supabase
+
+# Self-hosted operator credentials
+deploy/selfhost.env

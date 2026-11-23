@@ -1,4 +1,10 @@
-import { MessageResponse } from '@/components/ai-elements/message';
+import {
+  Message,
+  MessageContent,
+  MessageResponse,
+  MessageAvatar,
+  MessageHeader,
+} from '@/components/ai-elements/message';
 import type { ReactNode } from 'react';
 import { Bot, Square } from 'lucide-react';
 import './chat.css';
@@ -39,9 +45,8 @@ function dateTimeAttr(timestamp: string | number): string | undefined {
 }
 
 /**
- * A single chat message. Presentational: props in, DOM out.
- * Never renders raw HTML — `content` is always plain text (whitespace preserved);
- * Markdown/rich rendering is the caller's responsibility.
+ * A single chat message turn based on the AI SDK Elements Message pattern.
+ * Supports distinct role alignment, markdown responses, action bars, and streaming states.
  */
 export function ChatMessage({
   role,
@@ -84,7 +89,7 @@ export function ChatMessage({
         data-testid="chat-message-system"
       >
         <div className="chat-system-bubble">
-          <div className="chat-message-meta">
+          <MessageHeader className="chat-message-meta">
             <span className="chat-name">{displayName}</span>
             {timestamp !== undefined && (
               <time className="chat-timestamp" dateTime={dateTimeAttr(timestamp)}>
@@ -93,11 +98,11 @@ export function ChatMessage({
             )}
             {stopped && (
               <span className="chat-stopped-pill">
-                <Square size={9} aria-hidden="true" fill="currentColor" />
+                <Square size={8} aria-hidden="true" fill="currentColor" />
                 stopped
               </span>
             )}
-          </div>
+          </MessageHeader>
           <p className="chat-content">{content}</p>
           {children && <div className="chat-message-children">{children}</div>}
         </div>
@@ -105,21 +110,57 @@ export function ChatMessage({
     );
   }
 
+  if (isUser) {
+    return (
+      <Message
+        from="user"
+        className={className}
+        role="article"
+        aria-label={ariaLabel}
+        aria-busy={isStreaming || undefined}
+        data-testid="chat-message-user"
+      >
+        <div className="chat-message-body">
+          <MessageHeader className="chat-message-meta">
+            <span className="chat-name">{displayName}</span>
+            {timestamp !== undefined && (
+              <time className="chat-timestamp" dateTime={dateTimeAttr(timestamp)}>
+                {formatTimestamp(timestamp)}
+              </time>
+            )}
+            {stopped && (
+              <span className="chat-stopped-pill">
+                <Square size={8} aria-hidden="true" fill="currentColor" />
+                stopped
+              </span>
+            )}
+          </MessageHeader>
+          <MessageContent className="chat-bubble chat-bubble--user">
+            {content !== '' && <p className="chat-content">{content}</p>}
+            {children && <div className="chat-message-children">{children}</div>}
+          </MessageContent>
+        </div>
+      </Message>
+    );
+  }
+
   return (
-    <div
+    <Message
+      from="assistant"
       className={className}
       role="article"
       aria-label={ariaLabel}
       aria-busy={isStreaming || undefined}
-      data-testid={`chat-message-${role}`}
+      data-testid="chat-message-assistant"
     >
-      {isAssistant && (
-        <div className="chat-avatar" aria-hidden="true">
-          <Bot size={18} strokeWidth={2} />
-        </div>
-      )}
+      <MessageAvatar
+        className="chat-avatar"
+        name={displayName}
+        icon={<Bot size={16} strokeWidth={2} />}
+        aria-hidden="true"
+      />
       <div className="chat-message-body">
-        <div className="chat-message-meta">
+        <MessageHeader className="chat-message-meta">
           <span className="chat-name">{displayName}</span>
           {timestamp !== undefined && (
             <time className="chat-timestamp" dateTime={dateTimeAttr(timestamp)}>
@@ -128,13 +169,13 @@ export function ChatMessage({
           )}
           {stopped && (
             <span className="chat-stopped-pill">
-              <Square size={9} aria-hidden="true" fill="currentColor" />
+              <Square size={8} aria-hidden="true" fill="currentColor" />
               stopped
             </span>
           )}
-        </div>
-        <div className={`chat-bubble ${isUser ? 'chat-bubble--user' : 'chat-bubble--assistant'}`}>
-          {content !== '' && (isAssistant ? <MessageResponse>{content}</MessageResponse> : <p className="chat-content">{content}</p>)}
+        </MessageHeader>
+        <MessageContent className="chat-bubble chat-bubble--assistant">
+          {content !== '' && <MessageResponse>{content}</MessageResponse>}
           {isStreaming && (
             <span className="chat-streaming" aria-hidden="true">
               <span className="chat-streaming-dot" />
@@ -143,8 +184,8 @@ export function ChatMessage({
             </span>
           )}
           {children && <div className="chat-message-children">{children}</div>}
-        </div>
+        </MessageContent>
       </div>
-    </div>
+    </Message>
   );
 }

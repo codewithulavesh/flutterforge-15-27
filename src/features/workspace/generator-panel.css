@@ -24,3 +24,74 @@
 .generator-save {font-size:12px;min-height:20px;padding-top:6px;color:var(--gen-muted)}
 
 .generator-panel [role=tabpanel] {width:100%}
+
+/* ══ Generator panel responsive polish ══════════════════════════════════════ */
+
+@media (max-width: 639px) {
+  .generator-panel {
+    padding: clamp(12px, 4vw, 20px);
+  }
+
+  .generator-tabs {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .generator-tabs [role=tab] {
+    flex: 1;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .generator-preferences h3 {
+    font-size: 17px;
+  }
+
+  .generator-option {
+    padding: 12px 14px;
+  }
+}
+
+/* Tab selected state polish */
+.generator-tabs [role=tab] {
+  border-radius: 7px;
+  transition: background 0.15s ease, color 0.15s ease;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.generator-tabs [role=tab][aria-selected=true] {
+  font-weight: 600;
+}
+
+/* Options container */
+.generator-options {
+  box-shadow: none;
+  transition: border-color 0.15s;
+}
+
+/* Option row hover */
+.generator-option {
+  transition: background 0.12s ease;
+}
+
+.generator-option:hover {
+  background: color-mix(in srgb, var(--gen-surface) 60%, var(--gen-text) 4%);
+}
+
+/* Save confirmation */
+.generator-save {
+  transition: opacity 0.2s ease;
+}
+.product-plan {padding-block:20px;font-size:13px}
+.product-plan header,.product-plan ol>li>span {display:flex;justify-content:space-between}
+.product-plan h3 {font-size:20px;font-weight:600}
+.product-plan h4 {font-size:15px;font-weight:600;margin:20px 0 10px}
+.product-plan label {display:block;margin:12px 0;text-transform:capitalize}
+.product-plan input,.product-plan textarea {display:block;width:100%;padding:10px;background:var(--gen-surface);color:var(--gen-text);border:1px solid var(--gen-line);border-radius:8px;margin-top:5px}
+.product-plan textarea {min-height:70px;resize:vertical}
+.product-plan button {padding:9px 14px;border:1px solid var(--gen-line);border-radius:8px}
+.product-plan button:disabled {opacity:.5}
+.product-plan ol {list-style:decimal;padding-left:20px}
+.product-plan ol>li {padding:12px;border-bottom:1px solid var(--gen-line)}
+.product-plan p,.product-plan li li {color:var(--gen-muted);line-height:1.6}

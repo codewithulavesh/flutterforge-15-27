@@ -1,5 +1,5 @@
 import '@/features/workspace/workspace-engine.css';
-import { lazy, Suspense, useEffect, useState, useCallback, useRef } from 'react';
+import { lazy, Suspense, useEffect, useState, useRef } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { useProjectStore } from '@/stores/project.store';
 import { useWorkspaceStore } from '@/stores/workspace.store';
@@ -21,162 +21,102 @@ const SettingsView = lazy(() => import('@/features/workspace/SettingsView').then
 const ExportView = lazy(() => import('@/features/workspace/ExportView').then((module) => ({ default: module.ExportView })));
 const CommandPalette = lazy(() => import('@/features/workspace/CommandPalette').then((module) => ({ default: module.CommandPalette })));
 import { FullPageSpinner } from '@/components/ui/Spinner';
-import { Terminal as TerminalIcon, Hammer, Sparkles } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import { WorkspaceSidebar } from '@/features/workspace/WorkspaceSidebar';
+import { ResizeHandle } from '@/features/workspace/ResizeHandle';
+import { PanelLeft, Terminal, X } from 'lucide-react';
+import '@/features/workspace/workspace-shell.css';
+const BuildOutputPanel = lazy(() => import('@/features/workspace/BuildOutputPanel').then(module => ({ default: module.BuildOutputPanel })));
 
-const AI_PANEL_MIN = 300;
-const AI_PANEL_MAX = 600;
-const AI_PANEL_DEFAULT = 420;
+function usePanelPreference(key: string, initial: number) {
+  const [value, setValue] = useState(() => {
+    try { const saved = localStorage.getItem(key); const parsed = Number(saved); return saved !== null && Number.isFinite(parsed) ? parsed : initial; } catch { return initial; }
+  });
+  useEffect(() => { try { localStorage.setItem(key, String(value)); } catch { /* Storage may be disabled. */ } }, [key, value]);
+  return [value, setValue] as const;
+}
 
 export function WorkspacePage() {
   const { projectId } = useParams<{ projectId: string }>();
   const { currentProject, loadProject, clearCurrent } = useProjectStore();
-  const {
-    activeView,
-    bottomPanelOpen,
-    bottomPanelTab,
-    setBottomPanelTab,
-    setBottomPanelOpen,
-    activeFile,
-  } = useWorkspaceStore();
-
-  const [aiPanelWidth, setAiPanelWidth] = useState(AI_PANEL_DEFAULT);
-  const [isDragging, setIsDragging] = useState(false);
-  // 'pending' until the loadProject promise for the current projectId settles.
-  // The store's `loading` flag starts false on a fresh page load (before the
-  // effect below ever runs), so relying on it made the guard below redirect to
-  // /dashboard on first render — hard reloads of /project/:id bounced straight
-  // back to the dashboard even though the fetch was about to succeed.
+  const { activeView, setActiveView, activeFile, layoutMode, bottomPanelOpen, bottomPanelTab, setBottomPanelOpen, setBottomPanelTab } = useWorkspaceStore();
+  const [chatWidth, setChatWidth] = usePanelPreference('ff-workspace-chat-width', 360);
+  const [explorerWidth, setExplorerWidth] = usePanelPreference('ff-workspace-explorer-width', 220);
+  const [terminalHeight, setTerminalHeight] = usePanelPreference('ff-workspace-terminal-height', 220);
+  const [sidebarCollapsed, setSidebarCollapsed] = usePanelPreference('ff-workspace-sidebar-collapsed', 1);
+  const [explorerOpen, setExplorerOpen] = useState(true);
   const [projectLoadState, setProjectLoadState] = useState<'pending' | 'settled'>('pending');
   const loadSeq = useRef(0);
-
   useKeyboardShortcuts();
-
   useEffect(() => {
     if (!projectId) return;
     const seq = ++loadSeq.current;
     setProjectLoadState('pending');
-    // Hydrate the preview-build session (status/logs) from the local harness
-    // so build state and the "Fix automatically" repair card survive a page
-    // reload. Fire-and-forget: a missing/offline harness is not an error.
     void usePreviewStore.getState().checkProjectStatus(projectId).catch(() => {});
     Promise.resolve(loadProject(projectId)).then(() => {
-      // Ignore stale loads (e.g. StrictMode's double effect run).
       if (loadSeq.current === seq) setProjectLoadState('settled');
     });
-    return () => {
-      loadSeq.current++;
-      clearCurrent();
-    };
+    return () => { loadSeq.current = seq + 1; clearCurrent(); };
   }, [projectId, loadProject, clearCurrent]);
 
-  // Resizable divider drag logic
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-    const startX = e.clientX;
-    const startWidth = aiPanelWidth;
-
-    const onMouseMove = (ev: MouseEvent) => {
-      const delta = ev.clientX - startX;
-      // Never let the AI panel eat the explorer + main view on narrower windows.
-      const viewportMax = Math.max(AI_PANEL_MIN, Math.min(AI_PANEL_MAX, window.innerWidth - 480));
-      const next = Math.min(viewportMax, Math.max(AI_PANEL_MIN, startWidth + delta));
-      setAiPanelWidth(next);
-    };
-    const onMouseUp = () => {
-      setIsDragging(false);
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-    };
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
-  }, [aiPanelWidth]);
-
-  if (currentProject) {
-    // fall through to the workspace UI
-  } else if (!projectId || projectLoadState === 'pending') {
-    return <FullPageSpinner label="Loading project..." />;
-  } else {
+  if (!currentProject) {
+    if (!projectId || projectLoadState === 'pending') return <FullPageSpinner label="Loading project..." />;
     return <Navigate to="/dashboard" replace />;
   }
-
-  // On narrow screens the AI Builder is reached from the workspace navigation
-  // as a full-page view. Keeping a second chat pane here would squeeze the
-  // editor and preview below a useful size.
-  const chatSelected = activeView === 'ai-builder';
-  const showFileExplorer = activeView === 'code' || activeView === 'files';
-
-  return (
-    <div className={cn('flex h-dvh overflow-hidden bg-[#000d18] text-[#f8fff8] ff-workspace-studio', isDragging && 'select-none cursor-col-resize')}>
-      <div className="flex-1 flex flex-col min-w-0 mx-auto w-full max-w-[1800px]">
-        <Suspense fallback={<div className="h-[60px] shrink-0 border-b border-[rgba(248,255,248,0.10)] bg-[#00101e]" />}>
-          <WorkspaceToolbar />
-        </Suspense>
-        <Suspense fallback={null}>
-          <CommandPalette />
-        </Suspense>
-
-        {/* Keep the work surface usable on phones and tablets. Side panels join
-            the canvas only when there is enough horizontal room. */}
-        <div className="flex-1 flex flex-col min-[900px]:flex-row min-h-0 bg-[#00101e]">
-
-          {/* AI Builder Panel - responsive drawer on mobile */}
-          <>
-              <div
-                style={{ '--chat-width': `${aiPanelWidth}px` } as React.CSSProperties}
-                className={cn("w-full min-[900px]:w-[min(var(--chat-width),40vw)] min-[900px]:flex shrink-0 flex-col border-r border-white/10 overflow-hidden min-h-0 h-full", chatSelected ? "flex" : "hidden")}
-              >
-                <Suspense fallback={<div className="h-full" />}><AIBuilderPanel /></Suspense>
-              </div>
-              {/* Drag handle - hidden on mobile */}
-              <div
-                onMouseDown={handleMouseDown}
-                className="hidden min-[900px]:flex w-1 shrink-0 cursor-col-resize hover:bg-[rgba(197,250,117,0.20)] active:bg-[rgba(197,250,117,0.40)] transition-colors group relative"
-                title="Drag to resize AI panel"
-                role="separator" aria-label="Resize AI panel" aria-orientation="vertical" tabIndex={0}
-                aria-valuenow={aiPanelWidth} aria-valuemin={AI_PANEL_MIN} aria-valuemax={AI_PANEL_MAX}
-                onKeyDown={event => {
-                  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-                    event.preventDefault(); setAiPanelWidth(width => Math.max(AI_PANEL_MIN, Math.min(AI_PANEL_MAX, width + (event.key === 'ArrowRight' ? 20 : -20))));
-                  }
-                }}
-              >
-                <div className="absolute inset-y-0 -left-1 -right-1" />
-              </div>
-          </>
-
-          {/* On phones the file list becomes a short top panel; on wide screens
-              it sits beside the editor as a conventional explorer sidebar. */}
-          {showFileExplorer && (
-            <div className="w-full xl:w-60 shrink-0 border-b xl:border-b-0 xl:border-r border-[rgba(248,255,248,0.10)] h-[min(24vh,220px)] xl:h-auto overflow-hidden">
-              <Suspense fallback={<div className="h-full" />}><FileExplorer /></Suspense>
-            </div>
-          )}
-
-          {/* Center: main view — preview is hidden until generation completes */}
-          <div className={cn("flex-1 min-[900px]:flex flex-col min-w-0 min-h-0", chatSelected ? "hidden" : "flex")}>
-            {!['ai-builder', 'preview'].includes(activeView) && <div className="workspace-canvas-heading"><span><strong>{({ generator: 'Generator', code: 'Code', files: 'Files', preview: 'Preview', generation: 'Build studio', revisions: 'History' } as Record<string, string>)[activeView] ?? activeView}</strong><span>/</span>{activeView === 'code' ? activeFile ?? 'Select a file' : currentProject.name}</span><span>Flutter workspace</span></div>}
-            <div className="flex-1 min-h-0 overflow-hidden">
-              <Suspense fallback={<FullPageSpinner label="Loading workspace view..." />}>
-                {renderMainView(activeView, currentProject.id)}
-              </Suspense>
-            </div>
+  const code = activeView === 'code';
+  const focus = layoutMode === 'focus';
+  const split = layoutMode === 'split' && code;
+  const showChat = !focus && (activeView === 'preview' || split);
+  const fullChat = activeView === 'ai-builder';
+  return <div className="ff-workspace-studio workspace-shell">
+    <Suspense fallback={<div className="workspace-header-skeleton" />}><WorkspaceToolbar /><CommandPalette /></Suspense>
+    <div className="workspace-body">
+      <WorkspaceSidebar collapsed={Boolean(sidebarCollapsed)} onToggle={() => setSidebarCollapsed(value => value ? 0 : 1)} />
+      <main className="workspace-main" aria-label="Project workspace">
+        {showChat && <><section className="workspace-chat-panel" aria-label="AI conversation" style={{ '--chat-width': `${Math.max(300, Math.min(560, chatWidth))}px` } as React.CSSProperties}>
+          <Suspense fallback={<FullPageSpinner label="Loading conversation…" />}><AIBuilderPanel variant="panel" /></Suspense>
+        </section><div className="workspace-chat-divider"><ResizeHandle label="Resize AI panel" min={300} max={560} value={Math.max(300, Math.min(560, chatWidth))} onChange={setChatWidth} /></div></>}
+        <div className="workspace-content">
+          {split && <div className="workspace-compact-hint">Preview is available in its own view on this screen.<button onClick={() => setActiveView('preview')}>Open preview</button></div>}
+          {!fullChat && <div className="workspace-panel-heading">
+            <div><span className="workspace-breadcrumb">{currentProject.name}</span><span>/</span><strong>{activeView === 'code' ? 'Editor' : activeView.charAt(0).toUpperCase() + activeView.slice(1)}</strong></div>
+            {code && <div><button aria-label="Toggle file explorer" title="Toggle file explorer" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(!explorerOpen)}><PanelLeft size={16} /></button><button aria-label="Toggle terminal panel" title="Toggle terminal panel" aria-pressed={bottomPanelOpen} onClick={() => setBottomPanelOpen(!bottomPanelOpen)}><Terminal size={16} /></button></div>}
+          </div>}
+          <div className="workspace-view">
+            <Suspense fallback={<FullPageSpinner label="Loading workspace…" />}>
+              {code ? <div className="workspace-code-layout">
+                {explorerOpen && !focus && <><section className="workspace-explorer" aria-label="File explorer" style={{ width: Math.max(170, Math.min(320, explorerWidth)) }}><FileExplorer /></section><div className="workspace-explorer-divider"><ResizeHandle label="Resize file explorer" min={170} max={320} value={Math.max(170, Math.min(320, explorerWidth))} onChange={setExplorerWidth} /></div></>}
+                <section className="workspace-editor" aria-label="Code editor"><CodeEditor /></section>
+              </div> : renderMainView(activeView, currentProject.id)}
+            </Suspense>
           </div>
+          {bottomPanelOpen && !fullChat && activeView !== 'terminal' && <>
+            <ResizeHandle label="Resize output panel" horizontal min={120} max={420} value={Math.max(120, Math.min(420, terminalHeight))} onChange={setTerminalHeight} />
+            <section className="workspace-output" aria-label="Output panel" style={{ height: Math.max(120, Math.min(420, terminalHeight)) }}>
+              <div className="workspace-output-tabs"><div role="tablist" aria-label="Output views">{(['terminal', 'problems', 'build', 'ai-activity'] as const).map(tab => <button role="tab" aria-selected={bottomPanelTab === tab} key={tab} onClick={() => setBottomPanelTab(tab)}>{({ terminal: 'Terminal', problems: 'Problems', build: 'Build output', 'ai-activity': 'Agent activity' })[tab]}</button>)}</div><button aria-label="Close output panel" onClick={() => setBottomPanelOpen(false)}><X size={15} /></button></div>
+              <div className="workspace-output-content" role="tabpanel" aria-label={bottomPanelTab}><Suspense fallback={null}>{bottomPanelTab === 'terminal' ? <TerminalPanel /> : bottomPanelTab === 'build' ? <BuildOutputPanel /> : bottomPanelTab === 'ai-activity' ? <AIActivityPanel /> : <ProblemsPanel />}</Suspense></div>
+            </section>
+          </>}
         </div>
-        <footer className="workspace-statusbar"><span><span className="h-1.5 w-1.5 rounded-full bg-[#c5fa75]" />{currentProject.name}</span><span>{activeFile ?? 'No file selected'}<span>·</span>Flutter / Dart</span></footer>
-      </div>
+        {split && !focus && <section className="workspace-split-preview" aria-label="Split preview"><Suspense fallback={<FullPageSpinner label="Loading preview…" />}><PreviewPanel /></Suspense></section>}
+      </main>
     </div>
-  );
+  </div>;
+}
+
+function ProblemsPanel() {
+  const problems = useTerminalStore(state => state.problems);
+  return <div className="workspace-problems">{problems.length ? problems.map(problem => <div key={problem.id}><strong>{problem.message}</strong><span>{problem.file}:{problem.line}</span></div>) : <p>No diagnostics reported. Run analysis to check your project.</p>}</div>;
 }
 
 function renderMainView(view: string, projectId: string) {
   switch (view) {
     case 'ai-builder':
-      return <PreviewPanel />;
+      return <AIBuilderPanel variant="page" />;
     case 'code':
-    case 'files':
       return <CodeEditor />;
+    case 'files':
+      return <FileExplorer />;
     case 'preview':
       return <PreviewPanel />;
     case 'dependencies':
@@ -198,27 +138,6 @@ function renderMainView(view: string, projectId: string) {
     default:
       return <PreviewPanel />;
   }
-}
-
-function BottomTab({ id, icon, label, active, onClick }: {
-  id: string;
-  icon: React.ReactNode;
-  label: string;
-  active: boolean;
-  onClick: (id: string) => void;
-}) {
-  return (
-    <button
-      onClick={() => onClick(id)}
-      className={cn(
-        'flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-t transition-colors',
-        active ? 'text-[var(--ff-primary)] border-b-2 border-[var(--ff-primary)]' : 'text-[var(--ff-text-dim)] hover:text-[var(--ff-text-muted)]'
-      )}
-    >
-      {icon}
-      {label}
-    </button>
-  );
 }
 
 function AIActivityPanel() {

@@ -12,15 +12,11 @@ import type {
   BrowserConsoleEntry,
   BrowserPort,
   BrowserSnapshot,
-  CheckpointPort,
-  CheckpointRecord,
   DatabasePort,
   PreviewPort,
   PreviewStatus,
 } from './types.js';
-import { isInside, stamp, truncate } from './util.js';
-import { resolveInside } from './paths.js';
-import { snapshotFiles } from '../../harness/workspace.js';
+import { stamp, truncate } from './util.js';
 import { ChromeBrowser, UnavailableBrowser, resolveChromePath } from './browser.js';
 
 const DENIED_TABLES = /(?:credential|user|account|auth|token|session|payment|razorpay|secret|api_key)/i;
@@ -84,83 +80,7 @@ export function createArtifactPort(dataDir: string, projectId: string): Artifact
   };
 }
 
-interface CheckpointFile {
-  id: string;
-  label: string;
-  createdAt: number;
-  files: Record<string, string>;
-}
-
-export function createCheckpointPort(dataDir: string, projectId: string, projectRoot: string): CheckpointPort {
-  const key = createHash('sha256').update(projectId).digest('hex').slice(0, 16);
-  const root = path.join(dataDir, 'engine', 'checkpoints', key);
-
-  function recordFor(file: CheckpointFile, filePath: string): CheckpointRecord {
-    return { id: file.id, label: file.label, files: Object.keys(file.files).length, createdAt: file.createdAt, path: filePath };
-  }
-
-  return {
-    async create(label) {
-      const snapshot = await snapshotFiles(projectRoot);
-      const files: Record<string, string> = {};
-      let bytes = 0;
-      for (const [filePath, entry] of snapshot) {
-        bytes += entry.content.length;
-        if (bytes > 64 * 1024 * 1024) throw new Error('Project is too large for an engine checkpoint (64 MiB limit).');
-        files[filePath] = entry.content;
-      }
-      const record: CheckpointFile = {
-        id: `${Date.now().toString(36)}-${createHash('sha1').update(`${projectId}:${Date.now()}:${Math.random()}`).digest('hex').slice(0, 8)}`,
-        label: String(label ?? 'manual checkpoint').slice(0, 200),
-        createdAt: Date.now(),
-        files,
-      };
-      await fs.mkdir(root, { recursive: true });
-      const filePath = path.join(root, `${record.id}.json`);
-      await fs.writeFile(filePath, JSON.stringify(record), 'utf8');
-      return recordFor(record, filePath);
-    },
-    async list() {
-      await fs.mkdir(root, { recursive: true });
-      const names = (await fs.readdir(root)).filter((name) => name.endsWith('.json'));
-      const records: CheckpointRecord[] = [];
-      for (const name of names) {
-        const filePath = path.join(root, name);
-        try {
-          const parsed = JSON.parse(await fs.readFile(filePath, 'utf8')) as CheckpointFile;
-          records.push(recordFor(parsed, filePath));
-        } catch {
-          // A corrupt checkpoint must not hide the healthy ones.
-        }
-      }
-      return records.sort((a, b) => b.createdAt - a.createdAt);
-    },
-    async restore(id) {
-      const safe = String(id).replace(/[^A-Za-z0-9._-]+/g, '');
-      const filePath = path.join(root, `${safe}.json`);
-      if (!isInside(root, filePath)) throw new Error('Invalid checkpoint id.');
-      const parsed = JSON.parse(await fs.readFile(filePath, 'utf8')) as CheckpointFile;
-      const current = await snapshotFiles(projectRoot);
-      let restored = 0;
-      let deleted = 0;
-      for (const [relative, content] of Object.entries(parsed.files)) {
-        const absolute = resolveInside(projectRoot, relative);
-        if (!isInside(projectRoot, absolute)) continue;
-        await fs.mkdir(path.dirname(absolute), { recursive: true });
-        await fs.writeFile(absolute, content, 'utf8');
-        restored += 1;
-      }
-      for (const relative of current.keys()) {
-        if (parsed.files[relative] !== undefined) continue;
-        const absolute = resolveInside(projectRoot, relative);
-        if (!isInside(projectRoot, absolute)) continue;
-        await fs.rm(absolute, { force: true });
-        deleted += 1;
-      }
-      return { id: safe, restored, deleted };
-    },
-  };
-}
+export { createCheckpointPort } from './checkpoints.js';
 
 interface PreviewServiceLike {
   startBuild(projectId: string, files: Array<{ path: string; content: string }>, meta?: Record<string, unknown>): Promise<{ statusCode: number; body: any }>;
@@ -251,6 +171,11 @@ export class LazyBrowser implements BrowserPort {
   }
 
   async navigate(url: string): Promise<BrowserSnapshot> { return (await this.browserPort()).navigate(url); }
+  async setViewport(width: number, height: number): Promise<void> {
+    const browser = await this.browserPort();
+    if (!browser.setViewport) throw new Error('Viewport resizing is unavailable in the configured browser.');
+    await browser.setViewport(width, height);
+  }
   async snapshot(): Promise<BrowserSnapshot> { return (await this.browserPort()).snapshot(); }
   async click(input: { selector?: string; x?: number; y?: number }): Promise<string> { return (await this.browserPort()).click(input); }
   async typeText(input: { text: string; selector?: string; submit?: boolean }): Promise<string> { return (await this.browserPort()).typeText(input); }

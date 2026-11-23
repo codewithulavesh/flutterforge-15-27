@@ -1527,43 +1527,44 @@
 }
 
 /* ── Dashboard app shell ─────────────────────────────────────────────────────
-   Lime & Agents Aesthetic: Lime canvas background, deep ink & metallic
-   boxes with crisp white & lime typography matching the landing page. */
+   Landing-page aligned: dark canvas, lime accent, Satoshi/Panchang type. */
 .ff-dash-shell {
-  --lv-lime: #c5fa75;
-  --lv-ink: #00101e;
-  --lv-text: #2f4858;
-  --lv-white: #f8fff8;
-  --lv-metal: #748ea0;
+  --lv-lime: #a8d946;
+  --lv-ink: #141414;
+  --lv-text: #a3a3a3;
+  --lv-white: #fafafa;
+  --lv-metal: #737373;
   --lv-display: 'Lime Panchang', sans-serif;
   --lv-body: 'Lime Satoshi', sans-serif;
 
-  --fb-bg: #c5fa75;
-  --fb-card: #00101e;
-  --fb-elevated: #061928;
-  --fb-line: rgba(0, 16, 30, 0.12);
-  --fb-soft: rgba(0, 16, 30, 0.06);
-  --fb-ink: #00101e;
-  --fb-muted: #2f4858;
-  --fb-dim: #5c7788;
-  --fb-lime: #c5fa75;
+  --fb-bg: #141414;
+  --fb-card: #1a1a1a;
+  --fb-elevated: #202020;
+  --fb-line: #262626;
+  --fb-soft: rgba(250, 250, 250, 0.06);
+  --fb-ink: #fafafa;
+  --fb-muted: #a3a3a3;
+  --fb-dim: #737373;
+  --fb-lime: #a8d946;
 
   font-family: var(--lv-body), sans-serif;
+  background: var(--fb-bg);
+  color: var(--fb-ink);
 }
 
 [data-theme='dark'] .ff-dash-shell {
-  --fb-bg: #00101e;
-  --fb-card: #051929;
-  --fb-elevated: #09243a;
-  --fb-line: rgba(248, 255, 248, 0.14);
-  --fb-soft: rgba(248, 255, 248, 0.07);
-  --fb-ink: #f8fff8;
-  --fb-muted: rgba(248, 255, 248, 0.72);
-  --fb-dim: #748ea0;
-  --fb-lime: #c5fa75;
+  --fb-bg: #141414;
+  --fb-card: #1a1a1a;
+  --fb-elevated: #202020;
+  --fb-line: #262626;
+  --fb-soft: rgba(250, 250, 250, 0.06);
+  --fb-ink: #fafafa;
+  --fb-muted: #a3a3a3;
+  --fb-dim: #737373;
+  --fb-lime: #a8d946;
 }
 
-/* Headings use Lime Panchang display typography with metallic text gradient */
+/* Headings */
 .ff-dash-shell .ffb-display {
   font-family: 'Lime Panchang', sans-serif !important;
   font-weight: 700;
@@ -1573,7 +1574,7 @@
 
 .ff-dash-shell h1.ffb-display,
 .ff-dash-shell .ff-dash-headline {
-  background: linear-gradient(119deg, #00101e 53%, #748ea0 70%, #2f4858 82%);
+  background: linear-gradient(119deg, #fafafa 40%, #a8d946 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1581,160 +1582,118 @@
 
 [data-theme='dark'] .ff-dash-shell h1.ffb-display,
 [data-theme='dark'] .ff-dash-shell .ff-dash-headline {
-  background: linear-gradient(119deg, #f8fff8 53%, #c5fa75 75%, #748ea0 90%);
+  background: linear-gradient(119deg, #fafafa 40%, #a8d946 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* Deep ink & metallic boxes matching image 2 */
+/* Cards/panels - clean dark surfaces */
 .ff-dash-shell article,
 .ff-dash-shell section.scroll-mt-6,
 .ff-dash-shell .ff-dash-panel {
-  background-color: #00101e !important;
-  background-image: linear-gradient(124deg, #00101e 8%, #1f3747 19%, #00101e 30%, #00101e 75%, #1f3747 88%, #00101e 100%) !important;
-  color: #f8fff8;
-  border-color: rgba(248, 255, 248, 0.14) !important;
-  border-radius: 24px;
-  box-shadow: 0 20px 48px -18px rgba(0, 16, 30, 0.4);
+  background: #1a1a1a !important;
+  color: #fafafa;
+  border: 1px solid #262626 !important;
+  border-radius: 20px;
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
 }
 
 .ff-dash-shell dl > div {
-  background-color: #00101e !important;
-  background-image: linear-gradient(124deg, #00101e 8%, #1f3747 19%, #00101e 30%, #00101e 75%, #1f3747 88%, #00101e 100%) !important;
-  color: #f8fff8;
-  border: 1px solid rgba(248, 255, 248, 0.14) !important;
-  border-radius: 24px;
-  box-shadow: 0 16px 40px -16px rgba(0, 16, 30, 0.35);
+  background: #1a1a1a !important;
+  color: #fafafa;
+  border: 1px solid #262626 !important;
+  border-radius: 20px;
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.35);
 }
 
-/* Inside the dark metallic boxes, make sure text is crisp white and lime */
 .ff-dash-shell article .text-\[var\(--fb-ink\)\],
 .ff-dash-shell section.scroll-mt-6 .text-\[var\(--fb-ink\)\],
-.ff-dash-shell dl > div:not(.bg-\[var\(--fb-lime\)\]) .text-\[var\(--fb-ink\)\] {
-  color: #f8fff8 !important;
-}
-
+.ff-dash-shell dl > div:not(.bg-\[var\(--fb-lime\)\]) .text-\[var\(--fb-ink\)\] { color: #fafafa !important; }
 .ff-dash-shell article .text-\[var\(--fb-muted\)\],
 .ff-dash-shell section.scroll-mt-6 .text-\[var\(--fb-muted\)\],
-.ff-dash-shell dl > div:not(.bg-\[var\(--fb-lime\)\]) .text-\[var\(--fb-muted\)\] {
-  color: rgba(248, 255, 248, 0.72) !important;
-}
-
+.ff-dash-shell dl > div:not(.bg-\[var\(--fb-lime\)\]) .text-\[var\(--fb-muted\)\] { color: #a3a3a3 !important; }
 .ff-dash-shell article .text-\[var\(--fb-dim\)\],
 .ff-dash-shell section.scroll-mt-6 .text-\[var\(--fb-dim\)\],
-.ff-dash-shell dl > div:not(.bg-\[var\(--fb-lime\)\]) .text-\[var\(--fb-dim\)\] {
-  color: rgba(248, 255, 248, 0.5) !important;
-}
-
+.ff-dash-shell dl > div:not(.bg-\[var\(--fb-lime\)\]) .text-\[var\(--fb-dim\)\] { color: #737373 !important; }
 .ff-dash-shell article .border-\[var\(--fb-line\)\],
-.ff-dash-shell section.scroll-mt-6 .border-\[var\(--fb-line\)\] {
-  border-color: rgba(248, 255, 248, 0.12) !important;
-}
+.ff-dash-shell section.scroll-mt-6 .border-\[var\(--fb-line\)\] { border-color: #262626 !important; }
 
-/* Sidebar styling in deep ink metallic matching Image 2 */
+/* Sidebar */
 .ff-dash-shell aside[data-variant],
 .ff-dash-shell aside[role="dialog"] {
-  background-color: #00101e !important;
-  background-image: linear-gradient(124deg, #00101e 8%, #1f3747 19%, #00101e 30%, #00101e 75%, #1f3747 88%, #00101e 100%) !important;
-  border-right: 1px solid rgba(248, 255, 248, 0.14) !important;
-  box-shadow: 4px 0 24px -4px rgba(0, 16, 30, 0.35) !important;
-  color: #f8fff8 !important;
+  background: #111111 !important;
+  border-right: 1px solid #262626 !important;
+  box-shadow: none !important;
+  color: #fafafa !important;
 }
 
-.ff-dash-shell aside .text-\[var\(--fb-ink\)\] {
-  color: #f8fff8 !important;
-}
+.ff-dash-shell aside .text-\[var\(--fb-ink\)\] { color: #fafafa !important; }
+.ff-dash-shell aside .text-\[var\(--fb-muted\)\] { color: #a3a3a3 !important; }
+.ff-dash-shell aside .text-\[var\(--fb-dim\)\] { color: #737373 !important; }
+.ff-dash-shell aside .border-\[var\(--fb-line\)\] { border-color: #262626 !important; }
 
-.ff-dash-shell aside .text-\[var\(--fb-muted\)\] {
-  color: rgba(248, 255, 248, 0.78) !important;
-}
-
-.ff-dash-shell aside .text-\[var\(--fb-dim\)\] {
-  color: #748ea0 !important;
-}
-
-.ff-dash-shell aside .border-\[var\(--fb-line\)\] {
-  border-color: rgba(248, 255, 248, 0.14) !important;
-}
-
-/* Sidebar Popovers in deep metallic card gradient */
 .ff-dash-shell .ff-dash-popover {
-  background-color: #00101e !important;
-  background-image: linear-gradient(124deg, #00101e 8%, #1f3747 19%, #00101e 30%, #00101e 75%, #1f3747 88%, #00101e 100%) !important;
-  border: 1px solid rgba(248, 255, 248, 0.14) !important;
-  box-shadow: 0 24px 64px -16px rgba(0, 16, 30, 0.8), 0 0 0 1px rgba(248, 255, 248, 0.08) !important;
+  background: #1a1a1a !important;
+  border: 1px solid #262626 !important;
+  box-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.7) !important;
 }
 
-/* Group section labels in metallic steel */
 .ff-dash-shell aside [data-sidebar="group-label"] {
   font-family: 'Lime Satoshi', sans-serif !important;
   font-size: 10px !important;
   font-weight: 700 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.16em !important;
-  color: #748ea0 !important;
+  color: #737373 !important;
   padding: 1.25rem 0.65rem 0.4rem !important;
 }
 
-/* Sidebar menu buttons */
 .ff-dash-shell aside [data-sidebar="menu-button"],
 .ff-dash-shell aside button[data-size],
 .ff-dash-shell aside a[data-size] {
   border-radius: 12px !important;
   border: 1px solid transparent !important;
   transition: all 0.18s ease-in-out !important;
-  color: rgba(248, 255, 248, 0.82) !important;
+  color: #d4d4d4 !important;
   font-weight: 500 !important;
 }
 
 .ff-dash-shell aside [data-sidebar="menu-button"] svg,
 .ff-dash-shell aside button[data-size] svg,
-.ff-dash-shell aside a[data-size] svg {
-  color: #748ea0;
-  transition: color 0.18s ease-in-out;
-}
+.ff-dash-shell aside a[data-size] svg { color: #737373; transition: color 0.18s ease-in-out; }
 
 .ff-dash-shell aside [data-sidebar="menu-button"]:hover,
 .ff-dash-shell aside button[data-size]:hover,
 .ff-dash-shell aside a[data-size]:hover {
-  background-color: rgba(248, 255, 248, 0.08) !important;
-  border-color: rgba(248, 255, 248, 0.14) !important;
-  color: #f8fff8 !important;
+  background-color: rgba(250, 250, 250, 0.06) !important;
+  border-color: #262626 !important;
+  color: #fafafa !important;
 }
 
 .ff-dash-shell aside [data-sidebar="menu-button"]:hover svg,
 .ff-dash-shell aside button[data-size]:hover svg,
-.ff-dash-shell aside a[data-size]:hover svg {
-  color: #c5fa75 !important;
-}
+.ff-dash-shell aside a[data-size]:hover svg { color: #a8d946 !important; }
 
-/* Active sidebar item: high-contrast dark metallic card with lime indicator & glow */
 .ff-dash-shell aside [data-active="true"],
 .ff-dash-shell aside [aria-current="page"] {
-  background-color: rgba(197, 250, 117, 0.12) !important;
-  border: 1px solid rgba(197, 250, 117, 0.42) !important;
-  color: #f8fff8 !important;
+  background-color: rgba(168, 217, 70, 0.12) !important;
+  border: 1px solid rgba(168, 217, 70, 0.35) !important;
+  color: #fafafa !important;
   font-weight: 700 !important;
   border-radius: 12px !important;
-  box-shadow: 0 0 16px -2px rgba(197, 250, 117, 0.18) !important;
+  box-shadow: none !important;
 }
 
 .ff-dash-shell aside [data-active="true"] span,
-.ff-dash-shell aside [aria-current="page"] span {
-  color: #f8fff8 !important;
-}
-
+.ff-dash-shell aside [aria-current="page"] span { color: #fafafa !important; }
 .ff-dash-shell aside [data-active="true"] svg,
-.ff-dash-shell aside [aria-current="page"] svg {
-  color: #c5fa75 !important;
-}
+.ff-dash-shell aside [aria-current="page"] svg { color: #a8d946 !important; }
 
-/* Pill badges inside sidebar items */
 .ff-dash-shell aside [data-sidebar="menu-badge"] {
-  background: rgba(248, 255, 248, 0.06);
-  border: 1px solid rgba(248, 255, 248, 0.14);
-  color: rgba(248, 255, 248, 0.75);
+  background: rgba(250, 250, 250, 0.06);
+  border: 1px solid #262626;
+  color: #a3a3a3;
   border-radius: 9999px;
   padding: 2.5px 7.5px;
   font-family: 'Lime Satoshi', monospace;
@@ -1745,82 +1704,67 @@
 
 .ff-dash-shell aside [data-active="true"] [data-sidebar="menu-badge"],
 .ff-dash-shell aside [aria-current="page"] [data-sidebar="menu-badge"] {
-  background: rgba(197, 250, 117, 0.22) !important;
-  border: 1px solid rgba(197, 250, 117, 0.5) !important;
-  color: #c5fa75 !important;
+  background: rgba(168, 217, 70, 0.18) !important;
+  border: 1px solid rgba(168, 217, 70, 0.4) !important;
+  color: #a8d946 !important;
   font-weight: 700 !important;
 }
 
-/* Submenu styling */
-.ff-dash-shell aside [data-sidebar="menu-sub"] {
-  border-left: 1px solid rgba(248, 255, 248, 0.14) !important;
-}
-
+.ff-dash-shell aside [data-sidebar="menu-sub"] { border-left: 1px solid #262626 !important; }
 .ff-dash-shell aside [data-sidebar="menu-sub-item"] a,
 .ff-dash-shell aside [data-sidebar="menu-sub-item"] button {
   border-radius: 10px !important;
   border: 1px solid transparent !important;
-  color: rgba(248, 255, 248, 0.68) !important;
+  color: #a3a3a3 !important;
   transition: all 0.15s ease-in-out !important;
 }
-
 .ff-dash-shell aside [data-sidebar="menu-sub-item"] a:hover,
 .ff-dash-shell aside [data-sidebar="menu-sub-item"] button:hover {
-  background-color: rgba(248, 255, 248, 0.08) !important;
-  border-color: rgba(248, 255, 248, 0.12) !important;
-  color: #f8fff8 !important;
+  background-color: rgba(250, 250, 250, 0.06) !important;
+  border-color: #262626 !important;
+  color: #fafafa !important;
 }
-
 .ff-dash-shell aside [data-sidebar="menu-sub-item"] [aria-current="page"],
 .ff-dash-shell aside [data-sidebar="menu-sub-item"] a[aria-current="page"] {
-  background-color: rgba(197, 250, 117, 0.14) !important;
-  border-color: rgba(197, 250, 117, 0.45) !important;
-  color: #c5fa75 !important;
+  background-color: rgba(168, 217, 70, 0.12) !important;
+  border-color: rgba(168, 217, 70, 0.35) !important;
+  color: #a8d946 !important;
   font-weight: 700 !important;
 }
 
-/* Sidebar Trigger toggle button */
 .ff-dash-shell [data-sidebar="trigger"] {
-  border: 1px solid rgba(0, 16, 30, 0.15) !important;
-  background-color: rgba(255, 255, 255, 0.6) !important;
-  color: #00101e !important;
+  border: 1px solid #262626 !important;
+  background-color: #1a1a1a !important;
+  color: #fafafa !important;
   border-radius: 10px !important;
   transition: all 0.15s ease-in-out !important;
 }
-
 .ff-dash-shell [data-sidebar="trigger"]:hover {
-  background-color: #00101e !important;
-  color: #c5fa75 !important;
-  border-color: #00101e !important;
+  background-color: #a8d946 !important;
+  color: #141414 !important;
+  border-color: #a8d946 !important;
 }
 
-/* Search bar and selects inside dashboard */
 .ff-dash-shell input[aria-label="Search projects"] {
   background-color: transparent !important;
-  color: #00101e;
+  color: #fafafa;
 }
+[data-theme='dark'] .ff-dash-shell input[aria-label="Search projects"] { color: #fafafa !important; }
 
-[data-theme='dark'] .ff-dash-shell input[aria-label="Search projects"] {
-  color: #f8fff8 !important;
-}
-
-/* Inputs & selects inside dark panels */
 .ff-dash-shell section.scroll-mt-6 input,
 .ff-dash-shell section.scroll-mt-6 select,
 .ff-dash-shell section.scroll-mt-6 textarea {
-  background-color: rgba(248, 255, 248, 0.07) !important;
-  border-color: rgba(248, 255, 248, 0.18) !important;
-  color: #f8fff8 !important;
+  background-color: #202020 !important;
+  border-color: #333333 !important;
+  color: #fafafa !important;
 }
-
 .ff-dash-shell section.scroll-mt-6 input:focus,
 .ff-dash-shell section.scroll-mt-6 select:focus,
 .ff-dash-shell section.scroll-mt-6 textarea:focus {
-  border-color: #c5fa75 !important;
-  box-shadow: 0 0 0 2px rgba(197, 250, 117, 0.25) !important;
+  border-color: #a8d946 !important;
+  box-shadow: 0 0 0 2px rgba(168, 217, 70, 0.2) !important;
   outline: none !important;
 }
-
 /* The studio theme remaps `.text-white` to dark ink in light mode. Inside
    the bold landing, white text only ever sits on dark surfaces, so restore
    the literal colour for this scope. */

@@ -62,7 +62,7 @@ function normalizeNewPath(raw: string): { path?: string; error?: string } {
 }
 
 export function FileExplorer() {
-  const { files, currentProject, createFile, deleteFile, error, generatingIn } = useProjectStore();
+  const { files, currentProject, createFile, deleteFile, renameFile, error, generatingIn } = useProjectStore();
   const { openFile, activeFile, setActiveView } = useWorkspaceStore();
   const [expanded, setExpanded] = useState<Set<string>>(
     new Set(['lib', 'lib/screens', 'lib/core', 'lib/core/theme', 'lib/core/router']),
@@ -71,6 +71,7 @@ export function FileExplorer() {
   const [menuPath, setMenuPath] = useState<string | null>(null);
   const [confirmPath, setConfirmPath] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [renameFrom, setRenameFrom] = useState<string | null>(null);
   const [newPath, setNewPath] = useState('');
   const [newError, setNewError] = useState<string | null>(null);
   const [busyPath, setBusyPath] = useState<string | null>(null);
@@ -154,6 +155,7 @@ export function FileExplorer() {
   }
 
   function startCreating() {
+    setRenameFrom(null);
     setSearch('');
     setCreating(true);
     setNewPath('');
@@ -174,15 +176,21 @@ export function FileExplorer() {
     }
     setBusyPath(path);
     try {
-      const persisted = await createFile(currentProject.id, path, '');
-      if (persisted) toast('success', `Created ${path}`);
-      else toast('warning', `Created ${path} locally — it may not persist after a reload.`);
+      if (renameFrom) {
+        await renameFile(currentProject.id, renameFrom, path);
+        useWorkspaceStore.getState().renameOpenFile(renameFrom, path);
+        toast('success', `Renamed to ${path}`);
+      } else {
+        const persisted = await createFile(currentProject.id, path, '');
+        if (persisted) toast('success', `Created ${path}`);
+        else toast('warning', `Created ${path} locally — it may not persist after a reload.`);
+      }
       setCreating(false);
       setNewPath('');
       setNewError(null);
       openFile(path);
     } catch (error) {
-      setNewError(error instanceof Error ? error.message : 'Could not create the file.');
+      setNewError(error instanceof Error ? error.message : 'Could not save the file path.');
     } finally {
       setBusyPath(null);
     }
@@ -212,6 +220,10 @@ export function FileExplorer() {
         onClick={(e) => e.stopPropagation()}
         role="menu"
       >
+        {!confirming && <button role="menuitem" className="flex w-full px-3 py-2 text-xs text-[var(--ff-text)] hover:bg-[var(--ff-surface-2)]" onClick={() => {
+          setRenameFrom(path); setNewPath(path); setNewError(null); setCreating(true); setMenuPath(null);
+          window.requestAnimationFrame(() => { newFileRef.current?.focus(); newFileRef.current?.select(); });
+        }}>Rename file</button>}
         {confirming ? (
           <div className="px-3 py-2">
             <p className="mb-2 text-xs text-[var(--ff-text)]">
@@ -258,7 +270,7 @@ export function FileExplorer() {
         <div key={node.path} role="none">
           <button
             aria-expanded={isExpanded}
-            className="group flex w-full items-center gap-1.5 rounded-md py-2 pr-2 text-left text-[13px] transition-colors hover:bg-[rgba(248,255,248,0.05)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(197,250,117,0.40)] sm:py-1 sm:text-xs"
+            className="group flex w-full items-center gap-1.5 rounded-md py-2 pr-2 text-left text-[13px] transition-colors hover:bg-[var(--studio-raised)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--studio-accent)] sm:py-1 sm:text-xs"
             onClick={() => toggleExpand(node.path)}
             role="treeitem"
             style={indent}
@@ -270,7 +282,7 @@ export function FileExplorer() {
             {isExpanded
               ? <FolderOpen size={14} className="shrink-0 text-amber-400" />
               : <Folder size={14} className="shrink-0 text-amber-400" />}
-            <span className="truncate text-[#748ea0] group-hover:text-[#f8fff8]">{node.name}</span>
+            <span className="truncate text-[var(--studio-muted)] group-hover:text-[var(--studio-text)]">{node.name}</span>
           </button>
           {isExpanded && (
             <div role="group">
@@ -287,7 +299,7 @@ export function FileExplorer() {
       <div
         className={cn(
           'group relative flex items-center rounded-md transition-colors',
-          isActive ? 'bg-[rgba(197,250,117,0.10)]' : 'hover:bg-[rgba(248,255,248,0.05)]',
+          isActive ? 'bg-[var(--studio-raised)]' : 'hover:bg-[var(--studio-raised)]',
           busyPath === node.path && 'opacity-50',
         )}
         data-path={node.path}
@@ -301,7 +313,7 @@ export function FileExplorer() {
       >
         <button
           aria-current={isActive ? 'true' : undefined}
-          className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-2 pr-1 text-left text-[13px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(197,250,117,0.40)] sm:py-1 sm:text-xs"
+          className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-2 pr-1 text-left text-[13px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--studio-accent)] sm:py-1 sm:text-xs"
           onClick={() => openFile(node.path)}
           role="treeitem"
           style={{ paddingLeft: `${depth * 14 + 6 + 14}px` }}
@@ -313,8 +325,8 @@ export function FileExplorer() {
             className={cn(
               'truncate',
               isActive
-                ? 'font-medium text-[#c5fa75]'
-                : 'text-[#748ea0] group-hover:text-[#f8fff8]',
+                ? 'font-medium text-[var(--studio-accent)]'
+                : 'text-[var(--studio-muted)] group-hover:text-[var(--studio-text)]',
             )}
           >
             {node.name}
@@ -326,7 +338,7 @@ export function FileExplorer() {
           aria-haspopup="menu"
           aria-label={`Actions for ${node.name}`}
           className={cn(
-            'mr-1 shrink-0 rounded-md p-1.5 text-[#748ea0] transition-opacity hover:bg-[rgba(248,255,248,0.07)] hover:text-[#f8fff8] focus-visible:opacity-100',
+            'mr-1 shrink-0 rounded-md p-1.5 text-[var(--studio-muted)] transition-opacity hover:bg-[rgba(248,255,248,0.07)] hover:text-[var(--studio-text)] focus-visible:opacity-100',
             menuOpen ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100',
           )}
           onClick={(e) => {
@@ -346,13 +358,13 @@ export function FileExplorer() {
   const hasFiles = fileCount > 0;
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#00101e]">
+    <div className="flex h-full min-h-0 flex-col bg-[var(--studio-surface)]">
       {/* Header */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[rgba(248,255,248,0.10)] bg-[rgba(248,255,248,0.03)] px-3 py-2">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--studio-line)] bg-[var(--studio-raised)] px-3 py-2">
         <div className="min-w-0">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#748ea0]">Files</div>
-          <div className="mt-1 flex items-center gap-1.5 text-[10px] text-[var(--ff-text-muted)]">
-            <span className="rounded-full bg-[rgba(248,255,248,0.07)] border border-[rgba(248,255,248,0.10)] px-1.5 py-0.5 font-mono tabular-nums text-[#748ea0]">{fileCount}</span>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--studio-muted)]">Files</div>
+          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[var(--ff-text-muted)]">
+            <span className="rounded-full bg-[rgba(248,255,248,0.07)] border border-[var(--studio-line)] px-1.5 py-0.5 font-mono tabular-nums text-[var(--studio-muted)]">{fileCount}</span>
             <span>{fileCount === 1 ? 'file' : 'files'}</span>
           </div>
         </div>
@@ -407,7 +419,7 @@ export function FileExplorer() {
           )}
         </div>
         {filteredFiles && (
-          <p aria-live="polite" className="mt-1.5 px-0.5 text-[10px] text-[var(--ff-text-dim)]">
+          <p aria-live="polite" className="mt-1.5 px-0.5 text-[11px] text-[var(--ff-text-dim)]">
             {filteredFiles.length} match{filteredFiles.length === 1 ? '' : 'es'}
           </p>
         )}
@@ -416,8 +428,8 @@ export function FileExplorer() {
       {/* New file row */}
       {creating && (
         <div className="ff-fade-in shrink-0 border-b border-[var(--ff-border)] bg-[var(--ff-surface-2)]/50 px-2 py-2">
-          <label className="mb-1 block text-[10px] font-medium text-[var(--ff-text-muted)]" htmlFor="ff-new-file">
-            New file path
+          <label className="mb-1 block text-[11px] font-medium text-[var(--ff-text-muted)]" htmlFor="ff-new-file">
+            {renameFrom ? 'Rename file path' : 'New file path'}
           </label>
           <input
             aria-invalid={Boolean(newError)}
@@ -441,7 +453,7 @@ export function FileExplorer() {
             ref={newFileRef}
             value={newPath}
           />
-          {newError && <p className="mt-1 text-[10px] text-red-400" role="alert">{newError}</p>}
+          {newError && <p className="mt-1 text-[11px] text-red-400" role="alert">{newError}</p>}
           <div className="mt-2 flex gap-1.5">
             <button
               className="flex-1 rounded-md bg-[var(--ff-primary)]/15 px-2 py-2 text-xs font-medium text-[var(--ff-primary)] transition-colors hover:bg-[var(--ff-primary)]/25 disabled:opacity-50 sm:py-1"
@@ -449,7 +461,7 @@ export function FileExplorer() {
               onClick={() => void submitNewFile()}
               type="button"
             >
-              {busyPath ? 'Creating…' : 'Create'}
+              {busyPath ? 'Saving…' : renameFrom ? 'Rename' : 'Create'}
             </button>
             <button
               className="flex-1 rounded-md bg-[var(--ff-surface-2)] px-2 py-2 text-xs text-[var(--ff-text-muted)] transition-colors hover:text-[var(--ff-text)] sm:py-1"
@@ -478,8 +490,8 @@ export function FileExplorer() {
       >
         {!hasFiles ? (
           <div className="flex flex-col items-center px-4 py-12 text-center">
-            <span className="mb-3 rounded-full border border-[var(--ff-border)] bg-[var(--ff-surface-2)] px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--ff-text-dim)]">
-              204 · No content
+            <span className="mb-3 rounded-full border border-[var(--ff-border)] bg-[var(--ff-surface-2)] px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--ff-text-dim)]">
+              Start building
             </span>
             <FolderTree className="mb-2 size-8 text-[var(--ff-text-dim)] opacity-50" />
             <p className="text-xs font-medium text-[var(--ff-text)]">No files yet</p>
@@ -487,7 +499,7 @@ export function FileExplorer() {
               Generated files appear here. Describe your app in the AI Builder, or create a file with the + button.
             </p>
             {error && (
-              <p className="mt-2 max-w-[240px] text-[10px] leading-relaxed text-red-400" role="alert">
+              <p className="mt-2 max-w-[240px] text-[11px] leading-relaxed text-red-400" role="alert">
                 {error}
               </p>
             )}
@@ -511,8 +523,8 @@ export function FileExplorer() {
         ) : filteredFiles ? (
           filteredFiles.length === 0 ? (
             <div className="flex flex-col items-center px-4 py-10 text-center">
-              <span className="mb-3 rounded-full border border-[var(--ff-border)] bg-[var(--ff-surface-2)] px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--ff-text-dim)]">
-                404 · Not found
+              <span className="mb-3 rounded-full border border-[var(--ff-border)] bg-[var(--ff-surface-2)] px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--ff-text-dim)]">
+                No matches
               </span>
               <SearchX className="mb-2 size-7 text-[var(--ff-text-dim)] opacity-60" />
               <p className="text-xs text-[var(--ff-text-muted)]">No files match “{search.trim()}”</p>
@@ -544,7 +556,7 @@ export function FileExplorer() {
                         <Highlight query={search} text={name} />
                       </span>
                       {dir && (
-                        <span className="block truncate font-mono text-[10px] text-[var(--ff-text-dim)]">
+                        <span className="block truncate font-mono text-[11px] text-[var(--ff-text-dim)]">
                           <Highlight query={search} text={dir} />
                         </span>
                       )}

@@ -144,6 +144,8 @@ export interface AgentContext {
 }
 
 export interface AgentGenerationOptions {
+  executionMode?: 'chat' | 'build';
+  images?: string[];
   enableAutoHealing?: boolean;
   stateManagement?: 'provider' | 'riverpod' | 'bloc' | 'change_notifier';
   isIncremental?: boolean;

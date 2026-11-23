@@ -7,8 +7,8 @@ type Kind = 'github' | 'pubdev';
 type Connection = { kind: Kind; resource: string; revision: string; syncedAt: string; metadata: Record<string, string> };
 
 const providers = [
-  { kind: 'github' as const, title: 'GitHub', label: 'Public repository', placeholder: 'flutter/flutter', Icon: GitFork },
-  { kind: 'pubdev' as const, title: 'pub.dev', label: 'Dart package', placeholder: 'go_router', Icon: Box },
+  { kind: 'github' as const, title: 'GitHub', label: 'Public repository', placeholder: 'owner/repo or GitHub URL', Icon: GitFork },
+  { kind: 'pubdev' as const, title: 'pub.dev', label: 'Dart package', placeholder: 'package_name or pub.dev URL', Icon: Box },
 ];
 
 export function ProjectConnectors({ projectId }: { projectId: string }) {

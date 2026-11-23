@@ -1,0 +1,26 @@
+
+> flutterforge@0.3.0 clean
+> node scripts/clean.mjs --runtime-caches --apply
+
+Removing 21 generated paths:
+  .agent-cache
+  .flutterforge/acceptance/run-BI8RRk/engine/projects/d2e3ec2b576d5d837e7ca36c5361d41226c8750c6921a9bbc4abd4a013797085/.dart_tool
+  .flutterforge/acceptance/run-BI8RRk/engine/projects/d2e3ec2b576d5d837e7ca36c5361d41226c8750c6921a9bbc4abd4a013797085/.flutterforge/worker
+  .flutterforge/acceptance/run-BI8RRk/engine/projects/d2e3ec2b576d5d837e7ca36c5361d41226c8750c6921a9bbc4abd4a013797085/build
+  .flutterforge/acceptance/run-dmDg01/engine/projects/d2e3ec2b576d5d837e7ca36c5361d41226c8750c6921a9bbc4abd4a013797085/.dart_tool
+  .flutterforge/acceptance/run-dmDg01/engine/projects/d2e3ec2b576d5d837e7ca36c5361d41226c8750c6921a9bbc4abd4a013797085/.flutterforge/worker
+  .flutterforge/acceptance/run-dmDg01/engine/projects/d2e3ec2b576d5d837e7ca36c5361d41226c8750c6921a9bbc4abd4a013797085/build
+  .flutterforge/engine/projects/670801102feb3d5a1ed019ea3e1943b4f90b8a3e4661d16ec832b23f3fcbddc2/.dart_tool
+  .flutterforge/engine/projects/670801102feb3d5a1ed019ea3e1943b4f90b8a3e4661d16ec832b23f3fcbddc2/.flutterforge/worker
+  .flutterforge/engine/projects/b60bcb7841c1f779f6a320e40b6d9575f778f35daa90ee02c314989b9b2f8f0e/.flutterforge/worker
+  .flutterforge/engine/projects/b60bcb7841c1f779f6a320e40b6d9575f778f35daa90ee02c314989b9b2f8f0e/forma_studio/.dart_tool
+  .flutterforge/engine/projects/c2e5f016e4b997fbf8cd65203ccb500dbacf166da1d127072c0ac53079b4b8b2/.dart_tool
+  .flutterforge/engine/projects/c2e5f016e4b997fbf8cd65203ccb500dbacf166da1d127072c0ac53079b4b8b2/.flutterforge/worker
+  .flutterforge/engine/projects/c2e5f016e4b997fbf8cd65203ccb500dbacf166da1d127072c0ac53079b4b8b2/build
+  .flutterforge/visual-acceptance/project-n4ESgX/.dart_tool
+  .flutterforge/visual-acceptance/project-n4ESgX/.flutterforge/visual-editor/tools/.dart_tool
+  .flutterforge/visual-acceptance/project-n4ESgX/.flutterforge/worker
+  dist
+  dist-server
+  node_modules/.vite
+  server/platform/visualEditor/dart/.dart_tool

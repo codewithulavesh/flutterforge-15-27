@@ -1,0 +1,3 @@
+{"status":"failed","error":"Stopped: model-call budget exhausted (30/30). Summarize what is done and what remains.","files":9,"usage":{"modelCalls":30,"toolCalls":31,"iterations":30,"promptTokens":429588,"completionTokens":5004}}
+Live generation/build/preview acceptance failed.
+Acceptance workspace retained: /Users/ulavayyak/Downloads/flutterforge 15-27/.flutterforge/acceptance/run-dmDg01

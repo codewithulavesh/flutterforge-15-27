@@ -1,0 +1,15 @@
+✔ Chat denies mutations, commands, database, deployment and unknown tools even when approved (34.431792ms)
+✔ Chat mode persists through SQLite restart and resume instructions cannot escalate it (72.597958ms)
+✔ restored pending approval cannot execute a write in Chat mode (6.038375ms)
+✔ project URL allows an equivalent trailing slash without widening the origin/path boundary (3.493ms)
+✔ browser actions recover about:blank to the project and reject a blank screenshot (4.024375ms)
+✔ starting a preview reuses the already published revision and rebuilds after source changes (59.21525ms)
+✔ responsive viewport tool checks project identity, bounds and adapter support (3.461917ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1459.975792

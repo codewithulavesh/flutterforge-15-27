@@ -5,7 +5,7 @@ export function SkillsModal({ isOpen, onClose, projectId }: { isOpen: boolean; o
   return <Dialog open={isOpen} onOpenChange={open => { if (!open) onClose(); }}>
     <DialogContent className="generator-dialog">
       <DialogTitle>Generator settings</DialogTitle>
-      <DialogDescription>Configure skills, connectors, and specialist agents for this project.</DialogDescription>
+      <DialogDescription>Configure skills, connectors, and product plans for this project.</DialogDescription>
       {projectId && <GeneratorPanel key={projectId} projectId={projectId} />}
     </DialogContent>
   </Dialog>;

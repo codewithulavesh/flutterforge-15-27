@@ -52,3 +52,43 @@ test('a failed successful-response stream is not replayed on a different credent
   const request = new ServerKeyPool(['a', 'b']).fetch(async () => { calls++; return new Response(new ReadableStream({ start(controller) { controller.error(new Error('broken stream')); } })); });
   const response = await request(url); await assert.rejects(response.text(), /broken stream/); assert.equal(calls, 1);
 });
+
+test('exhausted credentials report the action that can recover the pool', async () => {
+  for (const [status, expected, retryAfter] of [
+    [401, /credential/i, null], [402, /billing/i, '3600'], [429, /quota/i, '7'],
+  ] as const) {
+    const pool = new ServerKeyPool(['secret'], () => 1000);
+    let calls = 0;
+    const request = pool.fetch(async () => {
+      calls++;
+      return new Response('secret provider message', { status,
+        headers: status === 429 ? { 'Retry-After': '7' } : {} });
+    });
+    for (let i = 0; i < 2; i++) {
+      const response = await request(url);
+      assert.equal(response.status, status);
+      assert.equal(response.headers.get('Retry-After'), retryAfter);
+      const body = await response.text();
+      assert.match(body, expected);
+      assert.doesNotMatch(body, /secret/);
+    }
+    assert.equal(calls, 1);
+  }
+});
+
+test('a mixed pool reports its earliest recoverable credential and updates the delay', async () => {
+  let now = 1000;
+  const pool = new ServerKeyPool(['expired', 'limited'], () => now);
+  let calls = 0;
+  const request = pool.fetch(async () => ++calls === 1 ? new Response('', { status: 401 })
+    : calls === 2 ? new Response('', { status: 429, headers: { 'Retry-After': '10' } }) : success());
+  const first = await request(url);
+  assert.equal(first.status, 429);
+  assert.equal(first.headers.get('Retry-After'), '10');
+  now += 4500;
+  assert.equal((await request(url)).headers.get('Retry-After'), '6');
+  assert.equal(calls, 2);
+  now += 5500;
+  assert.equal((await request(url)).status, 200);
+  assert.equal(calls, 3);
+});

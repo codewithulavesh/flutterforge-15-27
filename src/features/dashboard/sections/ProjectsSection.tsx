@@ -141,18 +141,18 @@ export function ProjectsSection({
   return (
     <div>
       {/* ── Welcome ────────────────────────────────────────────────── */}
-      <section className="min-w-0">
-        <p className="inline-flex items-center gap-2.5 rounded-full border border-[var(--fb-line)] bg-white/80 backdrop-blur-sm px-4 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--fb-ink)] shadow-sm">
-          <span className="size-2 rounded-full bg-[var(--fb-lime)] ring-2 ring-[var(--fb-ink)]/20" />
-          {greeting()}
-          {firstName ? `, ${firstName}` : ''}
-        </p>
-        <h1 className="ffb-display ffb-caps mt-4 break-words text-[clamp(40px,7vw,88px)] leading-[0.84] tracking-[-0.04em]">
-          Your workbench
-        </h1>
-        <p className="mt-3 max-w-xl text-[14.5px] leading-relaxed text-[var(--fb-muted)]">
-          Every app you have briefed, generated and previewed — source, builds and live preview in one place.
-        </p>
+      <section className="ff-dash-welcome">
+        <div>
+          <p className="text-sm font-medium text-[var(--fb-muted)]">
+            {greeting()}{firstName ? `, ${firstName}` : ''}
+          </p>
+          <h1 className="ffb-display mt-2 text-[clamp(38px,5vw,70px)] leading-tight text-[var(--fb-ink)]">
+            Your workbench
+          </h1>
+          <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-[var(--fb-muted)]">
+            Open a project to review its source and preview, or start with a new app brief.
+          </p>
+        </div>
       </section>
 
       {/* ── Stats ──────────────────────────────────────────────────── */}
@@ -204,7 +204,7 @@ export function ProjectsSection({
 
       {/* ── Search + sort ──────────────────────────────────────────── */}
       <div
-        className="mt-6 flex scroll-mt-6 flex-col gap-2 rounded-[28px] border border-[rgba(0,16,30,0.12)] bg-white/70 backdrop-blur-md p-2 transition-all focus-within:border-[var(--fb-ink)] focus-within:bg-white focus-within:shadow-[0_8px_30px_rgba(0,16,30,0.08)] sm:flex-row sm:items-center"
+        className="mt-6 flex scroll-mt-6 flex-col gap-2 rounded-[28px] border border-[rgba(0,16,30,0.12)] bg-[var(--fb-card)] backdrop-blur-md p-2 transition-all focus-within:border-[var(--fb-ink)] focus-within:bg-[var(--fb-card)] focus-within:shadow-[0_8px_30px_rgba(0,16,30,0.08)] sm:flex-row sm:items-center"
         ref={searchRef}
       >
         <div className="relative min-w-0 flex-1">
@@ -245,7 +245,7 @@ export function ProjectsSection({
             Sort projects
           </label>
           <select
-            className="h-10 w-full min-w-0 rounded-full border border-[var(--fb-line)] bg-white/80 px-4 text-[11.5px] font-bold text-[var(--fb-ink)] uppercase tracking-wider outline-none transition-colors focus-visible:border-[var(--fb-ink)] sm:w-auto"
+            className="h-10 w-full min-w-0 rounded-full border border-[var(--fb-line)] bg-[var(--fb-card)] px-4 text-[11.5px] font-bold text-[var(--fb-ink)] uppercase tracking-wider outline-none transition-colors focus-visible:border-[var(--fb-ink)] sm:w-auto"
             id="project-sort"
             onChange={(event) => changeSort(event.target.value as SortBy)}
             value={sortBy}
@@ -276,7 +276,7 @@ export function ProjectsSection({
         <ProjectSkeletons />
       ) : !hasProjects ? (
         <div className="mx-auto flex max-w-xl flex-col items-center justify-center rounded-[28px] border border-dashed border-[var(--fb-line)] bg-[var(--fb-card)] px-6 py-16 text-center">
-          <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-[18px] bg-[var(--fb-lime)] text-black">
+          <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-[18px] bg-[var(--fb-soft)] text-[var(--fb-lime)]">
             <FolderOpen size={26} />
           </div>
           <h2 className="ffb-display ffb-caps text-[34px] leading-[0.9]">Your first forge</h2>

@@ -10,6 +10,9 @@ const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'flutterforge-api-'));
 process.env.FLUTTERFORGE_DATA_DIR = dir;
 process.env.FLUTTERFORGE_WORKSPACES = path.join(dir, 'workspaces');
 process.env.FLUTTERFORGE_AUTH_MODE = 'local';
+// HTTP contract tests must not depend on whether the developer has Docker running.
+// Container isolation has its own sandbox suite and live acceptance workflow.
+process.env.FLUTTERFORGE_SANDBOX = 'local';
 process.env.FLUTTERFORGE_WORKFLOW_POLL_MS = '50';
 process.env.FLUTTERFORGE_LOG_LEVEL = 'fatal';
 

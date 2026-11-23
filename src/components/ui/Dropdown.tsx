@@ -1,59 +1,32 @@
-import { type ReactNode, useState, useRef, useEffect } from 'react';
+import { type ReactNode } from 'react';
+import * as Popover from '@radix-ui/react-popover';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { cn } from '@/utils/cn';
 
 interface DropdownProps {
   trigger: ReactNode;
   children: ReactNode;
   align?: 'left' | 'right';
+  contentMode?: 'menu' | 'popover';
   className?: string;
 }
 
-export function Dropdown({ trigger, children, align = 'right', className }: DropdownProps) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, []);
-
-  return (
-    <div ref={ref} className="relative inline-block">
-      <div onClick={() => setOpen(!open)}>{trigger}</div>
-      {open && (
-        <div
-          className={cn(
-            'absolute top-full mt-1 z-50 ff-card min-w-[180px] max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-y-auto ff-scrollbar py-1 ff-fade-in',
-            align === 'right' ? 'right-0' : 'left-0',
-            className
-          )}
-          onClick={() => setOpen(false)}
-        >
-          {children}
-        </div>
-      )}
-    </div>
-  );
+export function Dropdown({ trigger, children, align = 'right', contentMode = 'menu', className }: DropdownProps) {
+  if (contentMode === 'popover') return <Popover.Root><Popover.Trigger asChild>{trigger}</Popover.Trigger><Popover.Portal><Popover.Content align={align === 'right' ? 'end' : 'start'} sideOffset={6} collisionPadding={12} className={cn('z-50 ff-card p-1 shadow-lg', className)}>{children}</Popover.Content></Popover.Portal></Popover.Root>;
+  return <DropdownMenu.Root>
+    <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
+    <DropdownMenu.Portal>
+      <DropdownMenu.Content align={align === 'right' ? 'end' : 'start'} sideOffset={6} collisionPadding={12}
+        className={cn('z-50 ff-card min-w-[180px] max-w-[calc(100vw-2rem)] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto ff-scrollbar p-1 shadow-lg', className)}>
+        {children}
+      </DropdownMenu.Content>
+    </DropdownMenu.Portal>
+  </DropdownMenu.Root>;
 }
 
 export function DropdownItem({ children, onClick, icon, danger }: { children: ReactNode; onClick?: () => void; icon?: ReactNode; danger?: boolean }) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        'flex items-center gap-2 w-full px-3 py-2 text-sm text-left transition-colors',
-        danger
-          ? 'text-red-400 hover:bg-red-500/10'
-          : 'text-[var(--ff-text-muted)] hover:bg-[var(--ff-surface-2)] hover:text-[var(--ff-text)]'
-      )}
-    >
-      {icon}
-      {children}
-    </button>
-  );
+  return <DropdownMenu.Item onSelect={onClick} className={cn(
+    'flex items-center gap-2 w-full rounded-md px-3 py-2 text-sm text-left outline-none cursor-pointer transition-colors',
+    danger ? 'text-red-500 focus:bg-red-500/10' : 'text-[var(--ff-text-muted)] focus:bg-[var(--ff-surface-2)] focus:text-[var(--ff-text)]',
+  )}>{icon}{children}</DropdownMenu.Item>;
 }

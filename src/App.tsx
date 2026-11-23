@@ -11,6 +11,21 @@ const LandingPage = lazy(() =>
 const AgentsLandingPage = lazy(() =>
   import('@/pages/AgentsLandingPage').then((module) => ({ default: module.AgentsLandingPage })),
 );
+const ProductsPage = lazy(() =>
+  import('@/pages/ProductsPage').then((module) => ({ default: module.ProductsPage })),
+);
+const ResourcesPage = lazy(() =>
+  import('@/pages/ResourcesPage').then((module) => ({ default: module.ResourcesPage })),
+);
+const DocumentationPage = lazy(() =>
+  import('@/pages/DocumentationPage').then((module) => ({ default: module.DocumentationPage })),
+);
+const SupportPage = lazy(() =>
+  import('@/pages/SupportPage').then((module) => ({ default: module.SupportPage })),
+);
+const WhatsNewPage = lazy(() =>
+  import('@/pages/WhatsNewPage').then((module) => ({ default: module.WhatsNewPage })),
+);
 const LoginPage = lazy(() => import('@/pages/LoginPage').then((module) => ({ default: module.LoginPage })));
 const SignupPage = lazy(() => import('@/pages/SignupPage').then((module) => ({ default: module.SignupPage })));
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage').then((module) => ({ default: module.ForgotPasswordPage })));
@@ -110,6 +125,11 @@ export default function App() {
         <Suspense fallback={<FullPageSpinner label="Loading FlutterForge..." />}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
+            <Route path="/products" element={<ProductsPage />} />
+            <Route path="/resources" element={<ResourcesPage />} />
+            <Route path="/docs" element={<DocumentationPage />} />
+            <Route path="/support" element={<SupportPage />} />
+            <Route path="/whats-new" element={<WhatsNewPage />} />
             <Route path="/agents" element={<AgentsLandingPage />} />
             <Route path="/landing-v2" element={<Navigate to="/" replace />} />
             <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />

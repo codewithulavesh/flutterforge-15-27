@@ -1,0 +1,33 @@
+{
+    admin off
+}
+
+{$FF_APP_DOMAIN} {
+    basic_auth {
+        {$FF_ADMIN_USER} {$FF_ADMIN_PASSWORD_HASH}
+    }
+    header {
+        Referrer-Policy no-referrer
+        X-Content-Type-Options nosniff
+    }
+    reverse_proxy 127.0.0.1:8787 {
+        # The edge consumes Basic credentials; never pass them to application
+        # APIs that accept other authentication mechanisms.
+        header_up -Authorization
+        flush_interval -1
+    }
+}
+
+{$FF_PREVIEW_DOMAIN} {
+    # Engine-owned 192-bit capability paths authorize preview GET/HEAD only.
+    # No application cookies or credentials belong on this separate origin.
+    header {
+        Referrer-Policy no-referrer
+        X-Content-Type-Options nosniff
+    }
+    reverse_proxy 127.0.0.1:8790 {
+        header_up -Authorization
+        header_up -Cookie
+        header_down -Set-Cookie
+    }
+}

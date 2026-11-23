@@ -1,6 +1,7 @@
+import { engineerRequest } from '@/agent/engineClient';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowUp, Check, Code2, FileCode2, MessageSquarePlus, FolderOpen, Plus, RotateCcw, Sparkles, Square, X } from 'lucide-react';
+import { ArrowUp, Check, Code2, FileCode2, FolderOpen, Plus, RotateCcw, Square, X } from 'lucide-react';
 import { useProjectStore, type SendMessageOptions } from '@/stores/project.store';
 import { useWorkspaceStore } from '@/stores/workspace.store';
 import { useTerminalStore } from '@/stores/terminal.store';
@@ -16,40 +17,51 @@ const suggestions = [
   { label: 'Find and fix a bug', prompt: 'Inspect the project for bugs. Explain your findings and fix issues you can verify.' },
 ];
 export function AIBuilderPanel({ variant = 'panel' }: { variant?: 'panel' | 'page' }) {
-  const { currentProject, messages, files, sendMessage, newConversation, generatingIn } = useProjectStore();
+  const { currentProject, messages, files, sendMessage, generatingIn } = useProjectStore();
   const workspace = useWorkspaceStore();
   const location = useLocation(); const navigate = useNavigate();
   const [input, setInput] = useState(''); const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const [progress, setProgress] = useState(''); const [attachments, setAttachments] = useState<string[]>([]);
+  const [mode, setMode] = useState<'chat' | 'build' | 'plan'>('build');
+  const [plan, setPlan] = useState('');
+  const [images, setImages] = useState<Array<{name: string; dataUrl: string}>>([]);
+  const imageUpload = useRef<HTMLInputElement>(null);
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [showFiles, setShowFiles] = useState(false); const [saved, setSaved] = useState(false);
   const abort = useRef<AbortController | null>(null); const sending = useRef(false);
   const upload = useRef<HTMLInputElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null); const projectRef = useRef(currentProject?.id);
+  const lastMode = useRef<'chat' | 'build'>('build');
   const lastPrompt = useRef(''); const pendingWizard = useRef<string | null>(null);
   projectRef.current = currentProject?.id;
   const running = busy || (!!currentProject && generatingIn === currentProject.id);
   useEffect(() => {
-    setInput(''); setReply(''); setError(''); setAttachments([]); setProgress(''); setBusy(false); sending.current = false;
+    setInput(''); setReply(''); setError(''); setAttachments([]); setImages([]); setPlan(''); setProgress(''); setBusy(false); sending.current = false;
     // A project run outlives this view. Only an explicit Stop cancels it.
   }, [currentProject?.id]);
-  const submit = async (prompt = input, extra: SendMessageOptions = {}) => {
+  const submit = async (prompt = input, extra: SendMessageOptions = {}, buildPlan = false) => {
     if (!currentProject || sending.current || !prompt.trim()) return;
     const id = currentProject.id; const text = prompt.trim();
     sending.current = true; setBusy(true); setInput(''); setError(''); setReply(''); setProgress('Connecting to your project…');
-    lastPrompt.current = text; const controller = new AbortController(); abort.current = controller;
+    lastPrompt.current = text; lastMode.current = buildPlan ? 'build' : extra.executionMode ?? (mode === 'chat' ? 'chat' : 'build'); const controller = new AbortController(); abort.current = controller;
     useTerminalStore.setState({ isAnswering: true, generationError: null });
     try {
+      if (mode === 'plan' && !buildPlan && !extra.executionMode) {
+        if (images.length) throw new Error('Switch to Build to send image references.');
+        const result = await engineerRequest<{plan: string}>(id, 'plan', { prompt: text }, controller.signal);
+        if (projectRef.current === id && !controller.signal.aborted) { setPlan(result.plan); setInput(text); }
+        return;
+      }
       const result = await sendMessage(id, text, message => { if (projectRef.current === id) setProgress(message); }, {
-        ...extra, signal: controller.signal, attachedFiles: attachments,
+        ...extra, executionMode: buildPlan ? 'build' : extra.executionMode ?? (mode === 'chat' ? 'chat' : 'build'), images: images.map(image => image.dataUrl), signal: controller.signal, attachedFiles: attachments,
         onToken: token => { if (!controller.signal.aborted && projectRef.current === id) setReply(previous => previous + token); },
         onEvent: event => { if (projectRef.current === id) setProgress(event.message); },
         onFile: file => { if (projectRef.current === id) setProgress(`${file.action}: ${file.path}`); },
       });
       if (projectRef.current !== id || abort.current !== controller) return;
       if (result.mode === 'duplicate') { setInput(text); throw new Error('An execution is already active for this project. Use the instruction field to update it.'); }
-      setReply(''); setAttachments([]); setSaved(true);
+      setReply(''); setAttachments([]); setImages([]); setPlan(''); setSaved(true);
     } catch (err) {
       if (projectRef.current !== id || abort.current !== controller) return;
       setError(isAbortError(err) ? 'Execution stopped. Saved project changes are preserved.' : err instanceof Error ? err.message : 'The request failed.');
@@ -61,6 +73,8 @@ export function AIBuilderPanel({ variant = 'panel' }: { variant?: 'panel' | 'pag
       }
     }
   };
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
   useEffect(() => {
     if (!currentProject) return;
     const state = location.state as { initialPrompt?: string; richPrompt?: string; autoGenerate?: boolean } | null;
@@ -71,12 +85,12 @@ export function AIBuilderPanel({ variant = 'panel' }: { variant?: 'panel' | 'pag
     if (state?.richPrompt || state?.initialPrompt) navigate(location.pathname, { replace: true, state: {} });
     pendingWizard.current = prompt;
     if (messages.length > 0) return;
-    void submit(prompt, { isInitialGeneration: true });
-  }, [currentProject?.id, location.key]);
+    void submitRef.current(prompt, { isInitialGeneration: true });
+  }, [currentProject, location.pathname, location.state, location.key, messages.length, navigate]);
   useEffect(() => {
     const retry = () => {
       const last = [...messages].reverse().find(message => message.role === 'user');
-      if (last && !sending.current) void submit(last.content, { isRepair: files.length > 0, isInitialGeneration: false, repairRound: 1, autoRepairBuild: true });
+      if (last && !sending.current) void submitRef.current(last.content, { executionMode: last.metadata?.executionMode === 'chat' ? 'chat' : 'build', isRepair: files.length > 0, isInitialGeneration: false, repairRound: 1, autoRepairBuild: true });
     };
     const keydown = (event: KeyboardEvent) => { if (event.key === 'Escape') { setShowFiles(false); setSkillsOpen(false); } };
     window.addEventListener('ff:retry-last', retry); window.addEventListener('keydown', keydown);
@@ -90,20 +104,11 @@ export function AIBuilderPanel({ variant = 'panel' }: { variant?: 'panel' | 'pag
     id: message.id, role: message.role as 'user' | 'assistant', content: message.content, timestamp: message.created_at,
   }));
   if (reply) transcript.push({ id: 'live-response', role: 'assistant', content: reply, timestamp: '' });
-  const newChat = async () => {
-    if (!currentProject || running) return;
-    try { await newConversation(currentProject.id); setReply(''); setError(''); composer.current?.focus(); }
-    catch (err) { setError(err instanceof Error ? err.message : 'Could not create a conversation.'); }
-  };
   return <div className={`engine-builder ${variant === 'page' ? 'engine-builder-page' : ''}`}>
-    <header className="engine-builder-header">
-      <div className="engine-avatar"><Sparkles size={17} /></div>
-      <div className="engine-builder-title"><h2>Project chat</h2><p>{currentProject?.name ?? 'Project workspace'}</p></div>
-      <button className="engine-icon-button" onClick={() => void newChat()} disabled={running} aria-label="New conversation" title="New conversation"><MessageSquarePlus size={17} /></button>
-    </header>
+
     <EngineerControls projectId={currentProject?.id} />
     <div className="engine-chat-surface">
-      {transcript.length ? <ChatTranscript onRegenerate={running ? undefined : prompt => void submit(prompt)} messages={transcript.map(message => ({ ...message, isStreaming: message.id === 'live-response' && running }))} /> : <div className="engine-welcome">
+      {transcript.length ? <ChatTranscript onRegenerate={running ? undefined : prompt => void submit(prompt, { executionMode: messages.findLast(message => message.role === 'user' && message.content === prompt)?.metadata?.executionMode === 'chat' ? 'chat' : 'build' })} messages={transcript.map(message => ({ ...message, isStreaming: message.id === 'live-response' && running }))} /> : <div className="engine-welcome">
         <div className="engine-welcome-mark"><Code2 size={27} strokeWidth={1.4} /></div>
 
         <h3>What shall we build?</h3>
@@ -114,9 +119,22 @@ export function AIBuilderPanel({ variant = 'panel' }: { variant?: 'panel' | 'pag
         <div className="engine-context-count"><FileCode2 size={13} />{files.filter(f => !f.is_directory).length} project files available</div>
       </div>}
     </div>
+    {plan && <section className="studio-plan" aria-label="Proposed implementation plan"><label htmlFor="project-plan">Review your implementation plan</label><button type="button" onClick={() => workspace.setActiveView('generator')}>Open specification and milestones</button><textarea id="project-plan" value={plan} maxLength={24000} onChange={event => setPlan(event.target.value)} disabled={running} /><button disabled={running || !plan.trim()} onClick={() => void submit('Implement this approved plan:\n' + plan, {}, true)}>Build this plan</button></section>}
     {running && <div className="engine-progress" role="status"><span className="engine-live-dot" /><span className="truncate">{progress || 'Working on your request…'}</span><button type="button" className="ml-auto shrink-0 underline min-[900px]:hidden" onClick={() => workspace.setActiveView('preview')}>View build</button></div>}
-    {error && <div className="engine-error-card" role="alert"><p>{error}</p>{!running && lastPrompt.current && <button onClick={() => void submit(lastPrompt.current)}><RotateCcw size={13} /> Retry request</button>}</div>}
+    {error && <div className="engine-error-card" role="alert"><p>{error}</p>{!running && lastPrompt.current && <button onClick={() => void submit(lastPrompt.current, { executionMode: lastMode.current })}><RotateCcw size={13} /> Retry request</button>}</div>}
     <div className="engine-composer-area">
+      <input ref={imageUpload} type="file" hidden accept="image/png,image/jpeg,image/webp" multiple onChange={async event => {
+        const selected = Array.from(event.target.files ?? []); event.target.value = '';
+        const id = projectRef.current;
+        if (images.length + selected.length > 3 || selected.some(file => file.size > 2 * 1024 * 1024 || !['image/png','image/jpeg','image/webp'].includes(file.type))) { setError('Attach up to three PNG, JPEG or WebP images, each under 2 MB.'); return; }
+        try {
+          const added = await Promise.all(selected.map(file => new Promise<{name:string;dataUrl:string}>((resolve, reject) => {
+            const reader = new FileReader(); reader.onload = () => resolve({name:file.name,dataUrl:String(reader.result)}); reader.onerror = reject; reader.readAsDataURL(file);
+          })));
+          if (projectRef.current === id) setImages(previous => [...previous, ...added].slice(0,3));
+        } catch { setError('Could not read the image.'); }
+      }} />
+      {images.length > 0 && <div className="studio-image-inputs">{images.map((image,index) => <figure key={index}><img src={image.dataUrl} alt={image.name} /><button aria-label={'Remove ' + image.name} disabled={running} onClick={() => setImages(images.filter((_,i) => i !== index))}><X size={12}/></button></figure>)}</div>}
       {attachments.length > 0 && <div className="engine-attachments">{attachments.map(file => <button key={file} onClick={() => setAttachments(attachments.filter(f => f !== file))} title={`Remove ${file}`}><FileCode2 size={12} />{file.split('/').pop()}<X size={12} /></button>)}</div>}
       {showFiles && <div className="engine-file-picker" aria-label="Attach project files">{files.filter(f => !f.is_directory).map(file => <button key={file.path} onClick={() => { setAttachments(previous => previous.includes(file.path) ? previous : [...previous, file.path]); setShowFiles(false); }}><FileCode2 size={12} />{file.path}</button>)}{files.length === 0 && <p>No project files yet.</p>}</div>}
       <input type="file" ref={upload} hidden accept=".txt,.md,.dart,.json,.yaml,.yml,.css,.js,.ts,.tsx" onChange={async event => {
@@ -134,11 +152,14 @@ export function AIBuilderPanel({ variant = 'panel' }: { variant?: 'panel' | 'pag
           composer.current?.focus();
         } catch { setError('Could not read this file.'); }
       }} />
+      {mode === 'chat' && <p className="studio-context-meta" role="status">Read-only: inspect and discuss project files. Commands and changes are blocked.</p>}
       <form className="engine-composer" onSubmit={event => { event.preventDefault(); void submit(); }}>
         <textarea ref={composer} aria-label="Message your AI engineer" placeholder="Ask about the project, or describe what to build next…" value={input} maxLength={32000}
-          disabled={running} rows={3} onChange={event => { setInput(event.target.value); setSaved(false); }}
+          disabled={running} rows={2} onChange={event => { setInput(event.target.value); setSaved(false); }}
           onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void submit(); } }} />
         <div className="engine-composer-footer">
+          <select aria-label="Generation mode" value={mode} disabled={running} onChange={event => setMode(event.target.value as 'chat' | 'build' | 'plan')}><option value="chat">Chat · read only</option><option value="build">Build</option><option value="plan">Plan</option></select>
+          <button type="button" className="engine-icon-button" aria-label="Attach reference image" title="Attach reference image" disabled={running || mode === 'plan'} onClick={() => imageUpload.current?.click()}>▧</button>
           <button type="button" className="engine-icon-button" aria-label="Add a local text file" title="Add a local text file" disabled={running} onClick={() => upload.current?.click()}><Plus size={16} /></button>
           <button type="button" className="engine-icon-button" aria-label="Attach a project file" title="Attach a project file" disabled={running} onClick={() => setShowFiles(!showFiles)}><FolderOpen size={16} /></button>
           <button type="button" className="engine-icon-button" aria-label="Manage agent capability skills" title="Generator settings" onClick={() => setSkillsOpen(true)}><Code2 size={15} /></button>

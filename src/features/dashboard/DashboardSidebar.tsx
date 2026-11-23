@@ -54,13 +54,13 @@ import { cn } from '@/utils/cn';
 import { ProfileAvatar } from './ProfileAvatar';
 import { planLabel } from '@/utils/profile';
 
-const REPO_URL = 'https://github.com/codewithulavesh/flutterforge';
-const ISSUES_URL = `${REPO_URL}/issues`;
-const RELEASES_URL = `${REPO_URL}/releases`;
+const DOCS_URL = '/docs';
+const SUPPORT_URL = '/support';
+const WHATS_NEW_URL = '/whats-new';
 
 function MenuIcon({ children }: { children: React.ReactNode }) {
   return (
-    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[rgba(248,255,248,0.12)] bg-white/5 text-[rgba(248,255,248,0.8)]">
+    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[rgba(250,250,250,0.12)] bg-white/5 text-[rgba(250,250,250,0.8)]">
       {children}
     </span>
   );
@@ -212,8 +212,8 @@ export function DashboardSidebar({
             aria-haspopup="menu"
             aria-label={collapsed ? 'Switch workspace' : undefined}
             className={cn(
-              'flex h-14 w-full items-center gap-3 rounded-2xl px-2.5 text-left outline-none transition-all hover:bg-white/10 border border-transparent hover:border-[rgba(248,255,248,0.1)] focus-visible:ring-2 focus-visible:ring-[var(--fb-lime)]/30',
-              workspaceOpen && 'bg-white/10 border-[rgba(248,255,248,0.15)]',
+              'flex h-14 w-full items-center gap-3 rounded-2xl px-2.5 text-left outline-none transition-all hover:bg-white/10 border border-transparent hover:border-[rgba(250,250,250,0.1)] focus-visible:ring-2 focus-visible:ring-[var(--fb-lime)]/30',
+              workspaceOpen && 'bg-white/10 border-[rgba(250,250,250,0.15)]',
               collapsed && 'justify-center px-0',
               isMobile && 'pr-9',
             )}
@@ -223,20 +223,16 @@ export function DashboardSidebar({
             }}
             type="button"
           >
-            <BrandLogo className="rounded-[10px] border border-[rgba(248,255,248,0.15)]" size={36} />
+            <BrandLogo className="rounded-[10px] border border-[rgba(250,250,250,0.15)]" size={36} />
             {!collapsed && (
               <>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14.5px] ffb-display font-bold leading-tight text-[#f8fff8] tracking-[-0.03em]">
+                  <span className="block truncate text-[14.5px] ffb-display font-bold leading-tight text-[#fafafa] tracking-[-0.03em]">
                     FlutterForge
-                  </span>
-                  <span className="mt-1 flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fb-lime)]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--fb-lime)] ring-2 ring-[var(--fb-lime)]/30" />
-                    {planName}
                   </span>
                 </span>
                 {!isMobile && (
-                  <ChevronsUpDown aria-hidden className="shrink-0 text-[rgba(248,255,248,0.45)]" size={14} />
+                  <ChevronsUpDown aria-hidden className="shrink-0 text-[rgba(250,250,250,0.45)]" size={14} />
                 )}
               </>
             )}
@@ -244,7 +240,7 @@ export function DashboardSidebar({
 
           {workspaceOpen && (
             <div
-              className="absolute left-0 top-[calc(100%+8px)] z-50 w-[min(21rem,calc(100vw-2.5rem))] overflow-hidden rounded-[22px] border border-[rgba(248,255,248,0.16)] bg-[#00101e] p-2 shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-in fade-in-0 zoom-in-95 ff-dash-popover"
+              className="absolute left-0 top-[calc(100%+8px)] z-50 w-[min(21rem,calc(100vw-2.5rem))] overflow-hidden rounded-[22px] border border-[rgba(250,250,250,0.16)] bg-[#141414] p-2 shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-in fade-in-0 zoom-in-95 ff-dash-popover"
               role="menu"
             >
               <p className="px-2.5 pb-1 pt-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--fb-lime)]">Workspaces</p>
@@ -261,10 +257,10 @@ export function DashboardSidebar({
                   <BrandLogo className="rounded-[6px]" size={18} />
                 </MenuIcon>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-medium text-[#f8fff8]">
+                  <span className="block truncate text-[13.5px] font-medium text-[#fafafa]">
                     FlutterForge
                   </span>
-                  <span className="block truncate text-[11.5px] text-[rgba(248,255,248,0.55)]">
+                  <span className="block truncate text-[11.5px] text-[rgba(250,250,250,0.55)]">
                     Personal workspace
                   </span>
                 </span>
@@ -273,8 +269,8 @@ export function DashboardSidebar({
 
               {recentProjects.length > 0 && (
                 <>
-                  <div className="my-1.5 h-px bg-[rgba(248,255,248,0.1)]" />
-                  <p className="px-2.5 pb-1 pt-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[rgba(248,255,248,0.45)]">
+                  <div className="my-1.5 h-px bg-[rgba(250,250,250,0.1)]" />
+                  <p className="px-2.5 pb-1 pt-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[rgba(250,250,250,0.45)]">
                     Recent projects
                   </p>
                   {recentProjects.map((project) => (
@@ -288,16 +284,16 @@ export function DashboardSidebar({
                       <MenuIcon>
                         <FolderKanban aria-hidden size={16} />
                       </MenuIcon>
-                      <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-[#f8fff8]">
+                      <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-[#fafafa]">
                         {project.name}
                       </span>
-                      <ArrowUpRight aria-hidden className="text-[rgba(248,255,248,0.4)]" size={14} />
+                      <ArrowUpRight aria-hidden className="text-[rgba(250,250,250,0.4)]" size={14} />
                     </button>
                   ))}
                 </>
               )}
 
-              <div className="my-1.5 h-px bg-[rgba(248,255,248,0.1)]" />
+              <div className="my-1.5 h-px bg-[rgba(250,250,250,0.1)]" />
               <button
                 className="flex h-11 w-full items-center gap-3 rounded-xl px-2.5 text-left text-[var(--fb-lime)] transition-colors hover:bg-[var(--fb-lime)]/10"
                 onClick={openNewProject}
@@ -385,12 +381,13 @@ export function DashboardSidebar({
               <SidebarMenuItem>
                 <SidebarMenuButton
                   {...collapsedLabel('Documentation')}
-                  render={<a href={REPO_URL} rel="noreferrer" target="_blank" />}
+                  onClick={closeMenus}
+                  render={<Link to={DOCS_URL} />}
                 >
                   <NavIcon icon={BookOpen} />
                   <span>Documentation</span>
                   {!collapsed && (
-                    <ArrowUpRight aria-hidden className="ml-auto shrink-0 text-[var(--fb-dim)]" size={14} />
+                    <ChevronRight aria-hidden className="ml-auto shrink-0 text-[var(--fb-dim)]" size={14} />
                   )}
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -545,12 +542,13 @@ export function DashboardSidebar({
               <SidebarMenuItem>
                 <SidebarMenuButton
                   {...collapsedLabel('Support')}
-                  render={<a href={ISSUES_URL} rel="noreferrer" target="_blank" />}
+                  onClick={closeMenus}
+                  render={<Link to={SUPPORT_URL} />}
                 >
                   <NavIcon icon={LifeBuoy} />
                   <span>Support</span>
                   {!collapsed && (
-                    <ArrowUpRight aria-hidden className="ml-auto shrink-0 text-[var(--fb-dim)]" size={14} />
+                    <ChevronRight aria-hidden className="ml-auto shrink-0 text-[var(--fb-dim)]" size={14} />
                   )}
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -558,12 +556,13 @@ export function DashboardSidebar({
               <SidebarMenuItem>
                 <SidebarMenuButton
                   {...collapsedLabel("What's new")}
-                  render={<a href={RELEASES_URL} rel="noreferrer" target="_blank" />}
+                  onClick={closeMenus}
+                  render={<Link to={WHATS_NEW_URL} />}
                 >
                   <NavIcon icon={Megaphone} />
                   <span>What's new</span>
                   {!collapsed && (
-                    <ArrowUpRight aria-hidden className="ml-auto shrink-0 text-[var(--fb-dim)]" size={14} />
+                    <ChevronRight aria-hidden className="ml-auto shrink-0 text-[var(--fb-dim)]" size={14} />
                   )}
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -579,8 +578,8 @@ export function DashboardSidebar({
             aria-haspopup="menu"
             aria-label={collapsed ? 'Account menu' : undefined}
             className={cn(
-              'flex h-14 w-full items-center gap-3 rounded-2xl px-2.5 text-left outline-none transition-all hover:bg-white/10 border border-transparent hover:border-[rgba(248,255,248,0.1)] focus-visible:ring-2 focus-visible:ring-[var(--fb-lime)]/30',
-              userOpen && 'bg-white/10 border-[rgba(248,255,248,0.15)]',
+              'flex h-14 w-full items-center gap-3 rounded-2xl px-2.5 text-left outline-none transition-all hover:bg-white/10 border border-transparent hover:border-[rgba(250,250,250,0.1)] focus-visible:ring-2 focus-visible:ring-[var(--fb-lime)]/30',
+              userOpen && 'bg-white/10 border-[rgba(250,250,250,0.15)]',
               collapsed && 'justify-center px-0',
             )}
             onClick={() => {
@@ -593,28 +592,28 @@ export function DashboardSidebar({
             {!collapsed && (
               <>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-semibold leading-tight text-[#f8fff8]">
+                  <span className="block truncate text-[13.5px] font-semibold leading-tight text-[#fafafa]">
                     {displayName}
                   </span>
-                  <span className="mt-0.5 block truncate text-[11.5px] text-[rgba(248,255,248,0.55)]">
+                  <span className="mt-0.5 block truncate text-[11.5px] text-[rgba(250,250,250,0.55)]">
                     {displayEmail}
                   </span>
                 </span>
-                <ChevronsUpDown aria-hidden className="shrink-0 text-[rgba(248,255,248,0.45)]" size={14} />
+                <ChevronsUpDown aria-hidden className="shrink-0 text-[rgba(250,250,250,0.45)]" size={14} />
               </>
             )}
           </button>
 
           {userOpen && (
             <div
-              className="absolute bottom-[calc(100%+8px)] left-0 z-50 w-[min(21rem,calc(100vw-2.5rem))] overflow-hidden rounded-[22px] border border-[rgba(248,255,248,0.16)] bg-[#00101e] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-in fade-in-0 zoom-in-95 ff-dash-popover"
+              className="absolute bottom-[calc(100%+8px)] left-0 z-50 w-[min(21rem,calc(100vw-2.5rem))] overflow-hidden rounded-[22px] border border-[rgba(250,250,250,0.16)] bg-[#141414] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-in fade-in-0 zoom-in-95 ff-dash-popover"
               role="menu"
             >
               <div className="flex items-center gap-3 px-3.5 py-3.5">
                 <ProfileAvatar name={displayName} size="lg" url={profile?.avatar_url} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13.5px] font-semibold text-[#f8fff8]">{displayName}</p>
-                  <p className="truncate text-[11.5px] text-[rgba(248,255,248,0.55)]">{displayEmail}</p>
+                  <p className="truncate text-[13.5px] font-semibold text-[#fafafa]">{displayName}</p>
+                  <p className="truncate text-[11.5px] text-[rgba(250,250,250,0.55)]">{displayEmail}</p>
                 </div>
               </div>
               {typeof credits === 'number' && (
@@ -622,10 +621,10 @@ export function DashboardSidebar({
                   {credits.toLocaleString()} credits · {planName}
                 </p>
               )}
-              <div className="h-px bg-[rgba(248,255,248,0.1)]" />
+              <div className="h-px bg-[rgba(250,250,250,0.1)]" />
               <div className="p-1.5">
                 <Link
-                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13px] font-medium text-[rgba(248,255,248,0.8)] transition-all hover:bg-white/10 hover:text-[#f8fff8]"
+                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13px] font-medium text-[rgba(250,250,250,0.8)] transition-all hover:bg-white/10 hover:text-[#fafafa]"
                   onClick={closeMenus}
                   role="menuitem"
                   to="/dashboard/profile"
@@ -634,7 +633,7 @@ export function DashboardSidebar({
                   Edit profile
                 </Link>
                 <Link
-                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13px] font-medium text-[rgba(248,255,248,0.8)] transition-all hover:bg-white/10 hover:text-[#f8fff8]"
+                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13px] font-medium text-[rgba(250,250,250,0.8)] transition-all hover:bg-white/10 hover:text-[#fafafa]"
                   onClick={closeMenus}
                   role="menuitem"
                   to="/dashboard/usage"
@@ -652,7 +651,7 @@ export function DashboardSidebar({
                   {planAction}
                 </Link>
                 <Link
-                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13px] font-medium text-[rgba(248,255,248,0.8)] transition-all hover:bg-white/10 hover:text-[#f8fff8]"
+                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13px] font-medium text-[rgba(250,250,250,0.8)] transition-all hover:bg-white/10 hover:text-[#fafafa]"
                   onClick={closeMenus}
                   role="menuitem"
                   to="/dashboard/billing"
@@ -661,7 +660,7 @@ export function DashboardSidebar({
                   Plan &amp; billing
                 </Link>
                 <button
-                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-medium text-[rgba(248,255,248,0.8)] transition-all hover:bg-white/10 hover:text-[#f8fff8]"
+                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-medium text-[rgba(250,250,250,0.8)] transition-all hover:bg-white/10 hover:text-[#fafafa]"
                   onClick={toggle}
                   role="menuitem"
                   type="button"
@@ -670,7 +669,7 @@ export function DashboardSidebar({
                   {isDark ? 'Light mode' : 'Dark mode'}
                 </button>
                 <Link
-                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13px] font-medium text-[rgba(248,255,248,0.8)] transition-all hover:bg-white/10 hover:text-[#f8fff8]"
+                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13px] font-medium text-[rgba(250,250,250,0.8)] transition-all hover:bg-white/10 hover:text-[#fafafa]"
                   onClick={closeMenus}
                   role="menuitem"
                   to="/dashboard/shortcuts"
@@ -679,10 +678,10 @@ export function DashboardSidebar({
                   Keyboard shortcuts
                 </Link>
               </div>
-              <div className="h-px bg-[rgba(248,255,248,0.1)]" />
+              <div className="h-px bg-[rgba(250,250,250,0.1)]" />
               <div className="p-1.5">
                 <button
-                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-medium text-[rgba(248,255,248,0.8)] transition-all hover:bg-rose-500/15 hover:text-rose-300"
+                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-medium text-[rgba(250,250,250,0.8)] transition-all hover:bg-rose-500/15 hover:text-rose-300"
                   onClick={() => {
                     setUserOpen(false);
                     void signOut();

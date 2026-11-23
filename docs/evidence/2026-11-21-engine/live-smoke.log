@@ -1,0 +1,8 @@
+
+> flutterforge@0.3.0 engine:e2e
+> node --import tsx/esm scripts/engine-e2e-smoke.ts
+
+{"stage":"worker-preflight","exitCode":0,"stdout":"Flutter 3.50.0 • channel [user-branch] • https://github.com/flutter/flutter.git\nFramework • revision ab2912035e (11 days ago) • 2026-11-09 08:50:21 -0800\nEngine • hash bf601093ad255aaf5c6d0fc5c4f9acfa60943b2a (revision 371f77202a) (11 days ago) • 2026-11-09 15:57:36.000Z\nTools • Dart 3.14.0 • DevTools 2.61.0\n","stderr":""}
+{"status":"failed","error":"Execution exceeded its wall-clock budget. Inspect the retained source and evidence before starting another run.","files":9,"usage":{"modelCalls":28,"toolCalls":27,"iterations":28,"promptTokens":374723,"completionTokens":4467}}
+Live generation/build/preview acceptance failed.
+Acceptance workspace retained: /Users/ulavayyak/Downloads/flutterforge 15-27/.flutterforge/acceptance/run-k0grU9

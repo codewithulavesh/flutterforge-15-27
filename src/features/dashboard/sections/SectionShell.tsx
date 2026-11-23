@@ -3,10 +3,10 @@ import { cn } from '@/utils/cn';
 
 /** Shared class strings so every dashboard section uses the same controls. */
 export const primaryButtonClass =
-  'inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[var(--fb-ink)] px-5 text-[12px] font-bold uppercase tracking-wider text-[var(--fb-lime)] transition-all hover:-translate-y-px hover:shadow-[0_4px_18px_rgba(0,16,30,0.3)] disabled:pointer-events-none disabled:opacity-50';
+  'inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[var(--fb-ink)] px-5 text-[12px] font-bold uppercase tracking-wider text-[var(--fb-bg)] transition-all hover:-translate-y-px hover:shadow-[0_4px_18px_rgba(0,16,30,0.3)] disabled:pointer-events-none disabled:opacity-50';
 
 export const secondaryButtonClass =
-  'inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-[var(--fb-ink)]/30 bg-white/40 backdrop-blur-sm px-4 text-[12px] font-semibold text-[var(--fb-ink)] transition-colors hover:border-[var(--fb-ink)] hover:bg-white disabled:pointer-events-none disabled:opacity-50';
+  'inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-[var(--fb-ink)]/30 bg-[var(--fb-card)] backdrop-blur-sm px-4 text-[12px] font-semibold text-[var(--fb-ink)] transition-colors hover:border-[var(--fb-ink)] hover:bg-[var(--fb-soft)] disabled:pointer-events-none disabled:opacity-50';
 
 export const fieldClass =
   'h-11 w-full rounded-xl border border-[var(--fb-line)] bg-[var(--fb-bg)] px-3 text-[13.5px] text-[var(--fb-ink)] outline-none transition-colors placeholder:text-[var(--fb-dim)] focus:border-[var(--fb-ink)]';
@@ -25,7 +25,7 @@ export function SectionHeader({
   return (
     <header className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <p className="inline-flex items-center gap-2 rounded-full border border-[var(--fb-line)] bg-white/80 backdrop-blur-sm px-3.5 py-1 font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--fb-ink)] shadow-sm">
+        <p className="inline-flex items-center gap-2 rounded-full border border-[var(--fb-line)] bg-[var(--fb-card)] backdrop-blur-sm px-3.5 py-1 font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--fb-ink)] shadow-sm">
           <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--fb-lime)] ring-2 ring-[var(--fb-ink)]/20" />
           {eyebrow}
         </p>

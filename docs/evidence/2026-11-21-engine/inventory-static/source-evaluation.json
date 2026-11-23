@@ -1,0 +1,791 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-20T21:51:36.869Z",
+  "sourceRevision": "eb75729a8caf11fcaeb834a64d05d89cbfc511cde3841bd03616829ab241844e",
+  "scope": "Static source diagnostics only. No compiler execution, browser observation, security certification, product-behavior or visual-quality pass is established.",
+  "observations": {
+    "compilation": "not_run",
+    "behavior": "not_run",
+    "renderedVisualQuality": "not_run",
+    "externalServices": "not_run"
+  },
+  "inventory": {
+    "files": 12,
+    "applicationDartFiles": 5
+  },
+  "advisorySourceScore": 79,
+  "advisoryVerdict": "fail",
+  "sourceBlockers": [],
+  "visualSource": {
+    "passed": true,
+    "diagnostics": [
+      {
+        "code": "OFF_TOKEN_COLOR",
+        "severity": "warning",
+        "path": "lib/main.dart",
+        "line": 16,
+        "message": "Consider using ColorScheme.fromSeed instead of raw 0xFF1B5E20."
+      },
+      {
+        "code": "OFF_TOKEN_COLOR",
+        "severity": "warning",
+        "path": "lib/main.dart",
+        "line": 27,
+        "message": "Consider using ColorScheme.fromSeed instead of raw 0xFF1B5E20."
+      },
+      {
+        "code": "MISSING_SEMANTICS",
+        "severity": "warning",
+        "message": "No Semantics() usage found. Screen-reader-tested apps are a production requirement."
+      }
+    ]
+  },
+  "scorecard": {
+    "projectId": "ea6f6774ce42b4ec4aa597e5453aadf0c417cfe7acf13174131297209b5da167",
+    "overallScore": 79,
+    "verdict": "fail",
+    "departments": [
+      {
+        "department": "product",
+        "label": "Product & UX",
+        "weight": 10,
+        "score": 55,
+        "status": "fail",
+        "agentIds": [
+          "product-owner",
+          "ux-architect"
+        ],
+        "blockers": 2,
+        "majors": 0,
+        "minors": 0
+      },
+      {
+        "department": "design",
+        "label": "Design & Accessibility",
+        "weight": 15,
+        "score": 93,
+        "status": "warn",
+        "agentIds": [
+          "design-system",
+          "accessibility"
+        ],
+        "blockers": 0,
+        "majors": 1,
+        "minors": 1
+      },
+      {
+        "department": "engineering",
+        "label": "Engineering",
+        "weight": 25,
+        "score": 76,
+        "status": "fail",
+        "agentIds": [
+          "flutter-architect",
+          "dart-engineer",
+          "backend-engineer",
+          "database-engineer",
+          "state-management",
+          "dependency-auditor"
+        ],
+        "blockers": 3,
+        "majors": 0,
+        "minors": 3
+      },
+      {
+        "department": "quality",
+        "label": "Quality & Security",
+        "weight": 30,
+        "score": 75,
+        "status": "fail",
+        "agentIds": [
+          "test-engineer",
+          "qa-tester",
+          "security-auditor",
+          "performance-analyst"
+        ],
+        "blockers": 4,
+        "majors": 0,
+        "minors": 0
+      },
+      {
+        "department": "delivery",
+        "label": "Delivery & Operations",
+        "weight": 10,
+        "score": 90,
+        "status": "warn",
+        "agentIds": [
+          "code-reviewer",
+          "docs-writer",
+          "release-engineer",
+          "devops-engineer"
+        ],
+        "blockers": 0,
+        "majors": 3,
+        "minors": 1
+      },
+      {
+        "department": "intelligence",
+        "label": "Intelligence",
+        "weight": 10,
+        "score": 91,
+        "status": "warn",
+        "agentIds": [
+          "observability-engineer",
+          "i18n-engineer"
+        ],
+        "blockers": 0,
+        "majors": 1,
+        "minors": 2
+      }
+    ],
+    "reports": [
+      {
+        "agentId": "product-owner",
+        "name": "Mara",
+        "title": "Product Owner",
+        "department": "product",
+        "status": "fail",
+        "score": 55,
+        "findings": [
+          {
+            "code": "PRODUCT_NO_SCREENS",
+            "severity": "blocker",
+            "message": "No feature screens were emitted (lib/features/**/*_page.dart, *_screen.dart).",
+            "suggestion": "Run the generation pipeline or scaffold a starter before shipping."
+          }
+        ],
+        "stats": {
+          "blockers": 1,
+          "majors": 0,
+          "minors": 0,
+          "infos": 0
+        },
+        "durationMs": 3
+      },
+      {
+        "agentId": "ux-architect",
+        "name": "Iris",
+        "title": "UX Architect",
+        "department": "product",
+        "status": "fail",
+        "score": 55,
+        "findings": [
+          {
+            "code": "UX_NO_PAGES",
+            "severity": "blocker",
+            "message": "There are no feature pages to navigate to.",
+            "suggestion": "Emit at least a dashboard and one data screen."
+          }
+        ],
+        "stats": {
+          "blockers": 1,
+          "majors": 0,
+          "minors": 0,
+          "infos": 0
+        },
+        "durationMs": 3
+      },
+      {
+        "agentId": "design-system",
+        "name": "Noor",
+        "title": "Design System Engineer",
+        "department": "design",
+        "status": "warn",
+        "score": 97,
+        "findings": [
+          {
+            "code": "DESIGN_RAW_COLOR",
+            "severity": "minor",
+            "message": "2 raw Color(0x…) literal(s) live outside the theme layer.",
+            "file": "lib/main.dart",
+            "suggestion": "Move every color into ColorScheme/ThemeExtension and reference it via Theme.of(context)."
+          },
+          {
+            "code": "DESIGN_NO_TYPOGRAPHY",
+            "severity": "info",
+            "message": "No typography scale is declared.",
+            "suggestion": "Define a TextTheme (or a font family) instead of relying on defaults."
+          }
+        ],
+        "stats": {
+          "blockers": 0,
+          "majors": 0,
+          "minors": 1,
+          "infos": 1
+        },
+        "durationMs": 3
+      },
+      {
+        "agentId": "accessibility",
+        "name": "Tess",
+        "title": "Accessibility Auditor",
+        "department": "design",
+        "status": "warn",
+        "score": 88,
+        "findings": [
+          {
+            "code": "A11Y_ICON_TOOLTIP",
+            "severity": "major",
+            "message": "1 of 1 IconButton(s) have no tooltip or semantic label.",
+            "suggestion": "Add `tooltip:` (or wrap in Semantics(label: …)) so the control is announceable."
+          }
+        ],
+        "stats": {
+          "blockers": 0,
+          "majors": 1,
+          "minors": 0,
+          "infos": 0
+        },
+        "durationMs": 2
+      },
+      {
+        "agentId": "flutter-architect",
+        "name": "Aksel",
+        "title": "Flutter Architect",
+        "department": "engineering",
+        "status": "fail",
+        "score": 55,
+        "findings": [
+          {
+            "code": "ARCH_NO_FEATURE_LAYER",
+            "severity": "blocker",
+            "message": "There is no lib/features layer — screens and logic are not separated by feature.",
+            "suggestion": "Adopt feature-first folders: lib/features/<feature>/presentation|domain|data."
+          }
+        ],
+        "stats": {
+          "blockers": 1,
+          "majors": 0,
+          "minors": 0,
+          "infos": 0
+        },
+        "durationMs": 15
+      },
+      {
+        "agentId": "dart-engineer",
+        "name": "Lio",
+        "title": "Dart Engineer",
+        "department": "engineering",
+        "status": "fail",
+        "score": 55,
+        "findings": [
+          {
+            "code": "DART_UNRESOLVED_IMPORT",
+            "severity": "blocker",
+            "message": "6 import(s) point at files that do not exist.",
+            "file": "lib/inventory.dart",
+            "line": 3,
+            "evidence": "domain/inventory.dart",
+            "suggestion": "Emit the missing file or correct the URI."
+          }
+        ],
+        "stats": {
+          "blockers": 1,
+          "majors": 0,
+          "minors": 0,
+          "infos": 0
+        },
+        "durationMs": 15
+      },
+      {
+        "agentId": "backend-engineer",
+        "name": "Rafael",
+        "title": "Backend & API Engineer",
+        "department": "engineering",
+        "status": "pass",
+        "score": 100,
+        "findings": [],
+        "stats": {
+          "blockers": 0,
+          "majors": 0,
+          "minors": 0,
+          "infos": 0
+        },
+        "durationMs": 1
+      },
+      {
+        "agentId": "database-engineer",
+        "name": "Priya",
+        "title": "Database Engineer",
+        "department": "engineering",
+        "status": "pass",
+        "score": 100,
+        "findings": [
+          {
+            "code": "DB_NO_SURFACE",
+            "severity": "info",
+            "message": "No SQL/RLS surface in this project — local repository only."
+          }
+        ],
+        "stats": {
+          "blockers": 0,
+          "majors": 0,
+          "minors": 0,
+          "infos": 1
+        },
+        "durationMs": 0
+      },
+      {
+        "agentId": "state-management",
+        "name": "Jonas",
+        "title": "State Management Engineer",
+        "department": "engineering",
+        "status": "fail",
+        "score": 52,
+        "findings": [
+          {
+            "code": "STATE_SETSTATE_AFTER_AWAIT",
+            "severity": "blocker",
+            "message": "setState() runs after an await without a mounted check.",
+            "file": "lib/screens/inventory_screen.dart",
+            "line": 36,
+            "suggestion": "Guard with `if (!mounted) return;` immediately after every await."
+          },
+          {
+            "code": "STATE_NO_REACTIVE_LAYER",
+            "severity": "minor",
+            "message": "No ChangeNotifier or Riverpod consumer was found — UI state ownership is unclear.",
+            "suggestion": "Pick one reactive primitive and use it consistently."
+          }
+        ],
+        "stats": {
+          "blockers": 1,
+          "majors": 0,
+          "minors": 1,
+          "infos": 0
+        },
+        "durationMs": 17
+      },
+      {
+        "agentId": "dependency-auditor",
+        "name": "Sana",
+        "title": "Dependency & Supply Chain Auditor",
+        "department": "engineering",
+        "status": "warn",
+        "score": 94,
+        "findings": [
+          {
+            "code": "DEP_UNUSED",
+            "severity": "minor",
+            "message": "Dependency \"material_ui\" is declared but never imported.",
+            "file": "pubspec.yaml",
+            "suggestion": "Remove it to shrink the supply-chain surface."
+          },
+          {
+            "code": "DEP_UNUSED",
+            "severity": "minor",
+            "message": "Dependency \"shared_preferences\" is declared but never imported.",
+            "file": "pubspec.yaml",
+            "suggestion": "Remove it to shrink the supply-chain surface."
+          }
+        ],
+        "stats": {
+          "blockers": 0,
+          "majors": 0,
+          "minors": 2,
+          "infos": 0
+        },
+        "durationMs": 15
+      },
+      {
+        "agentId": "test-engineer",
+        "name": "Hana",
+        "title": "Test Engineer",
+        "department": "quality",
+        "status": "pass",
+        "score": 100,
+        "findings": [],
+        "stats": {
+          "blockers": 0,
+          "majors": 0,
+          "minors": 0,
+          "infos": 0
+        },
+        "durationMs": 14
+      },
+      {
+        "agentId": "qa-tester",
+        "name": "Victor",
+        "title": "QA Tester",
+        "department": "quality",
+        "status": "fail",
+        "score": 0,
+        "findings": [
+          {
+            "code": "QA_STRUCTURAL_BLOCKER",
+            "severity": "blocker",
+            "message": "Cannot resolve 'domain/inventory.dart': File not found in project: lib/domain/inventory.dart.",
+            "file": "lib/inventory.dart",
+            "line": 3
+          },
+          {
+            "code": "QA_STRUCTURAL_BLOCKER",
+            "severity": "blocker",
+            "message": "Cannot resolve 'repository/repository.dart': File not found in project: lib/repository/repository.dart.",
+            "file": "lib/inventory.dart",
+            "line": 4
+          },
+          {
+            "code": "QA_STRUCTURAL_BLOCKER",
+            "severity": "blocker",
+            "message": "Cannot resolve 'package:inventory/domain/inventory.dart': File not found in project: lib/domain/inventory.dart.",
+            "file": "lib/screens/inventory_screen.dart",
+            "line": 4
+          },
+          {
+            "code": "QA_STRUCTURAL_BLOCKER",
+            "severity": "blocker",
+            "message": "Cannot resolve 'package:inventory/repository/repository.dart': File not found in project: lib/repository/repository.dart.",
+            "file": "lib/screens/inventory_screen.dart",
+            "line": 5
+          },
+          {
+            "code": "QA_STRUCTURAL_WARNINGS",
+            "severity": "info",
+            "message": "9 structural warning(s) from the deterministic gate."
+          }
+        ],
+        "stats": {
+          "blockers": 4,
+          "majors": 0,
+          "minors": 0,
+          "infos": 1
+        },
+        "durationMs": 14
+      },
+      {
+        "agentId": "security-auditor",
+        "name": "Kai",
+        "title": "Security Auditor",
+        "department": "quality",
+        "status": "pass",
+        "score": 100,
+        "findings": [],
+        "stats": {
+          "blockers": 0,
+          "majors": 0,
+          "minors": 0,
+          "infos": 0
+        },
+        "durationMs": 3
+      },
+      {
+        "agentId": "performance-analyst",
+        "name": "Owen",
+        "title": "Performance Analyst",
+        "department": "quality",
+        "status": "pass",
+        "score": 100,
+        "findings": [],
+        "stats": {
+          "blockers": 0,
+          "majors": 0,
+          "minors": 0,
+          "infos": 0
+        },
+        "durationMs": 1
+      },
+      {
+        "agentId": "code-reviewer",
+        "name": "Elena",
+        "title": "Staff Code Reviewer",
+        "department": "delivery",
+        "status": "pass",
+        "score": 100,
+        "findings": [],
+        "stats": {
+          "blockers": 0,
+          "majors": 0,
+          "minors": 0,
+          "infos": 0
+        },
+        "durationMs": 1
+      },
+      {
+        "agentId": "docs-writer",
+        "name": "Milo",
+        "title": "Documentation Engineer",
+        "department": "delivery",
+        "status": "warn",
+        "score": 97,
+        "findings": [
+          {
+            "code": "DOCS_NO_RUN_INSTRUCTIONS",
+            "severity": "minor",
+            "message": "README has no flutter run/build/test instructions.",
+            "file": "README.md"
+          },
+          {
+            "code": "DOCS_NO_ARCHITECTURE_NOTE",
+            "severity": "info",
+            "message": "No docs/ directory exists.",
+            "suggestion": "Add a short architecture note: layers, state, data flow and deployment."
+          },
+          {
+            "code": "DOCS_NO_CHANGELOG",
+            "severity": "info",
+            "message": "No CHANGELOG was found.",
+            "file": "CHANGELOG.md",
+            "suggestion": "Record released versions so support can map reports to builds."
+          },
+          {
+            "code": "DOCS_NO_LICENSE",
+            "severity": "info",
+            "message": "No LICENSE file was found.",
+            "file": "LICENSE",
+            "suggestion": "Enterprise and store distribution both require explicit licensing."
+          }
+        ],
+        "stats": {
+          "blockers": 0,
+          "majors": 0,
+          "minors": 1,
+          "infos": 3
+        },
+        "durationMs": 0
+      },
+      {
+        "agentId": "release-engineer",
+        "name": "Dario",
+        "title": "Release Engineer",
+        "department": "delivery",
+        "status": "pass",
+        "score": 100,
+        "findings": [],
+        "stats": {
+          "blockers": 0,
+          "majors": 0,
+          "minors": 0,
+          "infos": 0
+        },
+        "durationMs": 2
+      },
+      {
+        "agentId": "devops-engineer",
+        "name": "Nadia",
+        "title": "DevOps & CI Engineer",
+        "department": "delivery",
+        "status": "warn",
+        "score": 64,
+        "findings": [
+          {
+            "code": "DEVOPS_NO_CI",
+            "severity": "major",
+            "message": "No GitHub Actions workflow exists — nothing verifies a change automatically.",
+            "file": ".github/workflows/ci.yml",
+            "suggestion": "Add a CI job that runs `flutter analyze`, `flutter test` and a build."
+          },
+          {
+            "code": "DEVOPS_NO_GITIGNORE",
+            "severity": "major",
+            "message": ".gitignore is missing — build output and local state will be committed.",
+            "file": ".gitignore",
+            "suggestion": "Ignore .dart_tool/, build/, ephemeral/ and local .env files."
+          },
+          {
+            "code": "DEVOPS_NO_LOCKFILE",
+            "severity": "major",
+            "message": "pubspec.lock is not committed — dependency resolution is not reproducible.",
+            "file": "pubspec.lock",
+            "suggestion": "Commit the lockfile for applications and use `flutter pub get --enforce-lockfile` in CI."
+          },
+          {
+            "code": "DEVOPS_NO_ENV_CONTRACT",
+            "severity": "info",
+            "message": "No .env.example — required configuration is undocumented.",
+            "file": ".env.example"
+          },
+          {
+            "code": "DEVOPS_NO_DOCKERFILE",
+            "severity": "info",
+            "message": "No Dockerfile — server/agent deployment is not containerized.",
+            "file": "Dockerfile"
+          }
+        ],
+        "stats": {
+          "blockers": 0,
+          "majors": 3,
+          "minors": 0,
+          "infos": 2
+        },
+        "durationMs": 2
+      },
+      {
+        "agentId": "observability-engineer",
+        "name": "Bea",
+        "title": "Observability Engineer",
+        "department": "intelligence",
+        "status": "warn",
+        "score": 82,
+        "findings": [
+          {
+            "code": "OBS_NO_GLOBAL_ERROR_HOOK",
+            "severity": "major",
+            "message": "No global error hook — uncaught framework errors disappear on release builds.",
+            "suggestion": "Set FlutterError.onError and PlatformDispatcher.instance.onError (or runZonedGuarded) in main()."
+          },
+          {
+            "code": "OBS_NO_ERROR_WIDGET",
+            "severity": "minor",
+            "message": "No ErrorWidget.builder override — a widget exception shows Flutter’s red/grey screen.",
+            "suggestion": "Render a branded, non-leaking fallback in release builds."
+          },
+          {
+            "code": "OBS_NO_LOGGING_SEAM",
+            "severity": "minor",
+            "message": "No logging seam was found (developer.log or a logger abstraction).",
+            "suggestion": "Route diagnostics through one logger so levels and sinks are controllable."
+          },
+          {
+            "code": "OBS_NO_ANALYTICS",
+            "severity": "info",
+            "message": "No product analytics dependency is declared.",
+            "suggestion": "Add an analytics seam if activation/retention matter to the product."
+          },
+          {
+            "code": "OBS_NO_CRASH_SINK",
+            "severity": "info",
+            "message": "No crash reporting dependency is declared.",
+            "suggestion": "Wire a crash sink before a production release; local logs are not enough."
+          }
+        ],
+        "stats": {
+          "blockers": 0,
+          "majors": 1,
+          "minors": 2,
+          "infos": 2
+        },
+        "durationMs": 2
+      },
+      {
+        "agentId": "i18n-engineer",
+        "name": "Lea",
+        "title": "Internationalisation Engineer",
+        "department": "intelligence",
+        "status": "pass",
+        "score": 100,
+        "findings": [
+          {
+            "code": "I18N_NO_LOCALIZATION",
+            "severity": "info",
+            "message": "No localization setup (flutter_localizations/l10n.yaml/.arb) was found.",
+            "suggestion": "Add gen-l10n now if the product will ever ship in more than one language."
+          }
+        ],
+        "stats": {
+          "blockers": 0,
+          "majors": 0,
+          "minors": 0,
+          "infos": 1
+        },
+        "durationMs": 1
+      }
+    ],
+    "blockers": [
+      {
+        "code": "ARCH_NO_FEATURE_LAYER",
+        "severity": "blocker",
+        "message": "There is no lib/features layer — screens and logic are not separated by feature.",
+        "suggestion": "Adopt feature-first folders: lib/features/<feature>/presentation|domain|data."
+      },
+      {
+        "code": "PRODUCT_NO_SCREENS",
+        "severity": "blocker",
+        "message": "No feature screens were emitted (lib/features/**/*_page.dart, *_screen.dart).",
+        "suggestion": "Run the generation pipeline or scaffold a starter before shipping."
+      },
+      {
+        "code": "UX_NO_PAGES",
+        "severity": "blocker",
+        "message": "There are no feature pages to navigate to.",
+        "suggestion": "Emit at least a dashboard and one data screen."
+      },
+      {
+        "code": "DART_UNRESOLVED_IMPORT",
+        "severity": "blocker",
+        "message": "6 import(s) point at files that do not exist.",
+        "file": "lib/inventory.dart",
+        "line": 3,
+        "evidence": "domain/inventory.dart",
+        "suggestion": "Emit the missing file or correct the URI."
+      },
+      {
+        "code": "QA_STRUCTURAL_BLOCKER",
+        "severity": "blocker",
+        "message": "Cannot resolve 'domain/inventory.dart': File not found in project: lib/domain/inventory.dart.",
+        "file": "lib/inventory.dart",
+        "line": 3
+      },
+      {
+        "code": "QA_STRUCTURAL_BLOCKER",
+        "severity": "blocker",
+        "message": "Cannot resolve 'repository/repository.dart': File not found in project: lib/repository/repository.dart.",
+        "file": "lib/inventory.dart",
+        "line": 4
+      },
+      {
+        "code": "QA_STRUCTURAL_BLOCKER",
+        "severity": "blocker",
+        "message": "Cannot resolve 'package:inventory/domain/inventory.dart': File not found in project: lib/domain/inventory.dart.",
+        "file": "lib/screens/inventory_screen.dart",
+        "line": 4
+      },
+      {
+        "code": "QA_STRUCTURAL_BLOCKER",
+        "severity": "blocker",
+        "message": "Cannot resolve 'package:inventory/repository/repository.dart': File not found in project: lib/repository/repository.dart.",
+        "file": "lib/screens/inventory_screen.dart",
+        "line": 5
+      },
+      {
+        "code": "STATE_SETSTATE_AFTER_AWAIT",
+        "severity": "blocker",
+        "message": "setState() runs after an await without a mounted check.",
+        "file": "lib/screens/inventory_screen.dart",
+        "line": 36,
+        "suggestion": "Guard with `if (!mounted) return;` immediately after every await."
+      }
+    ],
+    "findingCounts": {
+      "A11Y_ICON_TOOLTIP": 1,
+      "ARCH_NO_FEATURE_LAYER": 1,
+      "DART_UNRESOLVED_IMPORT": 1,
+      "DB_NO_SURFACE": 1,
+      "DEP_UNUSED": 2,
+      "DESIGN_NO_TYPOGRAPHY": 1,
+      "DESIGN_RAW_COLOR": 1,
+      "DEVOPS_NO_CI": 1,
+      "DEVOPS_NO_DOCKERFILE": 1,
+      "DEVOPS_NO_ENV_CONTRACT": 1,
+      "DEVOPS_NO_GITIGNORE": 1,
+      "DEVOPS_NO_LOCKFILE": 1,
+      "DOCS_NO_ARCHITECTURE_NOTE": 1,
+      "DOCS_NO_CHANGELOG": 1,
+      "DOCS_NO_LICENSE": 1,
+      "DOCS_NO_RUN_INSTRUCTIONS": 1,
+      "I18N_NO_LOCALIZATION": 1,
+      "OBS_NO_ANALYTICS": 1,
+      "OBS_NO_CRASH_SINK": 1,
+      "OBS_NO_ERROR_WIDGET": 1,
+      "OBS_NO_GLOBAL_ERROR_HOOK": 1,
+      "OBS_NO_LOGGING_SEAM": 1,
+      "PRODUCT_NO_SCREENS": 1,
+      "QA_STRUCTURAL_BLOCKER": 4,
+      "QA_STRUCTURAL_WARNINGS": 1,
+      "STATE_NO_REACTIVE_LAYER": 1,
+      "STATE_SETSTATE_AFTER_AWAIT": 1,
+      "UX_NO_PAGES": 1
+    },
+    "stats": {
+      "agents": 20,
+      "findings": 32,
+      "blockers": 9,
+      "majors": 5,
+      "minors": 7,
+      "infos": 11,
+      "filesReviewed": 12
+    },
+    "generatedAt": 1795211496821,
+    "durationMs": 40
+  }
+}

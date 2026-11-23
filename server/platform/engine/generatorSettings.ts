@@ -16,7 +16,8 @@ const key = (tenant: string, project: string) => 'generator:' + JSON.stringify([
 
 export async function loadGeneratorSettings(db: Database, tenant: string, project: string): Promise<GeneratorSettings> {
   const row = await db.get<{value_json: string}>('SELECT value_json FROM platform_settings WHERE key = ?', key(tenant, project));
-  return row ? schema.parse(JSON.parse(row.value_json)) : {
+  // Read old settings without reactivating delegation; preserve revision and skills.
+  return row ? { ...schema.parse(JSON.parse(row.value_json)), specialists: [] } : {
     revision: 0,
     skills: SKILL_DEFINITIONS.filter(skill => skill.enabledByDefault).map(skill => skill.id),
     specialists: [],
@@ -27,6 +28,7 @@ export async function saveGeneratorSettings(db: Database, tenant: string, projec
   const parsed = schema.safeParse(input);
   if (!parsed.success) throw new ValidationError('Invalid generator settings.');
   const { revision, skills, specialists } = parsed.data;
+  if (specialists.length) throw new ValidationError('Specialist delegation is no longer supported. Use Plan mode or the single engineer.');
   const next = { revision: revision + 1, skills: [...new Set(skills)], specialists: [...new Set(specialists)] };
   const args = [JSON.stringify(next), next.revision, key(tenant, project)] as const;
   const result = revision === 0

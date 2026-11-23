@@ -4,7 +4,7 @@
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, realpathSync, existsSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, realpathSync, statSync, existsSync, mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -417,7 +417,7 @@ describe('DockerSandboxRunner (argv construction via injected exec hook)', () =>
       '--read-only',
       '--cap-drop=ALL',
       '--security-opt=no-new-privileges',
-      '--user=1000:1000',
+      `--user=${statSync(rootReal).uid > 0 && statSync(rootReal).gid > 0 ? `${statSync(rootReal).uid}:${statSync(rootReal).gid}` : '1000:1000'}`,
       '--memory=512m',
       '--cpus=2',
       '--pids-limit=256',

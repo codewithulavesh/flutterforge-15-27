@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MessageAction, MessageActions } from '@/components/ai-elements/message';
-import { ArrowDown, Copy, RotateCcw } from 'lucide-react';
+import { ArrowDown, Check, Copy, RotateCcw } from 'lucide-react';
 import { ChatMessage, type ChatRole } from './ChatMessage';
 import './chat.css';
 
@@ -34,6 +34,7 @@ export function ChatTranscript({ messages, onScrollToBottom, onRegenerate }: Cha
   const scrollRef = useRef<HTMLDivElement>(null);
   const pinnedRef = useRef(true);
   const [pinned, setPinned] = useState(true);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const handleScroll = () => {
     const el = scrollRef.current;
@@ -66,11 +67,15 @@ export function ChatTranscript({ messages, onScrollToBottom, onRegenerate }: Cha
   };
 
   const [copyStatus, setCopyStatus] = useState('');
-  async function copyMessage(content: string) {
+  async function copyMessage(id: string, content: string) {
     try {
       await navigator.clipboard.writeText(content);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
       setCopyStatus('Response copied');
-    } catch { setCopyStatus('Clipboard unavailable. Select the response text to copy it.'); }
+    } catch {
+      setCopyStatus('Clipboard unavailable. Select the response text to copy it.');
+    }
   }
   const lastUser = messages.filter(message => message.role === 'user').at(-1);
   const showJumpButton = !pinned && messages.length > 0;
@@ -95,10 +100,30 @@ export function ChatTranscript({ messages, onScrollToBottom, onRegenerate }: Cha
             stopped={message.stopped}
             timestamp={message.timestamp}
           >
-            {message.role === 'assistant' && !message.isStreaming && <MessageActions className="studio-message-actions">
-              <MessageAction label="Copy response" title="Copy response" onClick={() => void copyMessage(message.content)}><Copy size={14} /></MessageAction>
-              {onRegenerate && lastUser && message === messages.at(-1) && <MessageAction label="Retry last request" title="Retry last request" onClick={() => onRegenerate(lastUser.content)}><RotateCcw size={14} /></MessageAction>}
-            </MessageActions>}
+            {message.role === 'assistant' && !message.isStreaming && (
+              <MessageActions className="studio-message-actions">
+                <MessageAction
+                  label="Copy response"
+                  tooltip={copiedId === message.id ? "Copied!" : "Copy response"}
+                  onClick={() => void copyMessage(message.id, message.content)}
+                >
+                  {copiedId === message.id ? (
+                    <Check size={14} className="text-emerald-500" />
+                  ) : (
+                    <Copy size={14} />
+                  )}
+                </MessageAction>
+                {onRegenerate && lastUser && message === messages.at(-1) && (
+                  <MessageAction
+                    label="Retry last request"
+                    tooltip="Retry last request"
+                    onClick={() => onRegenerate(lastUser.content)}
+                  >
+                    <RotateCcw size={14} />
+                  </MessageAction>
+                )}
+              </MessageActions>
+            )}
           </ChatMessage>
         ))}
       </div>

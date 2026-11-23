@@ -1,0 +1,81 @@
+# Linux single-operator deployment. See docs/SELF_HOSTING.md before starting.
+# The Docker socket gives this trusted control plane host-level Docker authority.
+# Generated Flutter workers never receive this socket or the provider keys.
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: flutterforge/control-plane:local
+    network_mode: host
+    user: "${FF_UID:?Set FF_UID to the non-root data directory owner}:${FF_GID:?Set FF_GID}"
+    group_add:
+      - "${FF_DOCKER_GID:?Set FF_DOCKER_GID to the Docker socket group}"
+    environment:
+      NODE_ENV: production
+      HOST: 127.0.0.1
+      PORT: "8787"
+      HOME: /tmp
+      FLUTTERFORGE_DATA_DIR: ${FF_DATA_DIR:?Set an absolute existing host data path}
+      FLUTTERFORGE_ALLOWED_ORIGINS: https://${FF_APP_DOMAIN:?Set the workspace domain}
+      FLUTTERFORGE_PREVIEW_PUBLIC_ORIGIN: https://${FF_PREVIEW_DOMAIN:?Set a separate preview domain}
+      FLUTTERFORGE_PREVIEW_PORT: "8790"
+      # A single trusted operator is authenticated at the TLS edge. This is not
+      # a multi-tenant login integration; do not share the edge credentials.
+      FLUTTERFORGE_AUTH_MODE: local
+      FLUTTERFORGE_SANDBOX: docker
+      FLUTTERFORGE_SANDBOX_REQUIRE_ISOLATION: "1"
+      FLUTTERFORGE_VAULT_KEY: ${FLUTTERFORGE_VAULT_KEY:?Set a persistent 32-byte hex vault key}
+      FLUTTERFORGE_LLM_PROVIDER: ${FLUTTERFORGE_LLM_PROVIDER:-openrouter}
+      FLUTTERFORGE_LLM_MODEL: ${FLUTTERFORGE_LLM_MODEL:?Select a configured provider model}
+      FLUTTERFORGE_LLM_API_KEY: ${FLUTTERFORGE_LLM_API_KEY:?Set a provider key}
+      FLUTTERFORGE_LLM_BASE_URL: ${FLUTTERFORGE_LLM_BASE_URL:-}
+    volumes:
+      # Docker resolves worker bind paths on the host, so both paths MUST match.
+      - type: bind
+        source: ${FF_DATA_DIR:?Set FF_DATA_DIR}
+        target: ${FF_DATA_DIR:?Set FF_DATA_DIR}
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=512m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    init: true
+    restart: unless-stopped
+    mem_limit: 2g
+    cpus: 2.0
+
+  edge:
+    image: caddy:2.10-alpine
+    network_mode: host
+    environment:
+      FF_APP_DOMAIN: ${FF_APP_DOMAIN:?Set FF_APP_DOMAIN}
+      FF_PREVIEW_DOMAIN: ${FF_PREVIEW_DOMAIN:?Set FF_PREVIEW_DOMAIN}
+      FF_ADMIN_USER: ${FF_ADMIN_USER:?Set an operator username}
+      FF_ADMIN_PASSWORD_HASH: ${FF_ADMIN_PASSWORD_HASH:?Set a Caddy password hash}
+    volumes:
+      - ./deploy/Caddyfile.selfhost:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 256m
+    cpus: 1.0
+
+volumes:
+  caddy-data:
+  caddy-config:

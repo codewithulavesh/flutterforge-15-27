@@ -1,10 +1,10 @@
 /**
  * Visual quality gate for generated Flutter apps.
  *
- * Screenshots require a real device or emulator with GPU acceleration — not
- * available in every CI environment. This gate covers the same class of
- * regressions deterministically on source: design-token compliance,
- * accessibility, and responsive behavior. It runs alongside
+ * Source checks provide advisory signals about design-token usage,
+ * accessibility and responsive primitives. They do not establish contrast,
+ * overflow, visual polish or actual assistive-technology behavior. Use rendered
+ * browser/device evidence for those. This runs alongside
  * `validateDartFiles` and is fed into the self-healing loop the same way.
  */
 
@@ -21,7 +21,7 @@ export interface VisualQaResult {
   diagnostics: VisualDiagnostic[];
 }
 
-const USES_MATERIAL3 = /useMaterial3: true/;
+const USES_MATERIAL3 = /useMaterial3\s*:\s*true/;
 const HAS_SEMANTICS = /(Semantics|excludeFromSemantics|semanticLabel)\s*\(/;
 const HAS_RESPONSIVE = /(LayoutBuilder|MediaQuery|OrientationBuilder|Flexible|Expanded)\s*\(/;
 const MATERIAL_COLORS = new Set(['00000000', 'FF000000', 'FFFFFFFF']);
@@ -37,12 +37,12 @@ export function analyzeVisualQa(files: Array<{ path: string; content: string }>)
     }
   }
 
-  const themeFiles = files.filter((f) => /app\/theme\.dart$|\/theme\.dart$/.test(f.path));
+  const themeFiles = files.filter((f) => f.path.startsWith('lib/') && f.path.endsWith('.dart') && /\bThemeData\s*\(/.test(f.content));
   const appFiles = files.filter((f) => /app\/app\.dart$|\/main\.dart$/.test(f.path));
 
   // 1) Theme must exist and enable Material 3.
   if (themeFiles.length === 0) {
-    diagnostics.push({ code: 'MISSING_THEME', severity: 'error', message: 'No theme file (lib/app/theme.dart or lib/theme.dart) in project.' });
+    diagnostics.push({ code: 'MISSING_THEME', severity: 'error', message: 'No ThemeData definition found under lib/. Define a coherent application theme.' });
   } else {
     for (const file of themeFiles) {
       if (!USES_MATERIAL3.test(file.content)) {

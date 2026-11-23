@@ -7,17 +7,17 @@ export function CreateProjectCard({ onClick }: { onClick: () => void }) {
       <div
         className="relative h-24 shrink-0 overflow-hidden border-b border-dashed border-[var(--fb-line)]"
         style={{
-          background: 'linear-gradient(135deg, rgba(197, 250, 117, 0.16) 0%, transparent 70%)',
+          background: 'linear-gradient(135deg, rgba(185, 105, 61, 0.16) 0%, transparent 70%)',
         }}
       >
         <div
           aria-hidden
           className="absolute inset-0"
           style={{
-            background: 'radial-gradient(circle at 85% 15%, rgba(197, 250, 117, 0.24) 0%, transparent 55%)',
+            background: 'radial-gradient(circle at 85% 15%, rgba(185, 105, 61, 0.24) 0%, transparent 55%)',
           }}
         />
-        <span className="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--fb-lime)] text-[var(--fb-ink)] font-bold">
+        <span className="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--fb-soft)] text-[var(--fb-lime)] font-bold">
           <Plus size={18} />
         </span>
         <span className="absolute bottom-3 left-4 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--fb-lime)]">

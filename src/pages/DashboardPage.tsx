@@ -124,7 +124,7 @@ export function DashboardPage() {
                 <ThemeToggle />
                 <button
                   aria-label="New app"
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--fb-ink)] px-3 text-[12px] font-semibold text-[var(--fb-bg)] transition-transform hover:-translate-y-px sm:px-4"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--fb-lime)] px-3 text-[12px] font-semibold text-[#141414] transition-transform hover:-translate-y-px hover:brightness-105 sm:px-4"
                   onClick={openWizard}
                   type="button"
                 >

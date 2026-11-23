@@ -1,0 +1,10 @@
+ ✓ src/agent/engineClient.test.ts (4 tests) 11ms
+ ✓ src/features/workspace/EngineerControls.test.tsx (2 tests) 173ms
+ ✓ src/features/workspace/AIBuilderPanel.test.tsx (11 tests) 1238ms
+   ✓ AIBuilderPanel retry and wizard handoff > never auto-starts a handoff over an existing conversation with files 459ms
+
+ Test Files  3 passed (3)
+      Tests  17 passed (17)
+   Start at  15:24:00
+   Duration  3.68s (transform 355ms, setup 88ms, collect 1.96s, tests 1.42s, environment 1.40s, prepare 191ms)
+

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 /** 404 catch-all: unknown URLs get a branded dead end with a way out. */
 export function NotFoundPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-[var(--ff-bg)]">
+    <div className="ff-information min-h-screen flex items-center justify-center p-6 bg-[var(--ff-bg)]">
       <div className="text-center">
         <p className="text-[64px] leading-none font-bold ff-gradient-text mb-2">404</p>
         <h1 className="text-lg font-semibold text-[var(--ff-text)] mb-2">Page not found</h1>

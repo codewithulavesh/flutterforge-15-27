@@ -1,0 +1,14 @@
+✔ ten matched five-case repetitions can satisfy the 50-sample gate using recomputed evidence (18.514041ms)
+✔ duplicate paths, contents, attempt identity and run IDs cannot inflate samples (3.613708ms)
+✔ provider, model, budgets, SDK and suite mismatches are rejected (3.431125ms)
+✔ failed attempts and not-run selected cases remain visible; saved fake summaries are ignored (1.229083ms)
+✔ missing selected cases, altered criteria and stale source observations fail closed (0.667ms)
+✔ dirty or unknown source and unsuccessful preflights cannot certify release even with 50 passing rows (5.971916ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 286.390917

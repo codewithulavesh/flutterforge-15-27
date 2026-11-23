@@ -168,6 +168,8 @@ export interface DockerRunArgvInput {
   env: Record<string, string>;
   limits: SandboxLimits;
   interactive: boolean;
+  /** Trusted host workspace owner; never supplied by the model or request body. */
+  owner?: { uid: number; gid: number };
 }
 
 /** Pure argv builder, exported for tests and audits. Returns argv *including* the leading `docker`. */
@@ -182,7 +184,11 @@ export function buildDockerRunArgv(input: DockerRunArgvInput): string[] {
   argv.push(`--pids-limit=${Math.round(input.limits.pidsLimit)}`);
   argv.push('--cap-drop=ALL');
   argv.push('--security-opt=no-new-privileges');
-  argv.push('--user=1000:1000');
+  const owner = input.owner ?? { uid: 1000, gid: 1000 };
+  if (!Number.isSafeInteger(owner.uid) || owner.uid <= 0 || !Number.isSafeInteger(owner.gid) || owner.gid <= 0) {
+    throw new SandboxError('UNAVAILABLE', 'Sandbox requires a non-root workspace owner.');
+  }
+  argv.push(`--user=${owner.uid}:${owner.gid}`);
   for (const [key, value] of Object.entries(input.env)) {
     // Host paths (especially macOS PATH/HOME) are invalid inside Linux containers.
     if (['PATH', 'HOME', 'PUB_CACHE', 'FLUTTER_ROOT', 'TMPDIR', 'TEMP', 'USERPROFILE', 'SystemRoot', 'ComSpec'].includes(key)) continue;
@@ -274,6 +280,7 @@ export class DockerSandboxRunner implements SandboxRunner {
       workdir: this.workdir,
       mount: this.mount,
       rootReal: this.workspaceRoot,
+      owner: (() => { const { uid, gid } = statSync(this.workspaceRoot); return uid > 0 && gid > 0 ? { uid, gid } : { uid: 1000, gid: 1000 }; })(),
       containerCwd,
       cmdArgv: decision.argv,
       env: decision.env,

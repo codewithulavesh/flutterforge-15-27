@@ -5,6 +5,7 @@
  * The schema covers durable workflow state, approval gates, audit chains,
  * project revisions, token metering and idempotency.
  */
+import { bookingMigration } from '../booking/schema.js';
 import type { Migration } from './database.js';
 
 export const PLATFORM_MIGRATIONS: readonly Migration[] = [
@@ -199,4 +200,5 @@ export const PLATFORM_MIGRATIONS: readonly Migration[] = [
       PRIMARY KEY (tenant_id, project_id, kind)
     );`,
   },
+  bookingMigration,
 ];

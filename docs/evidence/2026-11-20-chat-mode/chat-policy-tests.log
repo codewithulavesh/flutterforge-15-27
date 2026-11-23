@@ -1,0 +1,11 @@
+✔ Chat denies mutations, commands, database, deployment and unknown tools even when approved (41.401584ms)
+✔ Chat mode persists through SQLite restart and resume instructions cannot escalate it (41.788833ms)
+✔ restored pending approval cannot execute a write in Chat mode (6.6245ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1041.730791

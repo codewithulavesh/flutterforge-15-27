@@ -41,10 +41,23 @@ const pubdev = z.object({
   }) }), isDiscontinued: z.boolean().optional(),
 });
 
-async function fetchMetadata(kind: Kind, resource: string, request: typeof fetch): Promise<Record<string, string>> {
+function normalizeResource(kind: Kind, input: string): string {
+  const raw = input.trim();
+  if (kind === 'github') {
+    const m = raw.match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([a-z0-9](?:[a-z0-9-]{0,38}))\/([a-z0-9_.-]{1,100}?)(?:\.git)?(?:[/?#].*)?$/i);
+    if (m) return `${m[1]}/${m[2]}`;
+    return raw.replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+  }
+  const p = raw.match(/^(?:https?:\/\/)?(?:www\.)?pub\.dev\/packages\/([a-z][a-z0-9_]{0,63})(?:[/?#].*)?$/i);
+  if (p) return p[1];
+  return raw;
+}
+
+async function fetchMetadata(kind: Kind, rawResource: string, request: typeof fetch): Promise<{ resource: string; metadata: Record<string, string> }> {
   const isRepo = kind === 'github';
+  const resource = normalizeResource(kind, rawResource);
   if (isRepo ? !repo.test(resource) || ['.', '..'].includes(resource.split('/')[1]) : !packageName.test(resource)) {
-    throw new ValidationError(isRepo ? 'Enter a public GitHub repository as owner/repository.' : 'Enter a pub.dev package name.');
+    throw new ValidationError(isRepo ? 'Enter a public GitHub repository as owner/repository or GitHub URL.' : 'Enter a pub.dev package name or URL.');
   }
   const url = isRepo ? 'https://api.github.com/repos/' + resource : 'https://pub.dev/api/packages/' + resource;
   const provider = isRepo ? 'GitHub' : 'pub.dev';
@@ -70,11 +83,11 @@ async function fetchMetadata(kind: Kind, resource: string, request: typeof fetch
     if (isRepo) {
       const data = github.parse(json);
       if (data.full_name.toLowerCase() !== resource.toLowerCase()) throw new Error('Mismatched repository');
-      return { Branch: data.default_branch, Language: data.language ?? 'Unspecified', License: data.license?.spdx_id ?? 'Unspecified', Archived: data.archived ? 'Yes' : 'No' };
+      return { resource: data.full_name, metadata: { Branch: data.default_branch, Language: data.language ?? 'Unspecified', License: data.license?.spdx_id ?? 'Unspecified', Archived: data.archived ? 'Yes' : 'No' } };
     }
     const data = pubdev.parse(json);
     if (data.name !== resource) throw new Error('Mismatched package');
-    return { Version: data.latest.version, 'Dart SDK': data.latest.pubspec.environment?.sdk ?? 'Unspecified', Status: data.isDiscontinued ? 'Discontinued' : 'Active' };
+    return { resource: data.name, metadata: { Version: data.latest.version, 'Dart SDK': data.latest.pubspec.environment?.sdk ?? 'Unspecified', Status: data.isDiscontinued ? 'Discontinued' : 'Active' } };
   } catch (error) {
     if (error instanceof UnavailableError || error instanceof ValidationError) throw error;
     throw new UnavailableError('Could not read metadata from ' + provider + '. Check the resource and retry.');
@@ -87,8 +100,8 @@ export async function updateProjectConnector(db: Database, scope: Scope, input: 
   if (input.action === 'disconnect') {
     ({ changes } = await db.run('DELETE FROM project_connectors WHERE tenant_id = ? AND project_id = ? AND kind = ? AND revision = ?', tenantId, projectId, input.kind, input.expectedRevision));
   } else {
-    const metadata = await fetchMetadata(input.kind, input.resource, request);
-    const values = [input.resource, JSON.stringify(metadata), new Date().toISOString(), randomUUID(), tenantId, projectId, input.kind];
+    const { resource, metadata } = await fetchMetadata(input.kind, input.resource, request);
+    const values = [resource, JSON.stringify(metadata), new Date().toISOString(), randomUUID(), tenantId, projectId, input.kind];
     if (input.expectedRevision === null) {
       ({ changes } = await db.run('INSERT INTO project_connectors (resource, metadata_json, synced_at, revision, tenant_id, project_id, kind) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (tenant_id, project_id, kind) DO NOTHING', ...values));
     } else {

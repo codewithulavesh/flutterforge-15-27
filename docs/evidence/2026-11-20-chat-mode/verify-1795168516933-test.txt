@@ -1,0 +1,6 @@
+flutter test --no-pub
+exit=0; timeout=false
+00:00 +0: loading /workspace/test/widget_test.dart
+00:00 +0: Counter increments smoke test
+00:00 +1: All tests passed!
+

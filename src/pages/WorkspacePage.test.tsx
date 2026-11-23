@@ -4,30 +4,23 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspacePage } from './WorkspacePage';
 
-const { mockUseProjectStore } = vi.hoisted(() => ({
+const { mockUseProjectStore, workspaceState } = vi.hoisted(() => ({
   mockUseProjectStore: vi.fn(),
+  workspaceState: { activeView: 'ai-builder', layoutMode: 'build', bottomPanelOpen: false, bottomPanelTab: 'terminal', setActiveView: vi.fn(), setBottomPanelTab: vi.fn(), setBottomPanelOpen: vi.fn() },
 }));
 
 vi.mock('@/stores/project.store', () => ({
   useProjectStore: mockUseProjectStore,
 }));
 
-vi.mock('@/stores/workspace.store', () => ({
-  useWorkspaceStore: () => ({
-    activeView: 'ai-builder',
-    bottomPanelOpen: false,
-    bottomPanelTab: 'terminal',
-    setBottomPanelTab: vi.fn(),
-    setBottomPanelOpen: vi.fn(),
-  }),
-}));
+vi.mock('@/stores/workspace.store', () => ({ useWorkspaceStore: () => workspaceState }));
 
 vi.mock('@/hooks/useKeyboardShortcuts', () => ({ useKeyboardShortcuts: vi.fn() }));
 vi.mock('@/features/workspace/WorkspaceToolbar', () => ({ WorkspaceToolbar: () => <div>WorkspaceHeader</div> }));
-vi.mock('@/features/workspace/AIBuilderPanel', () => ({ AIBuilderPanel: () => null }));
-vi.mock('@/features/workspace/FileExplorer', () => ({ FileExplorer: () => null }));
-vi.mock('@/features/workspace/CodeEditor', () => ({ CodeEditor: () => null }));
-vi.mock('@/features/workspace/PreviewPanel', () => ({ PreviewPanel: () => null }));
+vi.mock('@/features/workspace/AIBuilderPanel', () => ({ AIBuilderPanel: () => <div>Conversation content</div> }));
+vi.mock('@/features/workspace/FileExplorer', () => ({ FileExplorer: () => <div>Explorer content</div> }));
+vi.mock('@/features/workspace/CodeEditor', () => ({ CodeEditor: () => <div>Editor content</div> }));
+vi.mock('@/features/workspace/EngineerPreviewPanel', () => ({ EngineerPreviewPanel: () => <div>Preview content</div> }));
 vi.mock('@/features/workspace/TerminalPanel', () => ({ TerminalPanel: () => null }));
 vi.mock('@/features/workspace/BuildOutputPanel', () => ({ BuildOutputPanel: () => null }));
 vi.mock('@/features/workspace/DependenciesView', () => ({ DependenciesView: () => null }));
@@ -38,6 +31,8 @@ vi.mock('@/features/workspace/CommandPalette', () => ({ CommandPalette: () => nu
 
 describe('WorkspacePage routing', () => {
   beforeEach(() => {
+    workspaceState.activeView = 'ai-builder';
+    workspaceState.layoutMode = 'build';
     mockUseProjectStore.mockReset();
     mockUseProjectStore.mockReturnValue({
       currentProject: null,
@@ -80,4 +75,23 @@ describe('WorkspacePage routing', () => {
 
     expect(await screen.findByText('WorkspaceHeader')).toBeTruthy();
   });
+  it.each([
+    ['preview', 'build', true, false, true],
+    ['code', 'code', false, true, false],
+    ['code', 'split', true, true, true],
+    ['code', 'focus', false, true, false],
+  ])('composes %s in %s mode', async (view, mode, chat, editor, preview) => {
+    workspaceState.activeView = view as string;
+    workspaceState.layoutMode = mode as string;
+    mockUseProjectStore.mockReturnValue({ currentProject: { id: 'proj-1', name: 'Example' }, loadProject: vi.fn(), clearCurrent: vi.fn() });
+    render(<MemoryRouter initialEntries={['/project/proj-1']}><Routes><Route path="/project/:projectId" element={<WorkspacePage />} /></Routes></MemoryRouter>);
+    await screen.findByText('WorkspaceHeader');
+    if (chat) expect(await screen.findByText('Conversation content')).toBeTruthy();
+    else expect(screen.queryByText('Conversation content')).toBeNull();
+    if (editor) expect(await screen.findByText('Editor content')).toBeTruthy();
+    if (preview) expect(await screen.findByText('Preview content')).toBeTruthy();
+    else expect(screen.queryByText('Preview content')).toBeNull();
+    if (mode === 'focus') expect(screen.queryByText('Explorer content')).toBeNull();
+  });
+
 });

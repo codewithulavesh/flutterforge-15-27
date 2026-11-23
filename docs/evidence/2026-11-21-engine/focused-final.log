@@ -1,0 +1,35 @@
+✔ atomic batch writes related files and reports actual created, modified and unchanged actions (147.845833ms)
+✔ invalid later paths, secrets, symlinks and duplicate normalized paths cannot partially write a batch (3.064792ms)
+✔ stale source precondition rejects the whole batch and leaves existing content untouched (77.338833ms)
+✔ UTF-8 byte limits and no-delete schema fail before writing (3.089541ms)
+✔ registered batch tool cannot execute in Chat even with preapproved call IDs (28.221667ms)
+✔ admission enforces global and tenant bounds across independent database handles (31.055375ms)
+✔ abandoned admissions expire and old owners cannot renew or release replacement leases (0.8535ms)
+✔ simultaneous claims cannot over-admit and invalid operator limits fail early (0.854167ms)
+✔ runtime timeout honors the requested budget, reports failure and releases tenant capacity (143.341584ms)
+✔ production Build readiness fails before provider calls and releases capacity (23.314875ms)
+✔ project URL allows an equivalent trailing slash without widening the origin/path boundary (1.559583ms)
+✔ browser actions recover about:blank to the project and reject a blank screenshot (2.515666ms)
+✔ starting a preview reuses the already published revision and rebuilds after source changes (75.855375ms)
+✔ history drops complete old tool batches by character budget without mutating audit messages (4.163917ms)
+✔ history keeps every response for a retained multi-tool invocation (0.238125ms)
+✔ unchanged read loops stop honestly before exhausting the model budget (52.114792ms)
+✔ changing read evidence remains available for legitimate polling (30.340167ms)
+✔ schema rejections are counted, audited and bounded rather than invisible retries (26.439959ms)
+✔ unknown tools consume the attempted-tool budget and stop repeated calls (10.517625ms)
+✔ successful build never implies unobserved product behavior or visual acceptance (5.161542ms)
+✔ failed revisions fail the case and unexecuted cases remain untested (0.838042ms)
+✔ acceptance only passes with evidence for every feature and visual check (7.750333ms)
+✔ restore must reproduce the source revision and feature observations cannot replace restoration (0.893166ms)
+✔ summary includes failed attempts and exposes unexecuted counts without inventing reliability (2.939417ms)
+✔ failure classification separates infrastructure, provider, budgets and actual verification outcomes (0.276208ms)
+✔ readable report publishes not_run states and evidence sufficiency caveats (0.291667ms)
+✔ live observations require the exact source revision of the latest recorded stage (0.416ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1725.768542

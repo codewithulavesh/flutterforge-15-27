@@ -3,7 +3,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PROJECT = process.argv[2] || '04b051db-8271-4b12-a6f0-918a2a7f834d';
 const BASE = 'http://127.0.0.1:8787';
 const DATA_ROOT = process.env.FLUTTERFORGE_DATA_DIR || path.join(ROOT, '.flutterforge');

@@ -1,13 +1,17 @@
 import { create } from 'zustand';
 
-type WorkspaceView = 'ai-builder' | 'generator' | 'generation' | 'preview' | 'files' | 'dependencies' | 'code' | 'terminal' | 'versions' | 'revisions' | 'settings' | 'export';
+export type WorkspaceView = 'ai-builder' | 'generator' | 'generation' | 'preview' | 'files' | 'dependencies' | 'code' | 'terminal' | 'versions' | 'revisions' | 'settings' | 'export';
 
 interface WorkspaceState {
   activeView: WorkspaceView;
+  layoutMode: 'build' | 'code' | 'split' | 'focus';
+  setLayoutMode: (mode: WorkspaceState['layoutMode']) => void;
   bottomPanelOpen: boolean;
   bottomPanelTab: 'terminal' | 'problems' | 'ai-activity' | 'build';
   activeFile: string | null;
   openTabs: string[];
+  editorDrafts: Record<string, string>;
+  setEditorDrafts: (drafts: Record<string, string>) => void;
   previewDevice: string;
   previewOrientation: 'portrait' | 'landscape';
   commandPaletteOpen: boolean;
@@ -17,6 +21,7 @@ interface WorkspaceState {
   setBottomPanelTab: (tab: WorkspaceState['bottomPanelTab']) => void;
   openFile: (path: string) => void;
   closeTab: (path: string) => void;
+  renameOpenFile: (oldPath: string, newPath: string) => void;
   setPreviewDevice: (device: string) => void;
   setPreviewOrientation: (orientation: 'portrait' | 'landscape') => void;
   setCommandPaletteOpen: (open: boolean) => void;
@@ -26,10 +31,14 @@ interface WorkspaceState {
 
 export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   activeView: 'ai-builder',
+  layoutMode: 'build',
+  setLayoutMode: (layoutMode) => set((state) => ({ layoutMode, activeView: layoutMode === 'build' ? 'preview' : layoutMode === 'focus' ? state.activeView : 'code' })),
   bottomPanelOpen: false,
   bottomPanelTab: 'terminal',
   activeFile: null,
   openTabs: [],
+  editorDrafts: {},
+  setEditorDrafts: (editorDrafts) => set({ editorDrafts }),
   previewDevice: 'iPhone 15 Pro',
   previewOrientation: 'portrait',
   commandPaletteOpen: false,
@@ -42,6 +51,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
     openTabs: s.openTabs.includes(path) ? s.openTabs : [...s.openTabs, path],
     activeView: 'code',
   })),
+  renameOpenFile: (oldPath, newPath) => set(state => {
+    const editorDrafts = { ...state.editorDrafts };
+    if (editorDrafts[oldPath] !== undefined) { editorDrafts[newPath] = editorDrafts[oldPath]; delete editorDrafts[oldPath]; }
+    return { editorDrafts, openTabs: state.openTabs.map(path => path === oldPath ? newPath : path), activeFile: state.activeFile === oldPath ? newPath : state.activeFile };
+  }),
   closeTab: (path) => set((s) => {
     const tabs = s.openTabs.filter((t) => t !== path);
     return {
@@ -52,5 +66,5 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   setPreviewDevice: (device) => set({ previewDevice: device }),
   setPreviewOrientation: (orientation) => set({ previewOrientation: orientation }),
   setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
-  resetWorkspace: () => set({ activeFile: null, openTabs: [], activeView: 'ai-builder' }),
+  resetWorkspace: () => set({ activeFile: null, openTabs: [], editorDrafts: {}, activeView: 'ai-builder', bottomPanelOpen: false }),
 }));

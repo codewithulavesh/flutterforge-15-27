@@ -1,0 +1,4 @@
+
+> flutterforge@0.3.0 typecheck
+> tsc --noEmit -p tsconfig.app.json
+

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import Editor, { loader, type BeforeMount, type OnMount } from '@monaco-editor/react';
 // Core editor API only — full 'monaco-editor' would pull every language and
 // feature (~5 MB). Dart has no built-in Monaco language anyway; tokenization
@@ -10,6 +10,7 @@ import { useProjectStore } from '@/stores/project.store';
 import { useWorkspaceStore } from '@/stores/workspace.store';
 import { toast } from '@/components/ui/Toast';
 import { Skeleton, SkeletonLines } from '@/components/ui/Skeleton';
+import { useThemeStore } from '@/stores/theme.store';
 import { cn } from '@/utils/cn';
 
 /**
@@ -26,7 +27,7 @@ loader.config({ monaco });
 /** Shown while the Monaco shards download and the editor initialises. */
 function EditorLoadingFallback() {
   return (
-    <div aria-label="Loading editor" className="flex h-full w-full flex-col gap-4 bg-[#0a0a0b] p-4">
+    <div aria-label="Loading editor" className="flex h-full w-full flex-col gap-4 bg-[var(--studio-surface)] p-4">
       <div className="flex items-center gap-2">
         <Skeleton className="h-4 w-44 bg-white/[0.05]" rounded="full" />
         <Skeleton className="h-4 w-20 bg-white/[0.05]" rounded="full" />
@@ -37,12 +38,15 @@ function EditorLoadingFallback() {
 }
 
 export function CodeEditor() {
+  const theme = useThemeStore(state => state.theme);
   const { files, currentProject, saveFile } = useProjectStore();
   const { openTabs, activeFile, closeTab, openFile } = useWorkspaceStore();
   const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
   const currentFile = files.find((f) => f.path === activeFile);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const drafts = useWorkspaceStore(state => state.editorDrafts);
+  const setDrafts = useWorkspaceStore(state => state.setEditorDrafts);
   const draftsRef = useRef(drafts);
+  draftsRef.current = drafts;
   const activeContent = activeFile ? drafts[activeFile] ?? currentFile?.content ?? '' : '';
   const isBufferEmpty = Boolean(activeFile && currentFile && activeContent.length === 0);
 
@@ -50,7 +54,7 @@ export function CodeEditor() {
     const nextDrafts = { ...draftsRef.current, [path]: content };
     draftsRef.current = nextDrafts;
     setDrafts(nextDrafts);
-  }, []);
+  }, [setDrafts]);
 
   const clearDraft = useCallback((path: string, savedContent: string) => {
     if (draftsRef.current[path] !== savedContent) return;
@@ -58,13 +62,7 @@ export function CodeEditor() {
     delete nextDrafts[path];
     draftsRef.current = nextDrafts;
     setDrafts(nextDrafts);
-  }, []);
-
-  useEffect(() => {
-    if (editorRef.current && currentFile) {
-      editorRef.current.setValue(currentFile.content);
-    }
-  }, [activeFile, currentFile?.path]);
+  }, [setDrafts]);
 
   const handleBeforeMount: BeforeMount = (monaco) => {
     monaco.languages.register({ id: 'dart' });
@@ -115,13 +113,13 @@ export function CodeEditor() {
         { token: 'operators', foreground: 'd4d4d4' },
       ],
       colors: {
-        'editor.background': '#0a0a0b',
+        'editor.background': '#15191f',
         'editor.foreground': '#d4d4d4',
-        'editorLineNumber.foreground': '#3f3f46',
+        'editorLineNumber.foreground': '#8a95a3',
         'editorLineNumber.activeForeground': '#a1a1aa',
         'editor.selectionBackground': '#264f7840',
         'editor.lineHighlightBackground': '#ffffff08',
-        'editorCursor.foreground': '#3b82f6',
+        'editorCursor.foreground': '#bbebaa',
         'editorIndentGuide.background': '#27272a',
       },
     });
@@ -181,21 +179,21 @@ export function CodeEditor() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#00101e]">
-      <div className="flex items-center justify-between gap-2 border-b border-[rgba(248,255,248,0.10)] bg-[rgba(248,255,248,0.03)] px-3 py-2 shrink-0">
+    <div className="flex flex-col h-full bg-[var(--studio-surface)]">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--studio-line)] bg-[var(--studio-raised)] px-3 py-2 shrink-0">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="shrink-0 rounded-full border border-[rgba(248,255,248,0.14)] bg-[rgba(248,255,248,0.05)] px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#748ea0]">
+          <div className="shrink-0 rounded-full border border-[var(--studio-line)] bg-[var(--studio-raised)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--studio-muted)]">
             Editor
           </div>
           {!activeFile && (
-            <span className="shrink-0 rounded-full border border-[rgba(248,255,248,0.10)] px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#748ea0]">
-              204 · No content
+            <span className="shrink-0 rounded-full border border-[var(--studio-line)] px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--studio-muted)]">
+              Ready to edit
             </span>
           )}
           {activeFile && (
             <div className="min-w-0 overflow-hidden">
-              <div className="truncate text-[11.5px] font-semibold text-[#f8fff8]">{activeFile}</div>
-              <div className={cn('mt-0.5 font-mono text-[9px] uppercase tracking-[0.12em]', activeFile && isDirty(activeFile) ? 'text-[var(--fb-orange)]' : 'text-[var(--fb-dim)]')}>
+              <div className="truncate text-[11.5px] font-semibold text-[var(--studio-text)]">{activeFile}</div>
+              <div className={cn('mt-0.5 font-mono text-[11px] uppercase tracking-[0.04em]', activeFile && isDirty(activeFile) ? 'text-[var(--fb-orange)]' : 'text-[var(--fb-dim)]')}>
                 {currentFile ? (isDirty(activeFile) ? 'Unsaved changes' : 'Saved') : 'No file selected'}
               </div>
             </div>
@@ -204,15 +202,15 @@ export function CodeEditor() {
         {activeFile && (
           <div className="flex shrink-0 items-center gap-2">
             {isBufferEmpty && (
-              <span className="rounded-full border border-[rgba(248,255,248,0.10)] px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#748ea0]">
-                204 · Empty
+              <span className="rounded-full border border-[var(--studio-line)] px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--studio-muted)]">
+                Empty file
               </span>
             )}
             <button
               onClick={handleSave}
               disabled={!isDirty(activeFile)}
               title="Save file (Cmd/Ctrl+S)"
-              className="flex shrink-0 items-center gap-1.5 rounded-full border border-[rgba(248,255,248,0.14)] bg-[rgba(248,255,248,0.05)] px-3 py-1.5 text-[10px] font-semibold text-[#748ea0] transition-colors hover:border-[rgba(197,250,117,0.40)] hover:text-[#c5fa75] disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--studio-line)] bg-[var(--studio-raised)] px-3 py-1.5 text-[11px] font-semibold text-[var(--studio-muted)] transition-colors hover:border-[var(--studio-accent)] hover:text-[var(--studio-accent)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Save size={12} />
               Save
@@ -222,14 +220,18 @@ export function CodeEditor() {
       </div>
 
       {/* Open file tabs */}
-      <div className="flex items-stretch border-b border-[rgba(248,255,248,0.10)] bg-[rgba(248,255,248,0.02)] shrink-0">
-        <div className="flex items-center flex-1 min-w-0 overflow-x-auto ff-scrollbar">
+      <div className="flex items-stretch border-b border-[var(--studio-line)] bg-[rgba(248,255,248,0.02)] shrink-0">
+        <div role="tablist" aria-label="Open files" className="flex items-center flex-1 min-w-0 overflow-x-auto ff-scrollbar">
           {openTabs.length === 0 && (
-            <div className="px-4 py-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--fb-dim)]">No files open</div>
+            <div className="px-4 py-2 font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--fb-dim)]">No files open</div>
           )}
           {openTabs.map((path) => (
             <div
               key={path}
+              role="tab"
+              aria-selected={activeFile === path}
+              tabIndex={0}
+              onKeyDown={event => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openFile(path); } }}
               onClick={() => openFile(path)}
               className={cn(
                 'flex items-center gap-2 px-3 py-2 text-xs cursor-pointer border-r border-[var(--fb-line)] transition-colors group',
@@ -260,9 +262,9 @@ export function CodeEditor() {
               height="100%"
               path={activeFile}
               defaultLanguage="dart"
-              theme="flutterforge-dark"
+              theme={theme === 'dark' ? 'flutterforge-dark' : 'light'}
               loading={<EditorLoadingFallback />}
-              value={currentFile.content}
+              value={activeContent}
               beforeMount={handleBeforeMount}
               onMount={handleMount}
               onChange={(value: string | undefined) => {
@@ -286,11 +288,11 @@ export function CodeEditor() {
             />
             {isBufferEmpty && (
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-                <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-white/60">
-                  204 · No content
+                <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--studio-muted)]">
+                  Ready to edit
                 </span>
-                <p className="mt-3 text-[13px] font-semibold text-white/70">This file is empty</p>
-                <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-white/35">
+                <p className="mt-3 text-[13px] font-semibold text-[var(--studio-text)]">This file is empty</p>
+                <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--studio-muted)]">
                   Start typing to fill it
                 </p>
               </div>
@@ -298,14 +300,14 @@ export function CodeEditor() {
           </>
         ) : (
           <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-            <span className="mb-4 rounded-full border border-[var(--fb-line)] bg-[var(--fb-card)] px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--fb-dim)]">
-              204 · No content
+            <span className="mb-4 rounded-full border border-[var(--fb-line)] bg-[var(--fb-card)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--fb-dim)]">
+              Ready to edit
             </span>
             <div className="mb-4 flex size-14 items-center justify-center rounded-[18px] border border-[var(--fb-line)] bg-[var(--fb-card)]">
               <FileCode2 size={24} className="text-[var(--fb-ink)]" />
             </div>
             <p className="text-[20px] font-medium tracking-[-0.03em] leading-[1.1] text-[var(--fb-ink)]">Open a file</p>
-            <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--fb-dim)]">Select one from the explorer</p>
+            <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--fb-dim)]">Select one from the explorer</p>
           </div>
         )}
       </div>

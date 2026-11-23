@@ -1,0 +1,10 @@
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/workspace/GeneratorPanel.test.tsx (1 test) 273ms
+ ✓ src/components/ui/Dropdown.test.tsx (1 test) 221ms
+ ✓ src/features/workspace/BuildBreak.test.tsx (1 test) 237ms
+
+ Test Files  32 passed (32)
+      Tests  197 passed (197)
+   Start at  15:21:58
+   Duration  16.63s (transform 2.92s, setup 506ms, collect 22.09s, tests 40.63s, environment 26.31s, prepare 3.83s)
+

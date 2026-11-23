@@ -8,10 +8,8 @@
  */
 import { z } from 'zod';
 import { snapshotFiles } from '../../../harness/workspace.js';
-import { verifyProject } from '../../../harness/verify.js';
 import { analyzeVisualQa } from '../../qa/visualQa.js';
 import type { EngineerDiagnostic, EngineerToolSpec, EngineerVerification, ToolContext, ToolOutcome } from '../types.js';
-import { truncate } from '../util.js';
 
 export async function collectWorkspaceFiles(root: string, options: { maxFiles?: number; maxBytes?: number } = {}) {
   const snapshot = await snapshotFiles(root);
@@ -27,28 +25,39 @@ export async function collectWorkspaceFiles(root: string, options: { maxFiles?: 
   return { files, total: snapshot.size };
 }
 
-function mapDiagnostics(diagnostics: ReadonlyArray<{ filePath: string; line: number; severity: string; message: string; code?: string }>): EngineerDiagnostic[] {
-  return diagnostics.map((item) => ({
-    severity: item.severity === 'error' ? 'error' : item.severity === 'warning' ? 'warning' : 'info',
-    message: item.message,
-    file: item.filePath,
-    line: item.line > 0 ? item.line : undefined,
-    code: item.code,
-  }));
-}
-
 export async function runDeterministicVerification(
   context: ToolContext,
-  options: { forcePubGet?: boolean; timeoutMs?: number } = {},
+  _options: { forcePubGet?: boolean; timeoutMs?: number } = {},
 ): Promise<EngineerVerification> {
   return context.verify();
 }
 
 export const verifyTools: EngineerToolSpec[] = [
   {
+    name: 'complete_project',
+    description: 'Finish the current Build request after implementing its acceptance checks. Runs dependency resolution, analysis, tests and a web build, requires a running preview, and seals the verified source checkpoint. On success this ends the run without another model call. Do not call while requested functionality remains unfinished.',
+    schema: z.object({
+      summary: z.string().min(1).max(8000).describe('Honest delivery summary including implemented behavior and any limitations.'),
+      acceptanceChecks: z.array(z.string().min(1).max(1000)).min(1).max(30).describe('Requested behaviors implemented and exercised. These are your assertions; command evidence is recorded separately.'),
+    }).strict(),
+    invoke: async (input, context) => {
+      const verification = await context.verify();
+      const preview = context.preview.status(context.projectId);
+      if (verification.passed && (!preview?.url || preview.status !== 'running')) {
+        return { content: 'Completion blocked: verification passed but no running preview is available.', data: { ok: false }, verification: { ...verification, passed: false, errorCount: 1, summary: 'A running preview is required to complete the project.' } };
+      }
+      return {
+        content: verification.passed ? `COMPLETED: ${input.summary}\n${verification.summary}` : `Completion blocked: ${verification.summary}`,
+        data: { ok: verification.passed },
+        verification,
+        ...(verification.passed ? { completion: { summary: input.summary, acceptanceChecks: input.acceptanceChecks } } : {}),
+      };
+    },
+  },
+  {
     name: 'verify_project',
     description:
-      'Run the real deterministic verification gate on the whole project: copies the workspace, runs flutter pub get and the Dart analyzer, and returns every error and warning. '
+      'Run the real deterministic verification gate on the whole project: dependency resolution, analysis, widget tests, and web compilation in the isolated worker. '
       + 'This is the only acceptable evidence for "code compiles". It can take a few minutes.',
     schema: z.object({
       forcePubGet: z.boolean().optional().describe('Re-resolve dependencies even when the pubspec hash is unchanged.'),
@@ -101,7 +110,7 @@ export const verifyTools: EngineerToolSpec[] = [
         : `Visual QA FAILED with ${result.diagnostics.length} issue(s):\n${result.diagnostics.map((item) => `- [${item.severity}] ${item.path ?? ''}${item.line ? `:${item.line}` : ''} ${item.message}`).join('\n')}`;
       return {
         content,
-        data: { passed: result.passed, issues: result.diagnostics.length },
+        data: { ok: result.passed, passed: result.passed, issues: result.diagnostics.length },
         diagnostics,
       };
     },

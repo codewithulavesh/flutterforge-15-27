@@ -9,7 +9,7 @@ export function configuredKeys(env: NodeJS.ProcessEnv, provider: string, primary
 
 export class ServerKeyPool {
   private cursor = 0;
-  private cooldowns = new Map<string, number>();
+  private cooldowns = new Map<string, { until: number; status: number }>();
   private readonly keys: string[];
   constructor(keys: string[], private readonly now = Date.now) {
     this.keys = [...new Set(keys.filter(Boolean))];
@@ -17,14 +17,28 @@ export class ServerKeyPool {
   }
   /** Metadata only; suitable for diagnostics without revealing credentials. */
   status() {
-    return { total: this.keys.length, available: this.keys.filter(key => (this.cooldowns.get(key) ?? 0) <= this.now()).length };
+    return { total: this.keys.length, available: this.keys.filter(key => (this.cooldowns.get(key)?.until ?? 0) <= this.now()).length };
   }
   private next(tried: Set<string>) {
     for (let count = 0; count < this.keys.length; count++) {
       const key = this.keys[this.cursor++ % this.keys.length];
-      if (!tried.has(key) && (this.cooldowns.get(key) ?? 0) <= this.now()) return key;
+      if (!tried.has(key) && (this.cooldowns.get(key)?.until ?? 0) <= this.now()) return key;
     }
     return undefined;
+  }
+  private unavailableResponse() {
+    const [first] = [...this.cooldowns.values()].sort((a, b) => a.until - b.until);
+    const status = first?.status ?? 429;
+    const headers = new Headers();
+    let message = 'The configured provider quota is exhausted.';
+    if (status === 401) message = 'The provider rejected the configured credentials. Update the server credentials.';
+    if (status === 402) message = 'The provider rejected the request for billing reasons. Check the provider balance.';
+    if (first && Number.isFinite(first.until)) {
+      const seconds = Math.max(1, Math.ceil((first.until - this.now()) / 1000));
+      headers.set('Retry-After', String(seconds));
+      message += ' Next credential retry in ' + seconds + ' seconds.';
+    }
+    return Response.json({ error: { message, code: status } }, { status, headers });
   }
   fetch(transport: typeof fetch = globalThis.fetch): typeof fetch {
     return async (input, init) => {
@@ -34,7 +48,7 @@ export class ServerKeyPool {
       for (;;) {
         template.signal.throwIfAborted();
         const key = this.next(tried);
-        if (!key) return Response.json({ error: { message: 'All configured model keys are unavailable or cooling down. Retry after the provider quota resets.', code: 429 } }, { status: 429 });
+        if (!key) return this.unavailableResponse();
         tried.add(key);
         const request = template.clone();
         request.headers.set('Authorization', `Bearer ${key}`);
@@ -48,7 +62,7 @@ export class ServerKeyPool {
         const nextDay = (Math.floor(now / 86400000) + 1) * 86400000;
         const until = response.status === 401 ? Infinity : Number.isFinite(retryAt) ? Math.max(now + 1000, retryAt)
           : daily ? nextDay : now + (response.status === 402 ? 3600000 : 60000);
-        this.cooldowns.set(key, until);
+        this.cooldowns.set(key, { until, status: response.status });
         // Each credential is attempted at most once. Streams are returned untouched on success;
         // never restart a response after the caller has received generated tokens.
       }

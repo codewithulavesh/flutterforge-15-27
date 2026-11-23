@@ -84,6 +84,10 @@ export interface EngineerDiagnostic {
 }
 
 export interface EngineerVerification {
+  /** SHA-256 of source inputs and dependency lockfiles at verification time. */
+  sourceRevision?: string;
+  previewUrl?: string;
+  checkpointId?: string;
   steps?: { command: string; status: 'passed' | 'failed' | 'skipped' }[];
   passed: boolean;
   skipped?: boolean;
@@ -140,6 +144,8 @@ export interface ToolCallRecord {
 }
 
 export interface ToolOutcome {
+  /** Explicit request to finish, accepted only with current passing verification. */
+  completion?: { summary: string; acceptanceChecks: string[] };
   /** Text returned to the model. Always bounded by the tool. */
   content: string;
   /** Structured data for state updates (never required by the model). */
@@ -221,6 +227,7 @@ export interface BrowserSnapshot {
 }
 
 export interface BrowserPort {
+  setViewport?(width: number, height: number): Promise<void>;
   navigate(url: string): Promise<BrowserSnapshot>;
   snapshot(): Promise<BrowserSnapshot>;
   click(input: { selector?: string; x?: number; y?: number }): Promise<string>;
@@ -257,6 +264,7 @@ export interface ToolContext {
   threadId: string;
   runId: string;
   projectRoot: string;
+  readInputImages?: () => Promise<readonly string[]>;
   artifactsDir: string;
   signal?: AbortSignal;
   sandbox: SandboxRunner;

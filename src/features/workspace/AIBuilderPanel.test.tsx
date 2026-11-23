@@ -138,6 +138,21 @@ describe('AIBuilderPanel realtime chat', () => {
     await waitFor(() => expect(useTerminalStore.getState().isAnswering).toBe(false));
   });
 
+  it('sends Chat mode and keeps retries read-only after switching the composer to Build', async () => {
+    sendMessageMock.mockRejectedValue(new Error('Provider unavailable'));
+    const user = userEvent.setup();
+    render(<MemoryRouter><AIBuilderPanel variant="page" /></MemoryRouter>);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Generation mode' }), 'chat');
+    await user.type(screen.getByPlaceholderText('Ask about the project, or describe what to build next…'), 'Explain the architecture');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(await screen.findByText('Provider unavailable')).toBeTruthy();
+    expect(sendMessageMock.mock.calls[0][3].executionMode).toBe('chat');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Generation mode' }), 'build');
+    await user.click(screen.getByRole('button', { name: 'Retry request' }));
+    await waitFor(() => expect(sendMessageMock).toHaveBeenCalledTimes(2));
+    expect(sendMessageMock.mock.calls[1][3].executionMode).toBe('chat');
+  });
+
   it('starter suggestions populate an editable request without silently executing it', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><AIBuilderPanel variant="page" /></MemoryRouter>);

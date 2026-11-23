@@ -1,0 +1,94 @@
+{
+  "scope": "Intermediate compiled artifact of failed smoke run. Source changed after compilation; this does not certify final source or successful acceptance.",
+  "screens": [
+    {
+      "label": "desktop",
+      "width": 1440,
+      "height": 900,
+      "state": {
+        "url": "http://127.0.0.1:50801/c86196604749ed9227abacf5accfea0ea52e93722dcc03e0/4bc16e9d053ee25ade895523/",
+        "title": "Focus Counter",
+        "text": "Focus CounterYou have focused this many times:0Increment\nFocus CounterYou have focused this many times:0Increment\nFocus CounterYou have focused this many times:0Increment\nFocus CounterYou have focused this many times:0Increment\nFocus Counter\nYou have focused this many times:\n0\nIncrement",
+        "elements": [
+          {
+            "tag": "flt-semantics",
+            "text": "Increment",
+            "selector": "#flt-semantic-node-8",
+            "role": "button"
+          }
+        ]
+      }
+    },
+    {
+      "label": "mobile",
+      "width": 390,
+      "height": 844,
+      "state": {
+        "url": "http://127.0.0.1:50801/c86196604749ed9227abacf5accfea0ea52e93722dcc03e0/4bc16e9d053ee25ade895523/",
+        "title": "Focus Counter",
+        "text": "Focus CounterYou have focused this many times:0Increment\nFocus CounterYou have focused this many times:0Increment\nFocus CounterYou have focused this many times:0Increment\nFocus CounterYou have focused this many times:0Increment\nFocus Counter\nYou have focused this many times:\n0\nIncrement",
+        "elements": [
+          {
+            "tag": "flt-semantics",
+            "text": "Increment",
+            "selector": "#flt-semantic-node-8",
+            "role": "button"
+          }
+        ]
+      }
+    }
+  ],
+  "interaction": {
+    "action": "Clicked increment control",
+    "selector": "#flt-semantic-node-8",
+    "before": {
+      "url": "http://127.0.0.1:50801/c86196604749ed9227abacf5accfea0ea52e93722dcc03e0/4bc16e9d053ee25ade895523/",
+      "title": "Focus Counter",
+      "text": "Focus CounterYou have focused this many times:0Increment\nFocus CounterYou have focused this many times:0Increment\nFocus CounterYou have focused this many times:0Increment\nFocus CounterYou have focused this many times:0Increment\nFocus Counter\nYou have focused this many times:\n0\nIncrement",
+      "elements": [
+        {
+          "tag": "flt-semantics",
+          "text": "Increment",
+          "selector": "#flt-semantic-node-8",
+          "role": "button"
+        }
+      ]
+    },
+    "after": {
+      "url": "http://127.0.0.1:50801/c86196604749ed9227abacf5accfea0ea52e93722dcc03e0/4bc16e9d053ee25ade895523/",
+      "title": "Focus Counter",
+      "text": "Focus CounterYou have focused this many times:1Increment\nFocus CounterYou have focused this many times:1Increment\nFocus CounterYou have focused this many times:1Increment\nFocus CounterYou have focused this many times:1Increment\nFocus Counter\nYou have focused this many times:\n1\nIncrement",
+      "elements": [
+        {
+          "tag": "flt-semantics",
+          "text": "Increment",
+          "selector": "#flt-semantic-node-8",
+          "role": "button"
+        }
+      ]
+    },
+    "observation": "Rendered semantics changed after click"
+  },
+  "console": [
+    {
+      "type": "debug",
+      "text": "Injecting <script> tag. Using callback.",
+      "at": 1795211023758
+    },
+    {
+      "type": "warning",
+      "text": "WARNING: Falling back to CPU-only rendering. Reason: webGLVersion is -1",
+      "at": 1795211024215
+    },
+    {
+      "type": "debug",
+      "text": "Injecting <script> tag. Using callback.",
+      "at": 1795211024855
+    },
+    {
+      "type": "warning",
+      "text": "WARNING: Falling back to CPU-only rendering. Reason: webGLVersion is -1",
+      "at": 1795211024910
+    }
+  ]
+}

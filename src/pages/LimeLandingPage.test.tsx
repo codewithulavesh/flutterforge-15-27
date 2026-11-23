@@ -72,6 +72,13 @@ describe('Homepage', () => {
     expect(screen.queryByRole('link', { name: /original|Landing 2/i })).not.toBeInTheDocument();
   });
 
+  it('uses the reference dashboard preview and logo marquee in the hero', () => {
+    renderPage();
+    expect(screen.getByRole('img', { name: 'Dashboard preview' })).toHaveAttribute('src', expect.stringContaining('rbp-dashboard.png'));
+    expect(screen.getAllByRole('img', { name: 'Acme Corp' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('img', { name: /FlutterForge workspace/ })).not.toBeInTheDocument();
+  });
+
   it.each(['Landing navigation', 'Quick navigation'])('opens the Agents page from %s', async (navigation) => {
     vi.stubGlobal('IntersectionObserver', class {
       constructor(private callback: (entries: { isIntersecting: boolean }[]) => void) {}
@@ -90,19 +97,34 @@ describe('Homepage', () => {
     expect(screen.getByLabelText('Destination')).toHaveTextContent('/agents');
   });
 
-  it('updates the Pro monthly equivalent and annual total when billing changes', async () => {
+  it('shows the reference pricing plans', () => {
+    renderPage();
+    const starter = screen.getByRole('article', { name: 'Starter plan' });
+    const premium = screen.getByRole('article', { name: 'Premium plan' });
+    const enterprise = screen.getByRole('article', { name: 'Enterprise plan' });
+    expect(starter).toHaveTextContent('$24');
+    expect(starter).toHaveTextContent('Billed annually, or $40/mo billed monthly');
+    expect(premium).toHaveTextContent('$99');
+    expect(premium).toHaveTextContent('Most Popular');
+    expect(enterprise).toHaveTextContent('$125');
+    expect(enterprise).toHaveTextContent('Unlimited Members');
+  });
+
+  it('starts a build from the hero prompt input', async () => {
     const user = userEvent.setup();
     renderPage();
-    const pro = screen.getByRole('article', { name: 'Pro plan' });
-    expect(pro).toHaveTextContent('₹1,999');
-    await user.click(screen.getByRole('button', { name: 'Yearly' }));
-    expect(pro).toHaveTextContent('₹1,599');
-    expect(pro).toHaveTextContent('₹19,188 billed yearly');
-    expect(screen.getByRole('button', { name: 'Yearly' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('article', { name: 'Free plan' })).toHaveTextContent('Free');
-    await user.click(screen.getByRole('button', { name: 'Monthly' }));
-    expect(pro).toHaveTextContent('₹1,999');
-    expect(pro).not.toHaveTextContent('₹19,188 billed yearly');
+    await user.type(screen.getByRole('textbox', { name: 'Describe your app idea' }), 'Build a habit tracker');
+    await user.click(screen.getByRole('button', { name: 'Get Started' }));
+    expect(screen.getByLabelText('Destination')).toHaveTextContent('/signup: Build a habit tracker');
+    expect(sessionStorage.getItem(HERO_PROMPT_KEY)).toBe('Build a habit tracker');
+  });
+
+  it('fills the prompt from a suggestion chip', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const input = screen.getByRole('textbox', { name: 'Describe your app idea' });
+    await user.click(screen.getByRole('button', { name: 'Analytics dashboard' }));
+    expect(input).toHaveValue('Analytics dashboard');
   });
 
   it('carries a trimmed app idea through signup in navigation state and session storage', async () => {

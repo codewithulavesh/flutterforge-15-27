@@ -46,6 +46,7 @@ function snapshotProjectFiles(files: ProjectFile[]): Record<string, { content: s
 }
 
 export interface SendMessageOptions {
+  executionMode?: 'chat' | 'build';
   /** Explicit initial-generation flag (wizard/first prompt). Falls back to heuristics when omitted. */
   isInitialGeneration?: boolean;
   /** Watch the auto-built preview and auto-repair on build failure. Default true. */
@@ -85,6 +86,7 @@ export interface SendMessageOptions {
   modelPreference?: ModelPreference;
   /** Project-relative files the user explicitly attached as context. */
   attachedFiles?: string[];
+  images?: string[];
   /** Receives each assistant text chunk while a chat-only answer streams. */
   onToken?: (token: string) => void;
   /** Called when a chat answer switches credentials/models after an error. */
@@ -537,9 +539,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       if (!conversation || !project || project.id !== projectId) throw new Error('Project conversation is not ready.');
       const addMessage = async (role: 'user' | 'assistant', text: string, changes: FileChange[] = []) => {
         const message: AIMessage = { id: crypto.randomUUID(), conversation_id: conversation.id, role,
-          content: text, tool_calls: null, changed_files: changes, metadata: {}, created_at: new Date().toISOString() };
+          content: text, tool_calls: null, changed_files: changes, metadata: { executionMode: opts?.executionMode ?? 'build' }, created_at: new Date().toISOString() };
         if (get().currentProject?.id === projectId) set(state => ({ messages: [...state.messages, message] }));
-        const { error } = await supabase.from('ai_messages').insert({ conversation_id: conversation.id, role, content: text, changed_files: changes });
+        const { error } = await supabase.from('ai_messages').insert({ conversation_id: conversation.id, role, content: text, changed_files: changes, metadata: { executionMode: opts?.executionMode ?? 'build' } });
         if (error) onProgress?.('Message is visible locally; conversation sync failed.');
       };
       await addMessage('user', content);
@@ -547,7 +549,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const result = await executeEngineer(request, {
         projectId, projectName: project.name,
         files: get().files.filter(file => !file.is_directory).map(({ path, content }) => ({ path, content })),
-      }, { signal: opts?.signal, onProgress, onToken: opts?.onToken,
+      }, { executionMode: opts?.executionMode, signal: opts?.signal, images: opts?.images, onProgress, onToken: opts?.onToken,
         onEvent: event => opts?.onEvent?.(event),
         onEngineEvent: event => { if (event.type === 'file') void get().loadFiles(projectId); }, onFile: file => opts?.onFile?.(file) });
       const changes: FileChange[] = result.files.map(file => ({ path: file.path, action: file.action ?? 'modified', content: file.content }));

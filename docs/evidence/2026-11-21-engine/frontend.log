@@ -1,0 +1,136 @@
+
+> flutterforge@0.3.0 test:frontend
+> vitest run
+
+
+ RUN  v2.1.9 /Users/ulavayyak/Downloads/flutterforge 15-27
+
+(node:14829) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14830) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14831) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14832) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14827) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14828) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14833) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/components/landing/LimeCarousel.test.tsx (18 tests) 506ms
+ ✓ src/features/workspace/RevisionHistory.test.tsx (5 tests) 474ms
+ ✓ src/pages/AuthPages.test.tsx (8 tests) 893ms
+(node:14863) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14865) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/dashboard/sections/Sections.test.tsx (13 tests) 820ms
+(node:14867) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/preWriteValidator.test.ts (13 tests) 10ms
+ ✓ src/features/workspace/GenerationStudio.test.tsx (5 tests) 1540ms
+   ✓ GenerationStudio > compiles a brief and renders the app spec with entity and screen counts 841ms
+stderr | src/pages/LimeLandingPage.test.tsx > Homepage > shows the new design at the canonical home URL when entering /
+You have Reduced Motion enabled on your device. Animations may not appear as expected.. For more information and steps for solving, visit https://motion.dev/troubleshooting/reduced-motion-disabled
+
+(node:14869) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+stderr | src/pages/AgentsLandingPage.test.tsx > Agents landing page > keeps home and section destinations reachable from Agents navigation
+You have Reduced Motion enabled on your device. Animations may not appear as expected.. For more information and steps for solving, visit https://motion.dev/troubleshooting/reduced-motion-disabled
+
+(node:14871) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14872) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/components/ui/sidebar.test.tsx (8 tests) 160ms
+ ✓ src/features/dashboard/DashboardSidebar.test.tsx (7 tests) 326ms
+(node:14875) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/pages/LimeLandingPage.test.tsx (10 tests) 1675ms
+   ✓ Homepage > carries a trimmed app idea through signup in navigation state and session storage 406ms
+ ✓ src/features/workspace/AIBuilderPanel.test.tsx (11 tests) 1853ms
+   ✓ AIBuilderPanel realtime chat > renders chat tokens before the send request finishes 373ms
+   ✓ AIBuilderPanel realtime chat > sends Chat mode and keeps retries read-only after switching the composer to Build 353ms
+   ✓ AIBuilderPanel retry and wizard handoff > never auto-starts a handoff over an existing conversation with files 460ms
+ ✓ src/agent/chatAnswer.test.ts (6 tests) 1455ms
+   ✓ answerGeneralQuestion & executeChatTurn > streams tokens progressively and emits structured chat events 595ms
+ ✓ src/pages/AgentsLandingPage.test.tsx (7 tests) 1694ms
+   ✓ Agents landing page > keeps home and section destinations reachable from Agents navigation 559ms
+(node:14877) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/llmClient.test.ts (22 tests) 4060ms
+   ✓ callLLM — timeout > throws LLMTimeoutError when fetch never resolves (1s budget = clamp floor) 3013ms
+   ✓ callLLM — timeout > streaming path aborts the underlying request on timeout 1004ms
+ ✓ src/agent/chatIntent.test.ts (8 tests) 7ms
+(node:14879) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14881) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14880) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14882) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/chatContext.test.ts (3 tests) 4ms
+(node:14885) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14888) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/workspace/chat/ChatTranscript.test.tsx (6 tests) 266ms
+ ✓ src/pages/WorkspacePage.test.tsx (6 tests) 281ms
+ ✓ src/features/workspace/chat/CodeBlock.test.tsx (5 tests) 130ms
+(node:14891) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/chatHistory.test.ts (4 tests) 8ms
+ ✓ src/features/workspace/EngineerPreviewPanel.test.tsx (2 tests) 578ms
+   ✓ changes device, orientation and zoom without reloading, then compiles the current source 305ms
+(node:14893) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/dashboard/sections/ProjectsSection.test.tsx (4 tests) 514ms
+(node:14894) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/engineClient.test.ts (4 tests) 13ms
+(node:14896) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/components/landing/PromptLibrary.test.tsx (6 tests) 1104ms
+ ✓ src/agent/visualEditorClient.test.ts (3 tests) 4ms
+(node:14900) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/utils/versionDiff.test.ts (4 tests) 4ms
+(node:14899) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14904) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14903) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14906) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/stores/workspace.store.test.ts (3 tests) 8ms
+(node:14908) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/workspace/EngineCheckpointHistory.test.tsx (2 tests) 251ms
+ ✓ src/features/dashboard/CreateProjectWizard.test.tsx (2 tests) 683ms
+   ✓ CreateProjectWizard generation handoff > passes the project and initial prompt into workspace navigation 435ms
+(node:14912) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/workspace/VisualEditorInspector.test.tsx (2 tests) 243ms
+ ✓ src/features/workspace/EngineerControls.test.tsx (2 tests) 307ms
+ ✓ src/features/workspace/ProjectConnectors.test.tsx (1 test) 359ms
+   ✓ syncs a repository and sends the saved revision on disconnect 357ms
+(node:14914) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14916) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14915) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/workspace/GeneratorPanel.test.tsx (1 test) 167ms
+ ✓ src/features/workspace/ResizeHandle.test.tsx (2 tests) 65ms
+ ✓ src/features/workspace/BuildBreak.test.tsx (1 test) 138ms
+ ✓ src/components/ui/Dropdown.test.tsx (1 test) 157ms
+
+ Test Files  35 passed (35)
+      Tests  205 passed (205)
+   Start at  03:13:21
+   Duration  9.22s (transform 2.43s, setup 177ms, collect 12.91s, tests 20.76s, environment 14.66s, prepare 2.61s)
+

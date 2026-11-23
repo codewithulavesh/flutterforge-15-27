@@ -10,6 +10,7 @@ import { DynamicStructuredTool } from '@langchain/core/tools';
 import type { StructuredToolInterface } from '@langchain/core/tools';
 import type { EngineerToolSpec, RiskLevel, ToolApprovalVerdict, ToolContext, ToolOutcome } from '../types.js';
 import { filesystemTools } from './filesystem.js';
+import { writeFilesTool } from './batchFiles.js';
 import { commandTool, flutterTools } from './execution.js';
 import { verifyTools } from './verify.js';
 import { gitTools } from './git.js';
@@ -74,6 +75,7 @@ export class EngineerToolRegistry {
 export function createEngineerToolRegistry(): EngineerToolRegistry {
   return new EngineerToolRegistry([
     ...filesystemTools(),
+    writeFilesTool,
     commandTool,
     ...flutterTools,
     ...verifyTools,

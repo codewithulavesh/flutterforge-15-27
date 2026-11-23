@@ -156,7 +156,7 @@ export function UsageSection({ onOpenBilling }: { onOpenBilling: () => void }) {
               </p>
               <h2 className="ffb-display ffb-caps mt-2 text-[34px] leading-[0.9]">{planLabel(plan)}</h2>
             </div>
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--fb-lime)] text-black">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--fb-soft)] text-[var(--fb-lime)]">
               <CreditCard size={18} />
             </span>
           </div>

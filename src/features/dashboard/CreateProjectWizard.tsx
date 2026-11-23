@@ -63,11 +63,11 @@ function SettingSelect({
   const id = useId();
   return (
     <div>
-      <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#748ea0]" htmlFor={id}>
+      <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#bfc0ce]" htmlFor={id}>
         {label}
       </label>
       <select
-        className="h-10 w-full rounded-xl border border-[rgba(248,255,248,0.14)] bg-[#00101e] px-3 text-[12.5px] text-[#f8fff8] outline-none transition-all focus:border-[var(--fb-lime)] focus:ring-1 focus:ring-[var(--fb-lime)]"
+        className="h-10 w-full rounded-xl border border-[rgba(250,250,250,0.14)] bg-[#141414] px-3 text-[12.5px] text-[#fafafa] outline-none transition-all focus:border-[var(--fb-lime)] focus:ring-1 focus:ring-[var(--fb-lime)]"
         id={id}
         onChange={(e) => onChange(e.target.value)}
         value={value}
@@ -264,7 +264,7 @@ export function CreateProjectWizard({
       title="Create Flutter App"
       size="md"
       variant="metallic"
-      className="p-4 sm:p-6"
+      className="ff-wizard p-4 sm:p-6"
     >
       <div className="ff-fade-in flex flex-col">
         {/* Scrollable body (keeps footer visible on short / mobile screens) */}
@@ -278,12 +278,12 @@ export function CreateProjectWizard({
               >
                 What do you want to build?
               </label>
-              <span className="hidden font-mono text-[10px] uppercase tracking-wider text-[#748ea0] sm:inline">
+              <span className="hidden font-mono text-[10px] uppercase tracking-wider text-[#bfc0ce] sm:inline">
                 {isMac ? '⌘' : 'Ctrl'} + Enter to generate
               </span>
             </div>
             <textarea
-              className="min-h-[110px] w-full resize-none rounded-2xl border border-[rgba(248,255,248,0.14)] bg-white/5 p-3.5 text-base leading-relaxed text-[#f8fff8] placeholder:text-[rgba(248,255,248,0.35)] outline-none transition-all focus:border-[var(--fb-lime)] focus:ring-2 focus:ring-[var(--fb-lime)]/20 sm:min-h-[100px] sm:text-sm"
+              className="min-h-[110px] w-full resize-none rounded-2xl border border-[rgba(250,250,250,0.14)] bg-white/5 p-3.5 text-base leading-relaxed text-[#fafafa] placeholder:text-[rgba(250,250,250,0.35)] outline-none transition-all focus:border-[var(--fb-lime)] focus:ring-2 focus:ring-[var(--fb-lime)]/20 sm:min-h-[100px] sm:text-sm"
               id={promptId}
               maxLength={MAX_PROMPT}
               onChange={(e) => setPrompt(e.target.value)}
@@ -293,9 +293,9 @@ export function CreateProjectWizard({
               rows={4}
               value={prompt}
             />
-            <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#748ea0]">
+            <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#bfc0ce]">
               <span>The more specific you are, the better the first build.</span>
-              <span className={cn('font-mono tabular-nums', remaining < 100 ? 'font-semibold text-rose-400' : 'text-[#748ea0]')}>
+              <span className={cn('font-mono tabular-nums', remaining < 100 ? 'font-semibold text-rose-400' : 'text-[#bfc0ce]')}>
                 {prompt.length}/{MAX_PROMPT}
               </span>
             </div>
@@ -307,10 +307,10 @@ export function CreateProjectWizard({
               className="mb-1.5 block font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--fb-lime)]"
               htmlFor={`${promptId}-name`}
             >
-              App name <span className="font-normal normal-case tracking-normal text-[#748ea0]">(optional)</span>
+              App name <span className="font-normal normal-case tracking-normal text-[#bfc0ce]">(optional)</span>
             </label>
             <input
-              className="h-11 w-full rounded-xl border border-[rgba(248,255,248,0.14)] bg-white/5 px-3.5 text-[13.5px] text-[#f8fff8] placeholder:text-[rgba(248,255,248,0.35)] outline-none transition-all focus:border-[var(--fb-lime)] focus:ring-2 focus:ring-[var(--fb-lime)]/20"
+              className="h-11 w-full rounded-xl border border-[rgba(250,250,250,0.14)] bg-white/5 px-3.5 text-[13.5px] text-[#fafafa] placeholder:text-[rgba(250,250,250,0.35)] outline-none transition-all focus:border-[var(--fb-lime)] focus:ring-2 focus:ring-[var(--fb-lime)]/20"
               id={`${promptId}-name`}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. ShopFlow, HabitPulse"
@@ -347,8 +347,8 @@ export function CreateProjectWizard({
                     className={cn(
                       'group flex min-h-[46px] items-center gap-2.5 rounded-[16px] border px-3 py-2 text-left text-xs transition-all',
                       isSelected
-                        ? 'border-[var(--fb-lime)] bg-[var(--fb-lime)]/15 font-bold text-[#f8fff8] shadow-[0_0_16px_-2px_rgba(197,250,117,0.25)]'
-                        : 'border-[rgba(248,255,248,0.12)] bg-white/5 font-medium text-[rgba(248,255,248,0.85)] hover:-translate-y-px hover:border-[rgba(248,255,248,0.25)] hover:bg-white/10 hover:text-white',
+                        ? 'border-[var(--fb-lime)] bg-[var(--fb-lime)]/15 font-bold text-[#fafafa] shadow-[0_0_16px_-2px_rgba(244,182,141,0.25)]'
+                        : 'border-[rgba(250,250,250,0.12)] bg-white/5 font-medium text-[rgba(250,250,250,0.85)] hover:-translate-y-px hover:border-[rgba(250,250,250,0.25)] hover:bg-white/10 hover:text-white',
                     )}
                     key={tpl.id}
                     onClick={() => handleSelectTemplate(tpl)}
@@ -359,11 +359,11 @@ export function CreateProjectWizard({
                       className={cn(
                         'flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors',
                         isSelected
-                          ? 'bg-[var(--fb-lime)] text-[#00101e] shadow-sm'
-                          : 'border border-[rgba(248,255,248,0.1)] bg-white/5 text-[#748ea0] group-hover:text-white',
+                          ? 'bg-[var(--fb-lime)] text-[#141414] shadow-sm'
+                          : 'border border-[rgba(250,250,250,0.1)] bg-white/5 text-[#bfc0ce] group-hover:text-white',
                       )}
                     >
-                      <Icon size={14} className={isSelected ? 'text-[#00101e]' : undefined} />
+                      <Icon size={14} className={isSelected ? 'text-[#141414]' : undefined} />
                     </span>
                     <span className="min-w-0 truncate">{tpl.name}</span>
                   </button>
@@ -373,27 +373,27 @@ export function CreateProjectWizard({
           </section>
 
           {/* Settings */}
-          <section className="rounded-2xl border border-[rgba(248,255,248,0.12)] bg-white/5 overflow-hidden transition-colors">
+          <section className="rounded-2xl border border-[rgba(250,250,250,0.12)] bg-white/5 overflow-hidden transition-colors">
             <button
               aria-controls={advancedId}
               aria-expanded={showAdvanced}
-              className="flex min-h-[46px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-xs font-medium text-[rgba(248,255,248,0.85)] transition-colors hover:text-white hover:bg-white/5"
+              className="flex min-h-[46px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-xs font-medium text-[rgba(250,250,250,0.85)] transition-colors hover:text-white hover:bg-white/5"
               onClick={() => setShowAdvanced((v) => !v)}
               type="button"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Layers className="shrink-0 text-[var(--fb-lime)]" size={14} />
                 <span className="shrink-0 font-semibold text-white">Settings</span>
-                <span className="truncate font-mono text-[10.5px] text-[#748ea0]">{settingsSummary}</span>
+                <span className="truncate font-mono text-[10.5px] text-[#bfc0ce]">{settingsSummary}</span>
               </span>
               <ChevronDown
-                className={cn('shrink-0 text-[#748ea0] transition-transform duration-200', showAdvanced && 'rotate-180 text-[var(--fb-lime)]')}
+                className={cn('shrink-0 text-[#bfc0ce] transition-transform duration-200', showAdvanced && 'rotate-180 text-[var(--fb-lime)]')}
                 size={14}
               />
             </button>
 
             {showAdvanced && (
-              <div className="ff-fade-in space-y-3.5 border-t border-[rgba(248,255,248,0.1)] p-3.5" id={advancedId}>
+              <div className="ff-fade-in space-y-3.5 border-t border-[rgba(250,250,250,0.1)] p-3.5" id={advancedId}>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <SettingSelect label="State management" onChange={setStateManagement} value={stateManagement}>
                     <option value="provider">Provider</option>
@@ -437,13 +437,13 @@ export function CreateProjectWizard({
                     'flex items-start gap-2.5 rounded-xl px-3 py-2.5 text-[11px] leading-relaxed',
                     willUseSupabase
                       ? 'border border-[var(--fb-lime)]/30 bg-[var(--fb-lime)]/10 text-[var(--fb-lime)]'
-                      : 'border border-[rgba(248,255,248,0.12)] bg-white/5 text-[rgba(248,255,248,0.7)]',
+                      : 'border border-[rgba(250,250,250,0.12)] bg-white/5 text-[rgba(250,250,250,0.7)]',
                   )}
                 >
                   {willUseSupabase ? (
                     <Database className="mt-0.5 shrink-0 text-[var(--fb-lime)]" size={14} />
                   ) : (
-                    <HardDrive className="mt-0.5 shrink-0 text-[#748ea0]" size={14} />
+                    <HardDrive className="mt-0.5 shrink-0 text-[#bfc0ce]" size={14} />
                   )}
                   <span>
                     {willUseSupabase
@@ -458,16 +458,16 @@ export function CreateProjectWizard({
         </div>
 
         {/* Footer */}
-        <div className="mt-5 flex flex-col-reverse gap-2.5 border-t border-[rgba(248,255,248,0.12)] pt-4 sm:flex-row sm:items-center sm:justify-end">
+        <div className="mt-5 flex flex-col-reverse gap-2.5 border-t border-[rgba(250,250,250,0.12)] pt-4 sm:flex-row sm:items-center sm:justify-end">
           <button
-            className="inline-flex h-10 w-full items-center justify-center rounded-full border border-[rgba(248,255,248,0.25)] bg-transparent px-5 text-xs font-bold uppercase tracking-wider text-white transition-all hover:bg-white/10 sm:w-auto"
+            className="inline-flex h-10 w-full items-center justify-center rounded-full border border-[rgba(250,250,250,0.25)] bg-transparent px-5 text-xs font-bold uppercase tracking-wider text-white transition-all hover:bg-white/10 sm:w-auto"
             onClick={handleClose}
             type="button"
           >
             Cancel
           </button>
           <button
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[var(--fb-lime)] px-6 text-xs font-bold uppercase tracking-wider text-[#00101e] transition-all hover:-translate-y-px hover:shadow-[0_4px_20px_rgba(197,250,117,0.35)] disabled:opacity-40 disabled:pointer-events-none sm:w-auto"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[var(--fb-lime)] px-6 text-xs font-bold uppercase tracking-wider text-[#141414] transition-all hover:-translate-y-px hover:shadow-[0_4px_20px_rgba(244,182,141,0.35)] disabled:opacity-40 disabled:pointer-events-none sm:w-auto"
             disabled={!prompt.trim() || loading}
             onClick={handleCreate}
             type="button"
@@ -475,7 +475,7 @@ export function CreateProjectWizard({
             {loading ? (
               <span className="size-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
             ) : (
-              <Sparkles className="text-[#00101e]" size={14} />
+              <Sparkles className="text-[#141414]" size={14} />
             )}
             <span>Generate App</span>
           </button>

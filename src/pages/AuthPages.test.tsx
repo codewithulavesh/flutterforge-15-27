@@ -57,7 +57,7 @@ describe('LoginPage', () => {
     expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument();
 
     // Navigation links
-    expect(screen.getAllByRole('link', { name: /create account/i })[0]).toHaveAttribute('href', '/signup');
+    expect(screen.getAllByRole('link', { name: /create an? account/i })[0]).toHaveAttribute('href', '/signup');
     expect(screen.getByRole('link', { name: 'Forgot?' })).toHaveAttribute('href', '/forgot-password');
   });
 

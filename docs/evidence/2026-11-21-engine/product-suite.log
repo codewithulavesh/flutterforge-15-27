@@ -1,0 +1,11 @@
+
+> flutterforge@0.3.0 benchmark:products
+> node --import tsx/esm scripts/product-benchmarks.ts --all --max-wall-ms 300000 --max-model-calls 40 --output .flutterforge/benchmarks/product-suite-2026-11-21
+
+booking: build=fail, follow-up=not_run, restore=not_run
+inventory: build=fail, follow-up=not_run, restore=not_run
+dashboard: build=fail, follow-up=not_run, restore=not_run
+ecommerce: build=fail, follow-up=not_run, restore=not_run
+tasks: build=fail, follow-up=not_run, restore=not_run
+Benchmark report: /Users/ulavayyak/Downloads/flutterforge 15-27/.flutterforge/benchmarks/product-suite-2026-11-21/report.json
+Readable report: /Users/ulavayyak/Downloads/flutterforge 15-27/.flutterforge/benchmarks/product-suite-2026-11-21/report.md

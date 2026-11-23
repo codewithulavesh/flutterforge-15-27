@@ -13,7 +13,7 @@
     "dev:desktop": "tsx scripts/dev-desktop.ts",
     "server": "tsx server/index.ts",
     "tunnel": "node scripts/guarded-tunnel.mjs",
-    "build:server": "tsc -p server/tsconfig.json",
+    "build:server": "tsc -p server/tsconfig.json && node scripts/copy-platform-assets.mjs",
     "build": "vite build",
     "build:desktop": "npm run build && npm run build:server && electron-builder --dir",
     "dist:mac": "npm run build && electron-builder --mac --arm64 --x64",
@@ -30,9 +30,16 @@
     "generation:smoke": "node --import tsx/esm scripts/generation-emit.ts",
     "check": "npm run typecheck && npm run test:server && npm run build",
     "add:ai-chat-4": "npx shadcn@latest add @reactbits-pro/ai-chat-4",
+    "add:prompt-input-3": "npx shadcn@latest add @reactbits-pro/prompt-input-3",
     "engine:smoke": "node --import tsx/esm scripts/engine-chat-smoke.ts",
     "engine:e2e": "node --import tsx/esm scripts/engine-e2e-smoke.ts",
-    "sandbox:build": "docker build -t flutterforge/sandbox:latest sandbox"
+    "sandbox:build": "docker build -t flutterforge/sandbox:latest sandbox",
+    "benchmark:products": "node --import tsx/esm scripts/product-benchmarks.ts",
+    "clean": "node scripts/clean.mjs",
+    "acceptance:visual": "node --import tsx/esm scripts/acceptance/visual-editor.ts",
+    "benchmark:admission": "node --import tsx/esm scripts/benchmark-admission.ts",
+    "benchmark:summarize": "node --import tsx/esm scripts/summarize-benchmarks.ts",
+    "evaluate:source": "node --import tsx/esm scripts/evaluate-product-source.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

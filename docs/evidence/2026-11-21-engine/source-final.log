@@ -1,0 +1,13 @@
+✔ unchanged SDK demo cannot pass delivery verification even if a compiler would accept it (9.513833ms)
+✔ small custom apps and unrelated counter references are not classified as SDK scaffolds (3.905625ms)
+✔ delivery blocks empty visible callbacks and unimplemented code, ignoring comments and strings (4.830583ms)
+✔ source evaluator rejects missing or empty application source (10.166708ms)
+✔ source evaluator binds blockers to a revision and never claims behavior or visual acceptance (23.741416ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 251.388042

@@ -47,11 +47,14 @@ function mergeUsage(left: EngineBudgetUsage, right: Partial<EngineBudgetUsage> |
 }
 
 export const EngineerState = Annotation.Root({
+  executionMode: Annotation<'chat' | 'plan' | 'build'>({ reducer: (_l, r) => r, default: () => 'build' }),
   // Conversation and objective
   messages: Annotation<BaseMessage[]>({
     reducer: messagesStateReducer,
     default: () => [],
   }),
+  milestoneRun: Annotation<boolean>({ reducer: (_l, r) => r, default: () => false }),
+  inputImageCount: Annotation<number>({ reducer: (_l, r) => r, default: () => 0 }),
   objective: Annotation<string>({ reducer: (_l, r) => r ?? '', default: () => '' }),
   pendingInstructions: Annotation<string[]>({ reducer: (_l, r) => r ?? [], default: () => [] }),
 
@@ -97,6 +100,7 @@ export const EngineerState = Annotation.Root({
   }),
   diagnostics: Annotation<EngineerDiagnostic[]>({ reducer: append<EngineerDiagnostic>, default: () => [] }),
   verification: Annotation<EngineerVerification | null>({ reducer: (_l, r) => r ?? null, default: () => null }),
+  lastVerifiedCheckpoint: Annotation<{ id: string; sourceRevision: string; createdAt: number } | null>({ reducer: (_l, r) => r, default: () => null }),
   finalSummary: Annotation<string>({ reducer: (_l, r) => r ?? '', default: () => '' }),
   error: Annotation<string | null>({ reducer: (_l, r) => r ?? null, default: () => null }),
   cancellationRequested: Annotation<boolean>({ reducer: (_l, r) => r ?? false, default: () => false }),

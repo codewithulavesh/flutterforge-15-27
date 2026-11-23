@@ -50,3 +50,14 @@ Graphs/
 Arrays/
 Geometry/
 organizer.json
+
+# Self-hosted deployment credentials
+deploy/selfhost.env
+
+# Generated test / Dart tooling output
+coverage/
+**/.dart_tool/
+*.tsbuildinfo
+
+# Keep intentionally recorded validation logs available for review
+!docs/evidence/**/*.log

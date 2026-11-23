@@ -7,10 +7,12 @@ export interface EngineerEvent {
   path?: string; action?: 'created' | 'modified' | 'deleted'; durationMs?: number;
 }
 export interface EngineerStatus {
+  executionMode?: 'chat' | 'plan' | 'build';
   threadId: string; runId: string; status: string; summary?: string; error?: string;
   approval?: { id: string; reason: string; calls: Array<{ name: string; args: unknown }> };
   changedFiles: Array<{ path: string; action: 'created' | 'modified' | 'deleted' }>;
-  verification?: { passed: boolean; summary: string; steps?: Array<{ command: string; status: 'passed' | 'failed' | 'skipped' }> };
+  verification?: { passed: boolean; summary: string; sourceRevision?: string; previewUrl?: string; checkpointId?: string; steps?: Array<{ command: string; status: 'passed' | 'failed' | 'skipped' }> };
+  lastVerifiedCheckpoint?: { id: string; sourceRevision: string; createdAt: number } | null;
   preview?: { status: string; url: string | null; logs: string[] } | null;
   specialistReports?: Array<{ role: 'planner' | 'reviewer'; status: string; summary: string }>;
   usage?: { modelCalls: number; toolCalls: number };
@@ -31,6 +33,16 @@ export async function engineerRequest<T>(projectId: string, operation: string, b
   const result = await response.json().catch(() => ({ error: 'The engine returned an invalid response. Check that the backend is running.' }));
   if (!response.ok) throw new EngineerRequestError(result.error?.message ?? result.error ?? `Engineer request failed (${response.status})`, response.status);
   return result as T;
+}
+
+export function requestProjectPlan(
+  projectId: string, prompt: string, signal?: AbortSignal, files: Array<{ path: string; content?: string | null }> = [],
+): Promise<{ plan: string }> {
+  const sources = files.filter(file => file.path.length <= 500 && /^(?:pubspec\.yaml|(?:lib|test)\/(?:[\w-]+\/)*[\w.-]+\.dart)$/.test(file.path));
+  const priority = (name: string) => name === 'lib/main.dart' ? 0 : name === 'pubspec.yaml' ? 1 : 2;
+  const excerpts = sources.sort((a, b) => priority(a.path) - priority(b.path)).slice(0, 4)
+    .map(file => ({ path: file.path, content: (file.content ?? '').slice(0, 2400) }));
+  return engineerRequest(projectId, 'plan', { prompt, files: excerpts }, signal);
 }
 
 /** Handles UTF-8 and SSE frames split across arbitrary network chunks. */
@@ -61,7 +73,7 @@ export async function executeEngineer(prompt: string, context: AgentContext, opt
   const projectId = context.projectId;
   if (!projectId) throw new Error('A persistent project ID is required.');
   options.signal?.throwIfAborted();
-  const run = await engineerRequest<{ runId: string }>(projectId, 'run', { prompt, files: context.files ?? [] }, options.signal);
+  const run = await engineerRequest<{ runId: string }>(projectId, 'run', { prompt, executionMode: options.executionMode ?? 'build', files: options.executionMode === 'chat' ? [] : context.files ?? [], images: options.images }, options.signal);
   const streamAbort = new AbortController(); let cursor = 0;
   // Reconnect/replay by cursor. Status polling is the authoritative terminal condition.
   const listen = async () => {

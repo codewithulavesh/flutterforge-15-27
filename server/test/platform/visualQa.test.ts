@@ -101,3 +101,9 @@ class A extends StatelessWidget { const A({super.key}); @override Widget build(B
   assert.ok(result.diagnostics.some((d) => d.code === 'MISSING_SEMANTICS' && d.severity === 'warning'));
   assert.equal(result.passed, true);
 });
+
+test('custom theme paths and compact formatting do not cause false build-quality failures', () => {
+  const result = analyzeVisualQa([{ path: 'lib/core/design/app_theme.dart', content: 'final theme = ThemeData(useMaterial3:true);' }]);
+  assert.equal(result.passed, true);
+  assert.equal(result.diagnostics.some(item => item.code === 'MISSING_THEME'), false);
+});

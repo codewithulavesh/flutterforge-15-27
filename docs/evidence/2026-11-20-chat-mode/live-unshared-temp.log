@@ -1,0 +1,3 @@
+{"status":"failed","error":"Stopped: the same tool failed three times; further retries require a new user instruction. Summarize what is done and what remains.","files":0,"usage":{"modelCalls":4,"toolCalls":4,"iterations":4,"promptTokens":27054,"completionTokens":431}}
+Live generation/build/preview acceptance failed.
+Acceptance workspace retained: /var/folders/pf/js33h_zd59n6b85m4qd_q5nc0000gn/T/ff-e2e-SzOiN9

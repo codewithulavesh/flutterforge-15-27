@@ -1,0 +1,434 @@
+{
+  "schemaVersion": 1,
+  "kind": "flutterforge-benchmark-cohort",
+  "configuration": {
+    "suite": "flutterforge-product-v1",
+    "provider": "openrouter",
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "fallbacks": [],
+    "endpointOrigin": "https://openrouter.ai",
+    "budget": {
+      "maxWallMs": 300000,
+      "maxModelCalls": 40
+    },
+    "imageId": "sha256:9b5ea8c03e17ce863aeb30d322750bfe34ad6895cc86b4c1477680c308cd71d5",
+    "sdk": "{\n  \"frameworkVersion\": \"3.50.0\",\n  \"channel\": \"[user-branch]\",\n  \"repositoryUrl\": \"https://github.com/flutter/flutter.git\",\n  \"frameworkRevision\": \"ab2912035e160d9cad6306df307576da6128ebdb\",\n  \"frameworkCommitDate\": \"2026-11-09 08:50:21 -0800\",\n  \"engineRevision\": \"371f77202a73e8dff57a8b3bff75bca55c090aee\",\n  \"engineCommitDate\": \"2026-11-09 15:57:36.000Z\",\n  \"engineContentHash\": \"bf601093ad255aaf5c6d0fc5c4f9acfa60943b2a\",\n  \"engineBuildDate\": \"2026-11-09 16:33:19.494\",\n  \"dartSdkVersion\": \"3.14.0\",\n  \"devToolsVersion\": \"2.61.0\",\n  \"flutterVersion\": \"3.50.0\",\n  \"flutterRoot\": \"/workspace/.flutterforge/worker/flutter\"\n}",
+    "gitCommit": "97e74d72b5135f437fd3e62038b1e382726d2bbd",
+    "gitWorkingTree": "M .dockerignore\n M .gitignore\n M Dockerfile\n M README.md\n M package.json\n M sandbox/README.md\n D scripts/e2e-minimal-probe.ts\n D scripts/e2e-preview-probe.ts\n M scripts/engine-e2e-smoke.ts\n M server/index.ts\n M server/platform/api.ts\n M server/platform/engine/browser.ts\n M server/platform/engine/generatorSettings.ts\n M server/platform/engine/graph.ts\n M server/platform/engine/preview.ts\n M server/platform/engine/prompts.ts\n M server/platform/engine/runtime.ts\n M server/platform/engine/runtimePorts.ts\n M server/platform/engine/specialists.ts\n M server/platform/engine/state.ts\n M server/platform/engine/tools/browser.ts\n M server/platform/engine/tools/execution.ts\n M server/platform/engine/tools/verify.ts\n M server/platform/engine/types.ts\n M server/platform/engine/verification.ts\n M server/platform/qa/visualQa.ts\n M server/platform/sandbox/dockerRunner.ts\n M server/platform/storage/schema.ts\n M server/test/platform/api.test.ts\n M server/test/platform/autonomousEngineer.test.ts\n M server/test/platform/generatorSettings.test.ts\n M server/test/platform/sandbox.test.ts\n M server/test/platform/visualQa.test.ts\n M src/agent/engineClient.test.ts\n M src/agent/engineClient.ts\n M src/agent/types.ts\n M src/components/ai-elements/message.tsx\n M src/components/ui/Dropdown.tsx\n M src/features/workspace/AIBuilderPanel.test.tsx\n M src/features/workspace/AIBuilderPanel.tsx\n M src/features/workspace/AgentActivityPopover.tsx\n M src/features/workspace/CodeEditor.tsx\n M src/features/workspace/EngineerControls.tsx\n M src/features/workspace/EngineerPreviewPanel.test.tsx\n M src/features/workspace/EngineerPreviewPanel.tsx\n M src/features/workspace/FileExplorer.tsx\n M src/features/workspace/GeneratorPanel.tsx\n M src/features/workspace/SkillsModal.tsx\n M src/features/workspace/TerminalPanel.tsx\n M src/features/workspace/WorkspaceToolbar.tsx\n M src/features/workspace/chat/ChatMessage.tsx\n M src/features/workspace/chat/ChatTranscript.tsx\n M src/features/workspace/chat/chat.css\n M src/features/workspace/generator-panel.css\n M src/features/workspace/project-connectors.css\n M src/features/workspace/workspace-engine.css\n M src/pages/WorkspacePage.test.tsx\n M src/pages/WorkspacePage.tsx\n M src/stores/project.store.ts\n M src/stores/workspace.store.ts\n?? deploy/\n?? docker-compose.selfhost.yml\n?? docs/CHAT_MODE.md\n?? docs/ENGINE_CAPACITY.md\n?? docs/PLATFORM_ROADMAP.md\n?? docs/PRODUCT_QUALITY.md\n?? docs/README.md\n?? docs/REPOSITORY_MAINTENANCE.md\n?? docs/architecture/\n?? docs/benchmarks/\n?? docs/evidence/\n?? docs/reference/\n?? scripts/acceptance/\n?? scripts/benchmark-admission.ts\n?? scripts/clean.mjs\n?? scripts/copy-platform-assets.mjs\n?? scripts/product-benchmarks.ts\n?? scripts/setup-booking.ts\n?? server/platform/booking/\n?? server/platform/engine/admission.ts\n?? server/platform/engine/checkpoints.ts\n?? server/platform/engine/executionMode.ts\n?? server/platform/engine/inputImages.ts\n?? server/platform/engine/plan.ts\n?? server/platform/engine/previewGateway.ts\n?? server/platform/engine/productQuality.ts\n?? server/platform/engine/productSpec.ts\n?? server/platform/engine/sourceRevision.ts\n?? server/platform/generation/quality/productBenchmarks.ts\n?? server/platform/visualEditor/\n?? server/test/platform/booking.test.ts\n?? server/test/platform/chatMode.test.ts\n?? server/test/platform/engineAdmission.test.ts\n?? server/test/platform/engineBrowserTools.test.ts\n?? server/test/platform/engineCheckpoints.test.ts\n?? server/test/platform/engineConvergence.test.ts\n?? server/test/platform/engineInputImages.test.ts\n?? server/test/platform/engineReliability.test.ts\n?? server/test/platform/previewGateway.test.ts\n?? server/test/platform/productBenchmarks.test.ts\n?? server/test/platform/productQuality.test.ts\n?? server/test/platform/projectPlan.test.ts\n?? server/test/platform/visualEditor.test.ts\n?? src/agent/visualEditorClient.test.ts\n?? src/agent/visualEditorClient.ts\n?? src/components/ui/Dropdown.test.tsx\n?? src/features/workspace/EngineCheckpointHistory.test.tsx\n?? src/features/workspace/EngineCheckpointHistory.tsx\n?? src/features/workspace/GeneratorPanel.test.tsx\n?? src/features/workspace/ProductPlan.tsx\n?? src/features/workspace/ResizeHandle.test.tsx\n?? src/features/workspace/ResizeHandle.tsx\n?? src/features/workspace/VisualEditorInspector.test.tsx\n?? src/features/workspace/VisualEditorInspector.tsx\n?? src/features/workspace/WorkspaceSidebar.tsx\n?? src/features/workspace/useVisualEditor.ts\n?? src/features/workspace/visual-editor.css\n?? src/features/workspace/workspace-shell.css\n?? src/stores/workspace.store.test.ts",
+    "selectedCases": [
+      "booking",
+      "dashboard",
+      "ecommerce",
+      "inventory",
+      "tasks"
+    ]
+  },
+  "repetitions": [
+    {
+      "path": "/Users/ulavayyak/Downloads/flutterforge 15-27/docs/benchmarks/results/2026-11-21/product-report.json",
+      "startedAt": "2026-11-20T21:39:05.258Z",
+      "selectedCases": [
+        "booking",
+        "dashboard",
+        "ecommerce",
+        "inventory",
+        "tasks"
+      ],
+      "preflight": "passed"
+    }
+  ],
+  "sourceReports": 1,
+  "scheduledCaseAttempts": 5,
+  "summary": {
+    "cases": 5,
+    "initial": {
+      "attempted": 5,
+      "passed": 0,
+      "failed": 5,
+      "notRun": 0,
+      "passRate": 0
+    },
+    "followUp": {
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "notRun": 5,
+      "passRate": null
+    },
+    "restore": {
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "notRun": 5,
+      "passRate": null
+    },
+    "features": {
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "notRun": 27,
+      "passRate": null
+    },
+    "visual": {
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "notRun": 5,
+      "passRate": null
+    },
+    "allStagesLatencyMs": {
+      "samples": 5,
+      "p50": 13,
+      "p95": 300146
+    },
+    "totalDurationMs": 453283,
+    "measuredTokens": 535711,
+    "failures": {
+      "budget": 1,
+      "provider": 4
+    },
+    "targets": {
+      "minimumInitialSamples": 50,
+      "initialPassRate": 0.9,
+      "followUpPassRate": 0.95,
+      "restorePassRate": 1,
+      "requiredFeatureCoverage": 1,
+      "requiredVisualCoverage": 1
+    },
+    "releaseEvidenceSufficient": false,
+    "caveat": "Rates use attempted stages and show unexecuted counts separately. A five-case smoke run is not evidence of production reliability. p50/p95 use nearest-rank across all attempted stages, including failures; small samples are descriptive only. No Lovable comparative run was performed."
+  },
+  "results": [
+    {
+      "caseId": "booking",
+      "prompt": "Build a service booking product with customer authentication, service availability, bookings, cancellation, and an admin workflow.",
+      "build": "fail",
+      "reliability": "not_run",
+      "restore": "not_run",
+      "features": [
+        {
+          "check": "customer books an available slot",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "a competing booking is rejected",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "customer cancels their own booking",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "admin manages services",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "bookings survive reload",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "customer cannot access admin actions",
+          "outcome": "not_run",
+          "evidence": null
+        }
+      ],
+      "visualQuality": {
+        "outcome": "not_run",
+        "evidence": null
+      },
+      "overall": "fail",
+      "initial": {
+        "status": "timeout",
+        "runId": "b12a0898-9e33-47f8-bf50-0e4ff7b3d7d6",
+        "durationMs": 300146,
+        "verificationPassed": false,
+        "previewServed": false,
+        "sourceRevision": "1ea574f6a1ff73e26450f6acff9d2b7bc1de47d87a768214cb93d9e7aad81d88",
+        "evidencePath": "booking/initial.json",
+        "modelCalls": 22,
+        "promptTokens": 291054,
+        "completionTokens": 13013,
+        "error": "Benchmark stage wall-clock budget exhausted.",
+        "sourceQuality": {
+          "advisory": true,
+          "score": 75,
+          "verdict": "fail",
+          "evidencePath": "booking/initial-source-quality.json"
+        },
+        "repairAttempts": 0,
+        "failureClass": "budget"
+      },
+      "revision": null,
+      "restoration": null,
+      "costUsd": null,
+      "note": "Feature and visual acceptance require observed interaction evidence. Cost is unknown until provider billing is reconciled."
+    },
+    {
+      "caseId": "inventory",
+      "prompt": "Build an inventory manager with products, stock adjustments, search, low-stock alerts and an audit history.",
+      "build": "fail",
+      "reliability": "not_run",
+      "restore": "not_run",
+      "features": [
+        {
+          "check": "create a product",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "adjust stock with an audit record",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "reject invalid quantity",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "search products",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "inventory survives reload",
+          "outcome": "not_run",
+          "evidence": null
+        }
+      ],
+      "visualQuality": {
+        "outcome": "not_run",
+        "evidence": null
+      },
+      "overall": "fail",
+      "initial": {
+        "status": "failed",
+        "runId": "74b478cf-3289-45e9-b49e-b5cc40f5329b",
+        "durationMs": 153104,
+        "verificationPassed": false,
+        "previewServed": false,
+        "sourceRevision": "eb75729a8caf11fcaeb834a64d05d89cbfc511cde3841bd03616829ab241844e",
+        "evidencePath": "inventory/initial.json",
+        "modelCalls": 19,
+        "promptTokens": 222863,
+        "completionTokens": 8781,
+        "error": "Model call failed: 429 All configured model keys are unavailable or cooling down. Retry after the provider quota resets.\n\nTroubleshooting URL: https://docs.langchain.com/oss/javascript/langchain/errors/MODEL_RATE_LIMIT/\n",
+        "sourceQuality": {
+          "advisory": true,
+          "score": 79,
+          "verdict": "fail",
+          "evidencePath": "inventory/initial-source-quality.json"
+        },
+        "repairAttempts": 0,
+        "failureClass": "provider"
+      },
+      "revision": null,
+      "restoration": null,
+      "costUsd": null,
+      "note": "Feature and visual acceptance require observed interaction evidence. Cost is unknown until provider billing is reconciled."
+    },
+    {
+      "caseId": "dashboard",
+      "prompt": "Build a customer dashboard with authenticated access, date filters, accessible charts, a searchable customer table and CSV export.",
+      "build": "fail",
+      "reliability": "not_run",
+      "restore": "not_run",
+      "features": [
+        {
+          "check": "authenticate and sign out",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "date range updates metrics",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "search and paginate customers",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "export filtered data",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "handle an empty result",
+          "outcome": "not_run",
+          "evidence": null
+        }
+      ],
+      "visualQuality": {
+        "outcome": "not_run",
+        "evidence": null
+      },
+      "overall": "fail",
+      "initial": {
+        "status": "failed",
+        "runId": "fe772e09-54ac-484e-9749-88bb3caae774",
+        "durationMs": 13,
+        "verificationPassed": false,
+        "previewServed": false,
+        "sourceRevision": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "evidencePath": "dashboard/initial.json",
+        "modelCalls": 1,
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "error": "Model call failed: 429 All configured model keys are unavailable or cooling down. Retry after the provider quota resets.\n\nTroubleshooting URL: https://docs.langchain.com/oss/javascript/langchain/errors/MODEL_RATE_LIMIT/\n",
+        "sourceQuality": {
+          "advisory": true,
+          "score": 78,
+          "verdict": "fail",
+          "evidencePath": "dashboard/initial-source-quality.json"
+        },
+        "repairAttempts": 0,
+        "failureClass": "provider"
+      },
+      "revision": null,
+      "restoration": null,
+      "costUsd": null,
+      "note": "Feature and visual acceptance require observed interaction evidence. Cost is unknown until provider billing is reconciled."
+    },
+    {
+      "caseId": "ecommerce",
+      "prompt": "Build a storefront with product details, cart, checkout validation and persisted order history. Label any unconfigured payment integration honestly.",
+      "build": "fail",
+      "reliability": "not_run",
+      "restore": "not_run",
+      "features": [
+        {
+          "check": "add product to cart",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "change quantity and recompute total",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "validate checkout fields",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "submit an order once",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "order history survives reload",
+          "outcome": "not_run",
+          "evidence": null
+        }
+      ],
+      "visualQuality": {
+        "outcome": "not_run",
+        "evidence": null
+      },
+      "overall": "fail",
+      "initial": {
+        "status": "failed",
+        "runId": "faf05e10-3068-4c17-81e4-86441756ac6f",
+        "durationMs": 10,
+        "verificationPassed": false,
+        "previewServed": false,
+        "sourceRevision": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "evidencePath": "ecommerce/initial.json",
+        "modelCalls": 1,
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "error": "Model call failed: 429 All configured model keys are unavailable or cooling down. Retry after the provider quota resets.\n\nTroubleshooting URL: https://docs.langchain.com/oss/javascript/langchain/errors/MODEL_RATE_LIMIT/\n",
+        "sourceQuality": {
+          "advisory": true,
+          "score": 78,
+          "verdict": "fail",
+          "evidencePath": "ecommerce/initial-source-quality.json"
+        },
+        "repairAttempts": 0,
+        "failureClass": "provider"
+      },
+      "revision": null,
+      "restoration": null,
+      "costUsd": null,
+      "note": "Feature and visual acceptance require observed interaction evidence. Cost is unknown until provider billing is reconciled."
+    },
+    {
+      "caseId": "tasks",
+      "prompt": "Build a team task manager with projects, task assignment, status transitions, comments, search and role permissions.",
+      "build": "fail",
+      "reliability": "not_run",
+      "restore": "not_run",
+      "features": [
+        {
+          "check": "create and assign task",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "change status",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "post a comment",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "filter tasks",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "enforce project membership",
+          "outcome": "not_run",
+          "evidence": null
+        },
+        {
+          "check": "tasks survive reload",
+          "outcome": "not_run",
+          "evidence": null
+        }
+      ],
+      "visualQuality": {
+        "outcome": "not_run",
+        "evidence": null
+      },
+      "overall": "fail",
+      "initial": {
+        "status": "failed",
+        "runId": "d2084b6d-cd0b-4e63-9475-d6fdaaee34c4",
+        "durationMs": 10,
+        "verificationPassed": false,
+        "previewServed": false,
+        "sourceRevision": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "evidencePath": "tasks/initial.json",
+        "modelCalls": 1,
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "error": "Model call failed: 429 All configured model keys are unavailable or cooling down. Retry after the provider quota resets.\n\nTroubleshooting URL: https://docs.langchain.com/oss/javascript/langchain/errors/MODEL_RATE_LIMIT/\n",
+        "sourceQuality": {
+          "advisory": true,
+          "score": 78,
+          "verdict": "fail",
+          "evidencePath": "tasks/initial-source-quality.json"
+        },
+        "repairAttempts": 0,
+        "failureClass": "provider"
+      },
+      "revision": null,
+      "restoration": null,
+      "costUsd": null,
+      "note": "Feature and visual acceptance require observed interaction evidence. Cost is unknown until provider billing is reconciled."
+    }
+  ],
+  "caveat": "Matched reports only. Unrun selected cases remain visible and block release evidence. Identical dirty paths do not prove identical uncommitted contents; use clean committed source for release cohorts. Referenced evidence contents are not independently authenticated by this aggregator."
+}

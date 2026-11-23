@@ -5,6 +5,8 @@ import { promises as fs } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import type { PreviewPort, PreviewStatus, ToolContext } from './types.js';
 import { redact, truncate } from './util.js';
+import { registerPreview, unregisterPreview } from './previewGateway.js';
+import { sourceRevision } from './sourceRevision.js';
 
 const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.wasm': 'application/wasm', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.ico': 'image/x-icon' };
 
@@ -14,10 +16,16 @@ export class EngineerPreview {
   private current: PreviewStatus | null = null;
   private token = randomBytes(24).toString('hex');
   private releases = new Map<string, string>();
+  private publishedSource: string | null = null;
   constructor(private readonly projectId: string, private readonly root: string) {}
   bind(context: ToolContext): PreviewPort {
     return {
       start: async () => {
+        // Verification already publishes a compiled release. Reusing it avoids
+        // another full build when the model subsequently asks to inspect it.
+        if (this.current?.status === 'running' && this.current.url && this.publishedSource === await sourceRevision(this.root)) {
+          return { sessionId: this.current.sessionId, status: 'running', url: this.current.url };
+        }
         const previous = this.current;
         const build: PreviewStatus = { projectId: this.projectId, sessionId: this.token, status: 'building', url: null, port: null, logs: [] };
         if (!previous?.url) this.current = build;
@@ -40,15 +48,20 @@ export class EngineerPreview {
       reload: () => ({ ok: this.current?.status === 'running', body: { url: this.current?.url, message: 'Reload the static preview frame to display the latest build.' } }),
     };
   }
-  async publish() {
-    const buildRoot = path.join(this.root, 'build', 'web');
+  async publish(buildRootOverride?: string) {
+    const revisionBefore = buildRootOverride ? null : await sourceRevision(this.root);
+    const buildRoot = path.resolve(buildRootOverride ?? path.join(this.root, 'build', 'web'));
     await fs.access(path.join(buildRoot, 'index.html'));
     const revision = randomBytes(12).toString('hex');
     const staged = await fs.mkdtemp(path.join(os.tmpdir(), 'flutterforge-preview-'));
     try {
-      if (await fs.realpath(buildRoot) !== path.join(await fs.realpath(this.root), 'build', 'web')) throw new Error('Unexpected preview build path.');
+      const root = await fs.realpath(this.root);
+      const relative = path.relative(this.root, buildRoot).split(path.sep).join('/');
+      if (relative !== 'build/web' && !/^\.flutterforge\/visual-editor\/stages\/preview-[a-zA-Z0-9]+\/build\/web$/.test(relative)) throw new Error('Unexpected preview build path.');
+      if (await fs.realpath(buildRoot) !== path.join(root, relative)) throw new Error('Unexpected preview build symlink.');
       await fs.cp(buildRoot, staged, { recursive: true, verbatimSymlinks: true });
       if (!(await fs.lstat(path.join(staged, 'index.html'))).isFile()) throw new Error('Missing preview entry document.');
+      if (revisionBefore && revisionBefore !== await sourceRevision(this.root)) throw new Error('Source changed while publishing its preview. Rebuild the current revision.');
     } catch (error) { await fs.rm(staged, { recursive: true, force: true }); throw error; }
     if (!this.server) {
       this.server = http.createServer(async (req, res) => {
@@ -85,15 +98,18 @@ export class EngineerPreview {
     }
     const address = this.server.address() as import('node:net').AddressInfo;
     this.current = { projectId: this.projectId, sessionId: this.token, status: 'running', port: address.port,
-      url: `http://127.0.0.1:${address.port}/${this.token}/${revision}/`, logs: this.current?.logs ?? ['Serving the verified Flutter web build.'] };
+      url: await registerPreview({ token: this.token, port: address.port, path: `/${this.token}/${revision}/` }), logs: this.current?.logs ?? ['Serving the verified Flutter web build.'] };
+    this.publishedSource = revisionBefore;
     return { sessionId: this.token, status: 'running', url: this.current.url };
   }
   status() { return this.current; }
   stop(sessionId: string) {
     if (sessionId !== this.token) return false;
+    unregisterPreview(this.token);
     this.server?.close(); this.server?.closeAllConnections(); this.server = null;
     for (const directory of this.releases.values()) void fs.rm(directory, { recursive: true, force: true }).catch(() => {});
     this.releases.clear();
+    this.publishedSource = null;
     if (this.current) this.current = { ...this.current, status: 'stopped', url: null, port: null };
     return true;
   }

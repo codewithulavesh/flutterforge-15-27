@@ -55,7 +55,7 @@ export function AgentActivityPopover({ busy, elapsed }: { busy: boolean; elapsed
   );
 
   return (
-    <Dropdown align="right" trigger={trigger} className="w-[330px] max-w-[calc(100vw-1.5rem)] p-0 overflow-hidden">
+    <Dropdown contentMode="popover" align="right" trigger={trigger} className="w-[330px] max-w-[calc(100vw-1.5rem)] p-0 overflow-hidden">
       <div className="border-b border-[var(--ff-border)] px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
           <div>

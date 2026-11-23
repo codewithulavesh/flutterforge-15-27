@@ -120,51 +120,25 @@ test('command-created files are tracked even when the command reports failure', 
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
-test('opt-in specialists advise the lead once each and share the execution budget', async () => {
+test('legacy specialist preferences cannot invoke another model or inject advisory context', async () => {
   const f = await fixture([]);
-  const roles: string[] = [];
-  const leadInputs: string[] = [];
+  let calls = 0;
   const graph = createEngineerGraph({
     registry: new EngineerToolRegistry([]),
     model: { invoke: async (messages: AIMessage[]) => {
-      leadInputs.push(messages.map(message => message.text).join('\n'));
+      calls++;
+      assert.doesNotMatch(messages.map(message => message.text).join('\n'), /legacy injected advice/);
       return new AIMessage('Done');
     } } as any,
-    specialistModel: { invoke: async (messages: AIMessage[], options: { tags: string[]; signal: AbortSignal }) => {
-      assert.ok(options.signal instanceof AbortSignal);
-      assert.match(messages[1].text, /\bObjective\b/);
-      const role = options.tags[1];
-      roles.push(role);
-      return new AIMessage({
-        content: role + ' advice',
-        usage_metadata: { input_tokens: 7, output_tokens: 3, total_tokens: 10 },
-        // Unrequested tool output must never reach the lead's tool executor.
-        tool_calls: [call('ignored')],
-      });
-    } } as any,
-    contextFor: () => f.context,
-    checkpointer: new MemorySaver(),
+    specialistModel: { invoke: async () => { throw new Error('Must never invoke another reasoner'); } } as any,
+    contextFor: () => f.context, checkpointer: new MemorySaver(),
   });
-  const input = { ...f.input, objective: 'Objective', specialists: ['planner', 'reviewer'] as ('planner' | 'reviewer')[] };
   try {
-    const result = await graph.invoke(input, f.config);
+    const result = await graph.invoke({ ...f.input, specialists: ['planner', 'reviewer'],
+      specialistReports: [{ role: 'planner', status: 'completed', summary: 'legacy injected advice' }],
+    }, f.config);
     assert.equal(result.status, 'completed');
-    assert.deepEqual(roles, ['planner', 'reviewer']);
-    assert.match(leadInputs[0], /planner advice/);
-    assert.match(leadInputs[1], /reviewer advice/);
-    assert.equal(result.usage.modelCalls, 4);
-    assert.equal(result.usage.promptTokens, 14);
-    assert.equal(result.usage.toolCalls, 0);
-    assert.equal(result.specialistReports.length, 2);
-
-    const limited = await graph.invoke({ ...input, budget: { ...DEFAULT_BUDGET, maxModelCalls: 1 } }, { configurable: { thread_id: 'limited' } });
-    assert.equal(limited.usage.modelCalls, 1);
-    assert.deepEqual(limited.specialistReports.map(report => report.status), ['skipped', 'skipped']);
-    assert.equal(limited.status, 'completed');
-
-    const ordinary = await graph.invoke(f.input, { configurable: { thread_id: 'ordinary' } });
-    assert.equal(ordinary.usage.modelCalls, 1);
-    assert.equal(ordinary.specialistReports.length, 0);
-    assert.deepEqual(roles, ['planner', 'reviewer']);
+    assert.equal(calls, 1);
+    assert.equal(result.usage.modelCalls, 1);
   } finally { await rm(f.root, { recursive: true, force: true }); }
 });

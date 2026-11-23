@@ -17,7 +17,7 @@ const MAX_OUTPUT = 24_000;
 export function formatSandboxResult(result: SandboxResult, label: string): ToolOutcome {
   const stdout = redact(result.stdout ?? '');
   const stderr = redact(result.stderr ?? '');
-  const ok = result.exitCode === 0 && !result.timedOut;
+  const ok = result.exitCode === 0 && !result.timedOut && !result.killed;
   const sections: string[] = [
     `${label}: exit=${result.exitCode ?? 'signal'} signal=${result.signal ?? 'none'} duration=${result.durationMs}ms${result.timedOut ? ' TIMED OUT' : ''}${result.truncated ? ' (output truncated)' : ''}`,
   ];
@@ -115,7 +115,7 @@ function flutterTool(
 export const flutterTools: EngineerToolSpec[] = [
   flutterTool('flutter_doctor', 'Run `flutter doctor -v` and return the real SDK/toolchain report.', () => ['flutter', 'doctor', '-v'], { timeoutMs: 120_000 }),
   flutterTool('flutter_pub_get', 'Resolve project dependencies with `flutter pub get`. Run this after editing pubspec.yaml.', () => ['flutter', 'pub', 'get'], { timeoutMs: 300_000 }),
-  flutterTool('flutter_analyze', 'Run the Dart analyzer (`flutter analyze --no-pub`) and return real diagnostics.', () => ['flutter', 'analyze', '--no-pub'], { timeoutMs: 300_000 }),
+  flutterTool('flutter_analyze', 'Run the Dart analyzer with the same policy as verification: errors and warnings fail, informational notices are returned without failing.', () => ['flutter', 'analyze', '--no-pub', '--no-fatal-infos'], { timeoutMs: 300_000 }),
   flutterTool('flutter_test', 'Run the project test suite (`flutter test --no-pub`).', () => ['flutter', 'test', '--no-pub'], { timeoutMs: 600_000 }),
   {
     name: 'flutter_build',

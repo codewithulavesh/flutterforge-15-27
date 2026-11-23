@@ -28,9 +28,8 @@ export function SourceArtifact() {
             {SOURCE_TREE.map((item) => (
               <li
                 key={`${item.depth}-${item.label}`}
-                className={`flex items-center gap-1.5 rounded-[3px] py-0.5 pr-1 font-mono text-[10px] ${
-                  item.active ? 'bg-[var(--ff-accent-ink)]/10 text-[var(--ff-text)]' : 'text-[var(--ff-text-muted)]'
-                }`}
+                className={`flex items-center gap-1.5 rounded-[3px] py-0.5 pr-1 font-mono text-[10px] ${item.active ? 'bg-[var(--ff-accent-ink)]/10 text-[var(--ff-text)]' : 'text-[var(--ff-text-muted)]'
+                  }`}
                 style={{ paddingLeft: `${item.depth * 10}px` }}
               >
                 {item.label.endsWith('/') ? (
@@ -189,11 +188,10 @@ export function PreviewArtifact() {
                 {[1, 1, 0].map((done, i) => (
                   <div key={i} className="flex items-center gap-1.5">
                     <span
-                      className={`flex h-3 w-3 items-center justify-center rounded-full border ${
-                        done
+                      className={`flex h-3 w-3 items-center justify-center rounded-full border ${done
                           ? 'border-[var(--ff-accent-ink)] bg-[var(--ff-accent-ink)]'
                           : 'border-[var(--ff-rule-strong)]'
-                      }`}
+                        }`}
                     >
                       {done ? <Check size={7} className="text-white" /> : null}
                     </span>
@@ -237,14 +235,12 @@ export function DesktopArtifact() {
                 {DESKTOP_NAV.map((label, index) => (
                   <li
                     key={label}
-                    className={`flex items-center gap-1.5 rounded-[3px] px-1.5 py-1 ${
-                      index === 0 ? 'bg-[var(--ff-accent-ink)]/10 text-[var(--ff-text)]' : 'text-[var(--ff-text-muted)]'
-                    }`}
+                    className={`flex items-center gap-1.5 rounded-[3px] px-1.5 py-1 ${index === 0 ? 'bg-[var(--ff-accent-ink)]/10 text-[var(--ff-text)]' : 'text-[var(--ff-text-muted)]'
+                      }`}
                   >
                     <span
-                      className={`h-1 w-1 rounded-full ${
-                        index === 0 ? 'bg-[var(--ff-accent-ink)]' : 'bg-[var(--ff-rule-strong)]'
-                      }`}
+                      className={`h-1 w-1 rounded-full ${index === 0 ? 'bg-[var(--ff-accent-ink)]' : 'bg-[var(--ff-rule-strong)]'
+                        }`}
                     />
                     <span className="font-mono text-[9px]">{label}</span>
                   </li>

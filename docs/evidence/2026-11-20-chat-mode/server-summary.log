@@ -1,0 +1,10 @@
+✔ parseCodeBlocks recovers fenced file answers and ignores unsafe paths (0.282125ms)
+✔ validateProject flags missing entry files and stubs (1.887ms)
+ℹ tests 640
+ℹ suites 11
+ℹ pass 639
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 38694.96725

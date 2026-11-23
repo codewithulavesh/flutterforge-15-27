@@ -23,6 +23,7 @@ import {
 import { ECONOMY_MODEL, FRONTIER_MODEL, publicRoute, routeGeneration } from './routing.js';
 import { createOrder, verifyPayment, fulfillPayment, handleRazorpayWebhook } from './razorpay.js';
 import { verifySupabaseConnection, applySupabaseMigration } from './supabase-bridge.js';
+import { serveBooking } from './platform/booking/http.js';
 import { getPlatform, handlePlatformRequest, isPlatformPath, closePlatform } from './platform/api.js';
 
 seedCredentialsFromEnv();
@@ -94,8 +95,9 @@ for (let port = 5170; port <= 5199; port += 1) DEV_SERVER_PORTS.add(port);
 function isAllowedLocalOrigin(origin: string, requestHost = '') {
   try {
     const url = new URL(origin);
-    if (url.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(url.hostname)) return false;
     const configured = (process.env.FLUTTERFORGE_ALLOWED_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean);
+    if (['http:', 'https:'].includes(url.protocol) && url.origin === origin && configured.includes(origin)) return true;
+    if (url.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(url.hostname)) return false;
     return url.host === requestHost || DEV_SERVER_PORTS.has(Number(url.port)) || configured.includes(origin);
   } catch {
     return false;
@@ -251,6 +253,10 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
   // A response whose client vanished (or whose request socket was destroyed
   // after a 413/timeout) must never crash the process as an unhandled error.
   res.on('error', () => undefined);
+  if ((req.url ?? '').startsWith('/api/booking/')) {
+    await serveBooking(req, res, async () => (await getPlatform()).db);
+    return;
+  }
   applyCors(res, origin, req.headers.host || '');
 
   if (origin && !isAllowedLocalOrigin(origin, req.headers.host || '')) {

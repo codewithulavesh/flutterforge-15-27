@@ -1,0 +1,5 @@
+
+> flutterforge@0.3.0 benchmark:summarize
+> node --import tsx/esm scripts/summarize-benchmarks.ts --output docs/benchmarks/results/2026-11-21/cohort-checked docs/benchmarks/results/2026-11-21/product-report.json
+
+Cohort report: /Users/ulavayyak/Downloads/flutterforge 15-27/docs/benchmarks/results/2026-11-21/cohort-checked/cohort.md

@@ -30,6 +30,7 @@ interface AuthState {
   initialized: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: string | null }>;
+  signInWithOAuth: (provider: 'google' | 'github') => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: string | null }>;
   setSession: (session: Session | null) => void;
@@ -72,6 +73,25 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       email: email.trim(),
       password,
       options: { data: { full_name: fullName } },
+    });
+    if (error) {
+      const message = formatAuthError(error);
+      set({ loading: false, error: message });
+      return { error: message };
+    }
+    set({ loading: false });
+    return { error: null };
+  },
+
+  signInWithOAuth: async (provider) => {
+    set({ loading: true, error: null });
+    if (!isSupabaseConfigured) {
+      set({ loading: false, error: supabaseConfigError });
+      return { error: supabaseConfigError };
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/dashboard` },
     });
     if (error) {
       const message = formatAuthError(error);

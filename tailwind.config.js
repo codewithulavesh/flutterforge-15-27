@@ -29,15 +29,15 @@ export default {
   				foreground: 'rgb(255 255 255 / <alpha-value>)'
   			},
   			secondary: {
-  				DEFAULT: 'rgb(var(--ff-surface-2-rgb) / <alpha-value>)',
+  				DEFAULT: 'rgb(var(--ff-accent-rgb) / <alpha-value>)',
   				foreground: 'rgb(var(--ff-text-rgb) / <alpha-value>)'
   			},
   			muted: {
-  				DEFAULT: 'rgb(var(--ff-surface-2-rgb) / <alpha-value>)',
+  				DEFAULT: 'rgb(var(--ff-accent-rgb) / <alpha-value>)',
   				foreground: 'rgb(var(--ff-text-muted-rgb) / <alpha-value>)'
   			},
   			accent: {
-  				DEFAULT: 'rgb(var(--ff-surface-2-rgb) / <alpha-value>)',
+  				DEFAULT: 'rgb(var(--ff-accent-rgb) / <alpha-value>)',
   				foreground: 'rgb(var(--ff-text-rgb) / <alpha-value>)'
   			},
   			destructive: {

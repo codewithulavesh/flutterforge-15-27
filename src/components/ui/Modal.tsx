@@ -70,14 +70,6 @@ export function Modal({
           sizes[size],
           className,
         )}
-        style={
-          isMetallic
-            ? {
-                backgroundImage:
-                  'linear-gradient(124deg, #00101e 8%, #1f3747 19%, #00101e 30%, #00101e 75%, #1f3747 88%, #00101e 100%)',
-              }
-            : undefined
-        }
         role="dialog"
       >
         {title && (

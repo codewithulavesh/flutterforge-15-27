@@ -6,8 +6,8 @@
  *                 → VERIFY → REASON (on failure, bounded)
  *                 → FINALIZE → END
  *
- * One lead controls the tool registry. Optional planning and review stages
- * produce bounded advice without access to tools.
+ * One engineer owns reasoning, planning, review and the tool registry.
+ * Legacy checkpoint node names resume without invoking specialist models.
  */
 import {
   StateGraph,
@@ -20,9 +20,11 @@ import type { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { AIMessage, HumanMessage, SystemMessage, ToolMessage, type BaseMessage } from '@langchain/core/messages';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { toolAllowed } from './executionMode.js';
+import { sourceRevision } from './sourceRevision.js';
 import { EngineerState, type EngineerStateType } from './state.js';
 import { ENGINEER_SYSTEM_PROMPT, buildProjectBrief, nextInstruction } from './prompts.js';
-import { runSpecialist } from './specialists.js';
+import { withInputImages } from './inputImages.js';
 import { readUsage } from './model.js';
 import type { EngineerToolRegistry } from './tools/index.js';
 import type {
@@ -31,6 +33,7 @@ import type {
   EngineerDiagnostic,
   EngineerFileChange,
   EngineerToolSpec,
+  EngineerVerification,
   PendingToolCall,
   RiskLevel,
   ToolContext,
@@ -43,6 +46,7 @@ import { safeJson, truncate } from './util.js';
 export interface EngineerGraphDeps {
   registry: EngineerToolRegistry;
   model: BaseChatModel;
+  /** Deprecated checkpoint compatibility input; never invoked. */
   specialistModel?: BaseChatModel;
   checkpointer: BaseCheckpointSaver;
   contextFor: (threadId: string) => ToolContext;
@@ -112,16 +116,37 @@ function lastAiText(messages: readonly BaseMessage[]): string {
   return '';
 }
 
-function trimHistory(messages: readonly BaseMessage[], limit = 48): BaseMessage[] {
-  if (messages.length <= limit) return [...messages];
-  let start = messages.length - limit;
-  // Never orphan tool responses by trimming their initiating AI message.
-  while (start > 0 && messages[start]._getType() === 'tool') start -= 1;
-  return messages.slice(start);
+export function trimEngineerHistory(messages: readonly BaseMessage[], limit = 48, maxCharacters = 64_000): BaseMessage[] {
+  // An assistant invocation and all of its tool responses form one atomic group.
+  // Dropping individual responses can make an otherwise valid provider request fail.
+  const groups: BaseMessage[][] = [];
+  for (const message of messages) {
+    if (message._getType() === 'tool' && groups.length) groups.at(-1)!.push(message);
+    else groups.push([message]);
+  }
+  const size = (group: BaseMessage[]) => group.reduce((total, message) => total + JSON.stringify(message.toDict()).length, 0);
+  let characters = groups.reduce((total, group) => total + size(group), 0);
+  let count = messages.length;
+  while (groups.length > 1 && (count > limit || characters > maxCharacters)) {
+    const removed = groups.shift()!;
+    characters -= size(removed); count -= removed.length;
+  }
+  // Retain an oversized most recent batch rather than orphan tool results or
+  // silently alter source/tool arguments. The full audit history stays durable.
+  return groups.flat();
 }
 
-function riskLabel(risk: RiskLevel): string {
-  return risk === 'high' ? 'high risk' : risk === 'medium' ? 'medium risk' : 'low risk';
+/** Only consecutive identical read calls with identical output count as stalled.
+ * Writes, different arguments and changed browser output break the sequence.
+ */
+function stalledRead(state: EngineerStateType): string | null {
+  const recent = state.toolCalls.slice(-5);
+  const first = recent[0];
+  if (recent.length !== 5 || !first || !/^(?:project_overview|list_files|read_file|search_files|memory_recall|preview_status|browser_snapshot)$/.test(first.name)) return null;
+  if (!recent.every(call => call.ok && call.name === first.name && JSON.stringify(call.args) === JSON.stringify(first.args))) return null;
+  const outputs = new Map(state.messages.filter(message => message._getType() === 'tool').map(message => [(message as ToolMessage).tool_call_id, messageText(message)]));
+  const text = outputs.get(first.id);
+  return text !== undefined && recent.every(call => outputs.get(call.id) === text) ? first.name : null;
 }
 
 async function readProjectContext(root: string, includeTree: boolean): Promise<{ pubspec?: string; fileTree?: string; fileCount?: number }> {
@@ -182,6 +207,25 @@ function normalizeDecision(value: any): { approved: boolean; decisions: Approval
 export function createEngineerGraph(deps: EngineerGraphDeps) {
   const maxVerifyAttempts = deps.maxVerifyAttempts ?? 2;
 
+  const certify = async (context: ToolContext, result: EngineerVerification): Promise<EngineerVerification> => {
+    if (!result.passed) return result;
+    const revision = await sourceRevision(context.projectRoot);
+    if (result.sourceRevision && result.sourceRevision !== revision) {
+      return { ...result, passed: false, errorCount: 1, summary: 'Source changed after verification. Verify the current revision before completing.' };
+    }
+    const verified = { ...result, sourceRevision: revision };
+    if (!verified.checkpointId && context.checkpoints) {
+      const checkpoint = await context.checkpoints.create(`Verified ${revision.slice(0, 12)}`);
+      verified.checkpointId = checkpoint.id;
+    }
+    return verified;
+  };
+
+  const checkpointUpdate = (verification: EngineerVerification | null) => verification?.passed && verification.sourceRevision && verification.checkpointId
+    ? { lastVerifiedCheckpoint: { id: verification.checkpointId, sourceRevision: verification.sourceRevision, createdAt: verification.at } }
+    : {};
+
+
   const reason = async (state: EngineerStateType, config: any): Promise<any> => {
     const context = deps.contextFor(threadIdFrom(config));
     if (state.cancellationRequested || context.cancelled()) {
@@ -189,9 +233,13 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
     }
 
     const budget = { ...DEFAULT_BUDGET, ...(state.budget ?? {}) };
+    const injected = context.takeInstructions();
+    const instructions = [...state.pendingInstructions, ...injected].filter((entry) => entry.trim() !== '');
     const recentFailures = state.toolCalls.slice(-3);
     const repeatedFailure = recentFailures.length === 3 && recentFailures.every(call => !call.ok && call.name === recentFailures[0].name && call.error === recentFailures[0].error);
-    const budgetProblem = repeatedFailure ? 'the same tool failed three times; further retries require a new user instruction'
+    const repeatedRead = instructions.length ? null : stalledRead(state);
+    const budgetProblem = repeatedRead ? `${repeatedRead} returned unchanged evidence five consecutive times; inspect the blocker before retrying`
+      : repeatedFailure && !instructions.length ? 'the same tool failed three times; further retries require a new user instruction'
       : state.usage.modelCalls >= budget.maxModelCalls
       ? `model-call budget exhausted (${state.usage.modelCalls}/${budget.maxModelCalls})`
       : state.usage.iterations >= budget.maxIterations
@@ -210,21 +258,17 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
       };
     }
 
-    const injected = context.takeInstructions();
-    const instructions = [...state.pendingInstructions, ...injected].filter((entry) => entry.trim() !== '');
     const projectContext = await readProjectContext(
       state.project?.root ?? context.projectRoot,
       state.usage.iterations === 0,
     );
 
     const system = new SystemMessage(
-      `${ENGINEER_SYSTEM_PROMPT}\n\n---\n\n${buildProjectBrief(state, projectContext)}`,
+      `${ENGINEER_SYSTEM_PROMPT}\n\nExecution mode: ${state.executionMode}. ${state.executionMode === 'chat' ? 'Read-only discussion. Do not change files, execute commands, build, deploy, or request mutation approval. Use only project_overview, list_files, read_file, search_files and memory_recall.' : ''}\n\n---\n\n${buildProjectBrief(state, projectContext)}`,
     );
-    const reports = state.specialistReports.filter(report => report.status === 'completed');
-    const advice = reports.length ? [new HumanMessage(
-      'Advisory specialist reports. Evaluate these suggestions against the project before acting.\n' + JSON.stringify(reports),
-    )] : [];
-    const history = trimHistory(state.messages);
+    const textHistory = trimEngineerHistory(state.messages);
+    const remaining = budget.maxModelCalls - state.usage.modelCalls;
+    const budgetNotice = remaining <= 4 ? [new HumanMessage(`Only ${remaining} model invocation(s) remain in this run. Prioritize the requested acceptance checks and final complete_project verification. Do not add unrequested refinements. If a blocker remains, describe it honestly; budget pressure does not justify claiming completion.`)] : [];
     const instructionMessage = instructions.length > 0
       ? [new HumanMessage(nextInstruction({ ...state, pendingInstructions: instructions } as EngineerStateType))]
       : [];
@@ -233,9 +277,13 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
 
     let response: BaseMessage;
     try {
+      const imageCount = state.inputImageCount ?? 0;
+      const images = imageCount ? await context.readInputImages?.() : [];
+      if (!images || images.length !== imageCount) throw new Error('Image attachments for this run are unavailable. Reattach the images and retry.');
+      const history = withInputImages(textHistory, state.objective, context.runId, images);
       // Stream the same model invocation; tool fragments are accumulated before execution.
       if (typeof deps.model.stream === 'function') {
-        const stream = await deps.model.stream([system, ...history, ...advice, ...instructionMessage], { signal: context.signal, tags: ['engineer-reason'] });
+        const stream = await deps.model.stream([system, ...history, ...instructionMessage, ...budgetNotice], { signal: context.signal, tags: ['engineer-reason'] });
         let accumulated: any;
         for await (const chunk of stream) {
           accumulated = accumulated ? accumulated.concat(chunk) : chunk;
@@ -245,13 +293,17 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
         if (!accumulated) throw new Error('The provider returned an empty response.');
         response = accumulated;
       } else {
-        response = await deps.model.invoke([system, ...history, ...advice, ...instructionMessage], { signal: context.signal, tags: ['engineer-reason'] }) as BaseMessage;
+        response = await deps.model.invoke([system, ...history, ...instructionMessage, ...budgetNotice], { signal: context.signal, tags: ['engineer-reason'] }) as BaseMessage;
       }
     } catch (error: any) {
       if (context.cancelled() || error?.name === 'AbortError') {
         return { status: 'cancelled', error: 'Cancelled by the user.', pendingInstructions: [] };
       }
-      const message = error instanceof Error ? error.message : String(error);
+      const rawMessage = error instanceof Error ? error.message : String(error);
+      const detail = rawMessage.replace(/data:image\/[^,\s]+,[A-Za-z0-9+/=]+/gi, '[image attachment]');
+      const message = state.inputImageCount && /(?:unsupported|not support|not capable|invalid|no endpoints).*?(?:image|vision|multimodal)|(?:image|vision|multimodal).*?(?:unsupported|not support|not allowed|invalid)|text.only/i.test(detail)
+        ? 'The configured model rejected image input. Select a model with image support or remove the attachment. ' + truncate(detail, 350)
+        : detail;
       context.emit({ type: 'status', status: 'reasoning', phase: 'provider_error', message: `Model call failed: ${truncate(message, 500)}` });
       return {
         status: 'failed',
@@ -270,7 +322,7 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
       return { id: call.id, name: call.name, args: call.args, risk: verdict.risk, reason: verdict.reason };
     });
     const needsApproval = calls
-      .filter((call) => deps.registry.get(call.name) !== undefined)
+      .filter((call) => toolAllowed(state.executionMode, call.name) && deps.registry.get(call.name) !== undefined)
       .map((call) => deps.registry.approval(call.name, call.args))
       .filter((verdict) => verdict.required);
 
@@ -409,17 +461,31 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
     const messages: ToolMessage[] = [];
     const changedFiles: EngineerFileChange[] = [];
     const diagnostics: EngineerDiagnostic[] = [];
-    let verification: EngineerStateType['verification'] = null;
+    let verification: EngineerStateType['verification'] = state.verification;
+    let lastVerified = checkpointUpdate(verification);
+    let completion: { summary: string; acceptanceChecks: string[] } | undefined;
     let executed = 0;
     const records: import("./types.js").ToolCallRecord[] = [];
     let budgetProblem: string | null = null;
 
     for (const call of calls) {
+      if (completion) {
+        messages.push(new ToolMessage({ content: 'Not executed: the project was explicitly completed and sealed at its verified revision.', tool_call_id: call.id, name: call.name }));
+        continue;
+      }
       if (context.cancelled() || context.signal?.aborted) budgetProblem = 'Run cancelled.';
       if (state.usage.toolCalls + executed >= state.budget.maxToolCalls) budgetProblem = 'Tool-call budget exhausted.';
       if (Date.now() - state.startedAt >= state.budget.maxWallMs) budgetProblem = 'Wall-clock budget exhausted.';
       if (budgetProblem) {
         messages.push(new ToolMessage({ content: `Not executed: ${budgetProblem}`, tool_call_id: call.id, name: call.name }));
+        continue;
+      }
+      if (!toolAllowed(state.executionMode, call.name)) {
+        const message = `Blocked by ${state.executionMode} mode: ${call.name}. Start a new Build request to make changes.`;
+        messages.push(new ToolMessage({ content: message, tool_call_id: call.id, name: call.name }));
+        records.push({ id: call.id, name: call.name, args: summarizeArgs(call.args), ok: false, error: message, risk: 'low', approved: false, durationMs: 0, at: Date.now() });
+        executed++;
+        context.emit({ type: 'tool_end', tool: call.name, callId: call.id, ok: false, denied: true, message });
         continue;
       }
       if (denied.has(call.id)) {
@@ -429,6 +495,10 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
       }
       const spec: EngineerToolSpec | undefined = deps.registry.get(call.name);
       if (!spec) {
+        const error = `Unknown tool "${call.name}".`;
+        records.push({ id: call.id, name: call.name, args: summarizeArgs(call.args), ok: false, error, risk: 'low', durationMs: 0, at: Date.now() });
+        executed++;
+        context.emit({ type: 'tool_end', tool: call.name, callId: call.id, ok: false, message: error });
         messages.push(new ToolMessage({
           content: `Unknown tool "${call.name}". Available tools: ${deps.registry.names().join(', ')}`,
           tool_call_id: call.id,
@@ -444,17 +514,26 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
       const parsed = spec.schema.safeParse(call.args ?? {});
       if (!parsed.success) {
         const issue = parsed.error.issues.map((item) => `${item.path.join('.') || '(root)'}: ${item.message}`).join('; ');
+        records.push({ id: call.id, name: call.name, args: summarizeArgs(call.args), ok: false, error: `Invalid arguments for ${call.name}: ${issue}`, risk: verdict.risk, durationMs: 0, at: Date.now() });
+        executed++;
+        context.emit({ type: 'tool_end', tool: call.name, callId: call.id, ok: false, message: `Invalid tool arguments: ${issue}` });
         messages.push(new ToolMessage({ content: `Invalid arguments for ${call.name}: ${issue}`, tool_call_id: call.id, name: call.name }));
         continue;
       }
 
       const startedAt = Date.now();
       context.emit({ type: 'tool_start', tool: call.name, callId: call.id, risk: verdict.risk, args: summarizeArgs(call.args) });
-      const trackCommands = /^(run_command|flutter_|pub_|dart_|git_|project_checkpoint_restore|verify_project|preview_start)/.test(call.name);
+      const trackCommands = /^(run_command|flutter_|pub_|dart_|git_|project_checkpoint_restore|verify_project|complete_project|preview_start)/.test(call.name);
       const before = trackCommands ? await snapshotFiles(context.projectRoot) : null;
       try {
         const outcome = await spec.invoke(parsed.data, context);
-        records.push({ id: call.id, name: call.name, args: summarizeArgs(call.args), ok: outcome.data?.ok !== false,
+        if (outcome.verification) {
+          verification = await certify(context, outcome.verification);
+          lastVerified = { ...lastVerified, ...checkpointUpdate(verification) };
+        }
+        const toolOk = outcome.data?.ok !== false && (outcome.verification ? verification?.passed !== false : true);
+        records.push({ id: call.id, name: call.name, args: summarizeArgs(call.args), ok: toolOk,
+          ...(!toolOk ? { error: truncate(verification?.summary ?? outcome.content, 1000) } : {}),
           risk: verdict.risk, approved: approved.has(call.id), durationMs: Date.now() - startedAt, at: startedAt });
         executed += 1;
         messages.push(new ToolMessage({ content: truncate(outcome.content, 40_000), tool_call_id: call.id, name: call.name }));
@@ -465,12 +544,12 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
           }
         }
         if (outcome.diagnostics) diagnostics.push(...outcome.diagnostics);
-        if (outcome.verification) verification = outcome.verification;
+        if (outcome.completion && toolOk && verification?.passed) completion = outcome.completion;
         context.emit({
           type: 'tool_end',
           tool: call.name,
           callId: call.id,
-          ok: outcome.data?.ok !== false,
+          ok: toolOk,
           durationMs: Date.now() - startedAt,
           summary: truncate(outcome.content, 600),
         });
@@ -490,17 +569,28 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
             changedFiles.push(change);
             context.emit({ type: 'file', path: change.path, action: change.action, language: change.language });
           }
-          if (actual.length && !/^(verify_project|preview_start)$/.test(call.name)) verification = null;
+          // The content fingerprint below decides whether a result is still current.
+          // Read-only tools and preview publication must not erase valid evidence.
+        }
+        if (verification?.passed && verification.sourceRevision !== await sourceRevision(context.projectRoot)) {
+          verification = null;
+          completion = undefined;
         }
       }
     }
 
+    const instructions = completion ? context.takeInstructions() : [];
+    if (instructions.length) completion = undefined;
     return {
       messages,
+      ...lastVerified,
+      ...(instructions.length ? { pendingInstructions: instructions } : {}),
+      ...(completion ? { finalSummary: completion.summary } : {}),
       pendingToolCalls: [],
       approvedToolCallIds: [],
       deniedToolCallIds: [],
-      status: 'reasoning',
+      status: completion ? 'completed' : budgetProblem ? (context.cancelled() ? 'cancelled' : 'failed') : 'reasoning',
+      ...(budgetProblem ? { error: budgetProblem } : {}),
       changedFiles: changedFiles.map(({ content: _content, ...reference }) => reference),
       toolCalls: records,
       diagnostics,
@@ -511,10 +601,11 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
 
   const verify = async (state: EngineerStateType, config: any): Promise<any> => {
     const context = deps.contextFor(threadIdFrom(config));
+    if (state.executionMode !== 'build') return { status: 'completed', verificationRequired: false };
     try {
       if (context.cancelled() || context.signal?.aborted) return { status: 'cancelled' };
       if (state.usage.toolCalls >= state.budget.maxToolCalls) return { status: 'failed', error: 'Verification tool budget exhausted.' };
-      const verification = await context.verify();
+      const verification = await certify(context, await context.verify());
       const attempts = (state.verifyAttempts ?? 0) + 1;
       context.emit({
         type: 'verification',
@@ -527,6 +618,7 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
       });
       return {
         verification,
+        ...checkpointUpdate(verification),
         messages: verification.passed ? [] : [new HumanMessage(`Verification failed. Repair using this evidence:\n${verification.summary}\n${verification.evidence.join('\n')}`)],
         diagnostics: verification.diagnostics,
         verifyAttempts: attempts,
@@ -561,14 +653,18 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
     if (state.cancellationRequested || context.cancelled()) {
       status = 'cancelled';
       error = error ?? 'Cancelled by the user.';
-    } else if (error) {
+    } else if (error || state.status === 'failed') {
       status = 'failed';
-    } else if (state.verificationRequired && state.changedFiles.length > 0 && state.verification && !state.verification.passed) {
+      error ??= 'Execution failed before completion.';
+    } else if (state.verificationRequired && (state.milestoneRun || state.changedFiles.length > 0) && state.verification && !state.verification.passed) {
       status = 'failed';
       error = `Verification did not pass: ${state.verification.summary}`;
-    } else if (state.verificationRequired && state.changedFiles.length > 0 && !state.verification) {
+    } else if (state.verificationRequired && (state.milestoneRun || state.changedFiles.length > 0) && !state.verification) {
       status = 'failed';
       error = 'Changes were made but the deterministic verification gate never ran.';
+    } else if (state.executionMode === 'build' && state.verification?.passed && state.verification.sourceRevision !== await sourceRevision(context.projectRoot)) {
+      status = 'failed';
+      error = 'Current source does not match the verified revision. Re-run verification before completing.';
     } else {
       status = 'completed';
     }
@@ -588,22 +684,23 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
         : null,
     });
 
-    return { status, finalSummary: summary, error: error ?? null };
+    return { status, finalSummary: summary, error: error ?? null, ...(status === 'failed' && state.verification?.passed ? { verification: null } : {}) };
   };
 
   const routeAfterReason = (state: EngineerStateType): string => {
     if (state.status === 'cancelled' || state.status === 'failed') return 'finalize';
     if (state.cancellationRequested) return 'finalize';
+    if (state.executionMode !== 'build' && state.pendingToolCalls.length > 0) return 'tools';
     if (state.approvalRequest && state.pendingToolCalls.length > 0) return 'approval';
     if (state.pendingToolCalls.length > 0) return 'tools';
-    if (state.specialists.includes('reviewer') && !state.specialistReports.some(report => report.role === 'reviewer')) return 'reviewer';
     return routeToVerification(state);
   };
 
   const routeToVerification = (state: EngineerStateType): string => {
     if (
-      state.verificationRequired
-      && state.changedFiles.length > 0
+      state.executionMode === 'build'
+      && state.verificationRequired
+      && (state.milestoneRun || state.changedFiles.length > 0)
       && !state.verification?.passed
       && state.verifyAttempts < maxVerifyAttempts
     ) {
@@ -632,8 +729,9 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
   };
 
   return new StateGraph(EngineerState)
-    .addNode('planner', (state, config) => runSpecialist('planner', state, deps.contextFor(threadIdFrom(config)), deps.specialistModel))
-    .addNode('reviewer', (state, config) => runSpecialist('reviewer', state, deps.contextFor(threadIdFrom(config)), deps.specialistModel))
+    // Retained only for durable checkpoints paused on the former advisory nodes.
+    .addNode('planner', async () => ({}))
+    .addNode('reviewer', async () => ({}))
     .addNode('control', control)
     .addNode('reason', reason)
     .addNode('approval', approval)
@@ -641,16 +739,11 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
     .addNode('verify', verify)
     .addNode('finalize', finalize)
     .addEdge(START, 'control')
-    .addConditionalEdges('control', state =>
-      state.specialists.includes('planner') && !state.specialistReports.some(report => report.role === 'planner') ? 'planner' : 'reason',
-      { planner: 'planner', reason: 'reason' })
-    .addConditionalEdges('planner', state => state.status === 'cancelled' ? 'finalize' : 'reason', { finalize: 'finalize', reason: 'reason' })
-    .addConditionalEdges('reviewer', state => {
-      if (state.status === 'cancelled') return 'finalize';
-      return state.specialistReports.some(report => report.role === 'reviewer' && report.status === 'completed') ? 'control' : routeToVerification(state);
-    }, { control: 'control', verify: 'verify', finalize: 'finalize' })
+    // Declared legacy destinations keep old checkpoint node IDs valid. New runs always reason.
+    .addConditionalEdges('control', () => 'reason', { reason: 'reason', planner: 'planner', reviewer: 'reviewer' })
+    .addEdge('planner', 'control')
+    .addEdge('reviewer', 'control')
     .addConditionalEdges('reason', routeAfterReason, {
-      reviewer: 'reviewer',
       approval: 'approval',
       tools: 'tools',
       verify: 'verify',
@@ -660,7 +753,7 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
       tools: 'tools',
       reason: 'reason',
     })
-    .addEdge('tools', 'control')
+    .addConditionalEdges('tools', state => state.status === 'completed' || state.status === 'failed' || state.status === 'cancelled' ? 'finalize' : 'control', { finalize: 'finalize', control: 'control' })
     .addConditionalEdges('verify', routeAfterVerify, {
       reason: 'reason',
       finalize: 'finalize',

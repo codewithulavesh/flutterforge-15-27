@@ -1,0 +1,2 @@
+{"status":"failed","error":"Verification did not pass: Verification could not run: Isolation is required, but the Docker daemon is unavailable. Start Docker or unset FLUTTERFORGE_SANDBOX_REQUIRE_ISOLATION.","files":3,"verification":false,"usage":{"modelCalls":22,"toolCalls":21,"iterations":22,"promptTokens":175851,"completionTokens":3433}}
+Live generation/build/preview acceptance failed.
