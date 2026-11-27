@@ -6,6 +6,10 @@ const empty: Snapshot = { state: null, events: [], error: '' };
 type Session = { snapshot: Snapshot; listeners: Set<() => void>; abort: AbortController; refresh: () => Promise<void> };
 const sessions = new Map<string, Session>();
 
+export async function refreshEngineerSession(projectId: string) {
+  await sessions.get(projectId)?.refresh();
+}
+
 function open(projectId: string): Session {
   const abort = new AbortController();
   const listeners = new Set<() => void>();
@@ -46,7 +50,7 @@ function open(projectId: string): Session {
           cursor = event.seq; delay = 1000;
           if (event.type === 'token') return;
           update({ events: [...session.snapshot.events, event].slice(-100) });
-          if (['status', 'verification', 'approval_required', 'completed', 'failed', 'cancelled', 'progress'].includes(event.type)) void refresh();
+          if (['run_started', 'status', 'verification', 'approval_required', 'completed', 'failed', 'cancelled', 'progress'].includes(event.type)) void refresh();
         }, abort.signal);
       } catch { /* Reconnect using the last persisted event cursor. */ }
       if (!abort.signal.aborted) await new Promise(resolve => setTimeout(resolve, delay));

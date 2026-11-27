@@ -59,6 +59,7 @@ export interface DesignBrief {
 
 function text(value: unknown, fallback: string, max = 240): string {
   if (typeof value !== 'string') return fallback;
+  // eslint-disable-next-line no-control-regex -- Normalize control characters in generated design text.
   const cleaned = value.replace(/[\u0000-\u001f\u007f`]/g, ' ').replace(/\s+/g, ' ').trim();
   return cleaned ? cleaned.slice(0, max) : fallback;
 }

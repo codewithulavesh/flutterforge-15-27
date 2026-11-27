@@ -59,7 +59,7 @@ export function buildProjectBrief(state: EngineerStateType, options: { fileTree?
   }
   if (options.fileCount !== undefined) lines.push(`Project files: ${options.fileCount}`);
   if (options.pubspec) lines.push(`pubspec.yaml (excerpt):\n${truncate(options.pubspec, 3000)}`);
-  if (options.fileTree) lines.push(`File tree (bounded):\n${truncate(options.fileTree, 12_000)}`);
+  if (options.fileTree) lines.push(`Suggested files for this request (partial list; search or read other files as needed):\n${truncate(options.fileTree, 12_000)}`);
   if (state.changedFiles.length > 0) {
     lines.push(`Changed files so far:\n${state.changedFiles.map((file) => `- ${file.action} ${file.path}`).join('\n')}`);
   }

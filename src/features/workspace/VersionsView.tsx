@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { History, Plus, RotateCcw, GitCompare } from 'lucide-react';
 import { useProjectStore } from '@/stores/project.store';
-import { toast } from '@/components/ui/Toast';
+import { toast } from '@/components/ui/toast-events';
 import { timeAgo } from '@/utils/time';
 import { cn } from '@/utils/cn';
 import { Button } from '@/components/ui/Button';

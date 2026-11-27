@@ -53,10 +53,10 @@ export function LoginForm() {
         )}
 
         <div className="ff-auth-social">
-          <button type="button" className="ff-auth-social-btn" onClick={() => void signInWithOAuth('google')}>
+          <button type="button" className="ff-auth-social-btn" disabled={loading} onClick={() => void signInWithOAuth('google')}>
             <GoogleIcon /> Continue with Google
           </button>
-          <button type="button" className="ff-auth-social-btn" onClick={() => void signInWithOAuth('github')}>
+          <button type="button" className="ff-auth-social-btn" disabled={loading} onClick={() => void signInWithOAuth('github')}>
             <GithubIcon /> Continue with GitHub
           </button>
         </div>

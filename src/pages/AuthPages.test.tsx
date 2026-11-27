@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/stores/auth.store';
@@ -12,6 +12,7 @@ import { ForgotPasswordPage } from './ForgotPasswordPage';
 vi.mock('@/services/supabase', () => ({ isSupabaseConfigured: false, supabase: null }));
 
 beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   useAuthStore.setState({ session: null, user: null, initialized: true, loading: false, error: null });
   sessionStorage.clear();
 });
@@ -94,6 +95,7 @@ describe('SignupPage', () => {
         <Routes>
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/login" element={<Destination />} />
+          <Route path="/verify-email" element={<Destination />} />
           <Route path="/dashboard" element={<Destination />} />
           <Route path="/" element={<Destination />} />
         </Routes>
@@ -154,7 +156,7 @@ describe('SignupPage', () => {
     await user.click(screen.getByRole('button', { name: 'Create Account' }));
 
     expect(signUpMock).toHaveBeenCalledWith('alex@example.com', 'secretPass123', 'Alex Taylor');
-    expect(await screen.findByRole('status')).toHaveTextContent('Account created. Check your email');
+    expect(await screen.findByText('/verify-email')).toBeInTheDocument();
   });
 });
 

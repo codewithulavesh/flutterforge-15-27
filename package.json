@@ -16,9 +16,9 @@
     "build:server": "tsc -p server/tsconfig.json && node scripts/copy-platform-assets.mjs",
     "build": "vite build",
     "build:desktop": "npm run build && npm run build:server && electron-builder --dir",
-    "dist:mac": "npm run build && electron-builder --mac --arm64 --x64",
-    "dist:win": "npm run build && electron-builder --win --x64",
-    "dist": "npm run build && electron-builder --mac --arm64 --x64 --win --x64",
+    "dist:mac": "npm run build && npm run build:server && electron-builder --mac --arm64 --x64",
+    "dist:win": "npm run build && npm run build:server && electron-builder --win --x64",
+    "dist": "npm run build && npm run build:server && electron-builder --mac --arm64 --x64 --win --x64",
     "lint": "eslint .",
     "lint:platform": "eslint server/platform server/test/platform src/agent src/features/workspace/RevisionHistory.tsx src/features/workspace/GenerationStudio.tsx src/stores/generation.store.ts src/stores/platform.store.ts src/features/workspace/chat scripts/generation-emit.ts --max-warnings=0",
     "preview": "vite preview",
@@ -36,6 +36,7 @@
     "sandbox:build": "docker build -t flutterforge/sandbox:latest sandbox",
     "benchmark:products": "node --import tsx/esm scripts/product-benchmarks.ts",
     "clean": "node scripts/clean.mjs",
+    "acceptance:export": "node scripts/acceptance/export-zip.mjs",
     "acceptance:visual": "node --import tsx/esm scripts/acceptance/visual-editor.ts",
     "benchmark:admission": "node --import tsx/esm scripts/benchmark-admission.ts",
     "benchmark:summarize": "node --import tsx/esm scripts/summarize-benchmarks.ts",
@@ -130,10 +131,13 @@
   "main": "electron/main.cjs",
   "build": {
     "appId": "com.flutterforge.desktop",
+    "electronVersion": "42.11.16",
     "productName": "FlutterForge",
     "copyright": "FlutterForge",
     "asar": true,
     "asarUnpack": [
+      "package.json",
+      "node_modules/**/*",
       "dist-server/**/*"
     ],
     "directories": {

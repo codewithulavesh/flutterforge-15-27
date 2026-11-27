@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import { resolveInside } from './paths.js';
 import { snapshotFiles } from '../../harness/workspace.js';
 import { stripDartCommentsAndStrings } from '../qa/contract.js';
+import { tokenize, significantTokens } from '../dart/lexer.js';
 import type { EngineerDiagnostic } from './types.js';
 
 /** Shared delivery expectations for planning and implementation; not a visual certification. */
@@ -28,6 +29,25 @@ export async function findStarterScaffold(root: string): Promise<string | null> 
     : null;
 }
 
+// Match only a direct assertion on the validator input, optionally following
+// the generated null/empty guard. Other control flow can establish parseability.
+const validatorParameter = String.raw`^validator : \( (?:String (?:\? )?)?(?<input>[\w$]+) \) `;
+const emptyGuard = String.raw`(?:if \( \k<input> == null \|\| \k<input> \. (?:trim \( \) \. )?isEmpty \) \{ return <string> ; \} )?`;
+const forcedParse = String.raw`(?:double|int|num) \. tryParse \( \k<input> (?:! )?\) !(?: |$)`;
+const unsafeNumericValidator = new RegExp(validatorParameter + '(?:=> |\\{ ' + emptyGuard + '(?:return |if \\( ! ))' + forcedParse);
+
+function reportUnsafeNumericValidators(source: string, file: string, diagnostics: EngineerDiagnostic[]) {
+  const tokens = significantTokens(tokenize(source).tokens);
+  for (let i = 0; i < tokens.length && diagnostics.length < 24; i++) {
+    if (tokens[i].value !== 'validator') continue;
+    const prefix = tokens.slice(i, i + 48).map(token => token.kind === 'string' ? '<string>' : token.value).join(' ');
+    if (unsafeNumericValidator.test(prefix)) diagnostics.push({
+      code: 'UNSAFE_NUMERIC_VALIDATOR', severity: 'error', file, line: tokens[i].line,
+      message: 'This validator forces a nullable numeric parse. Parse once and return a validation message when the result is null.',
+    });
+  }
+}
+
 /** Narrow source blockers; this cannot establish the completeness of an app. */
 export async function findProductBlockers(root: string): Promise<EngineerDiagnostic[]> {
   const diagnostics: EngineerDiagnostic[] = [];
@@ -40,6 +60,7 @@ export async function findProductBlockers(root: string): Promise<EngineerDiagnos
       message: `${emptyCallback[1]} has an empty implementation. Wire the control to its intended behavior, or remove the unused handler rather than presenting an active no-op.` });
     if (/\bthrow\s+(?:new\s+)?UnimplementedError\s*\(/.test(code)) diagnostics.push({ code: 'UNIMPLEMENTED_PRODUCT_CODE', severity: 'error', file,
       message: 'Application code throws UnimplementedError. Implement the requested behavior or explicitly scope the unavailable feature before delivery.' });
+    if (code.includes('tryParse') && code.includes('validator')) reportUnsafeNumericValidators(entry.content, file, diagnostics);
     if (diagnostics.length >= 24) break;
   }
   return diagnostics;

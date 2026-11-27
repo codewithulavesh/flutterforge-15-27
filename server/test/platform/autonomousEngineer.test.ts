@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { AIMessage } from '@langchain/core/messages';
@@ -77,6 +77,9 @@ test('runtime persists thread and approval across runtime restart with tenant is
     await runtime.resume(identity, { approvalId: state.approval!.id, approved: true }); await runtime.wait(identity);
     assert.equal(invoked, 1); assert.equal((await runtime.state(identity)).status, 'completed');
     assert.equal((await runtime.files(identity)).find(f => f.path === 'result.txt')?.content, 'real');
+    await db.run('UPDATE engineer_threads SET lease = ?, expires = ? WHERE id = ?', 'team:abandoned', Date.now() - 1000, runtime.threadId(identity));
+    assert.equal((await runtime.state(identity)).status, 'completed');
+    assert.equal((await runtime.row(identity)).lease, null);
     await assert.rejects(runtime.editFile(identity, 'result.txt', 'stale', 'old'), /Reload before saving/);
     await runtime.editFile(identity, 'result.txt', 'edited', 'real');
     await runtime.editFile(identity, 'nested/new.txt', 'created', null);
@@ -141,4 +144,15 @@ test('legacy specialist preferences cannot invoke another model or inject adviso
     assert.equal(calls, 1);
     assert.equal(result.usage.modelCalls, 1);
   } finally { await rm(f.root, { recursive: true, force: true }); }
+});
+
+test('model-call exhaustion reports changed files without spending a summary call', async t => {
+  const f = await fixture([new AIMessage({ content: '', tool_calls: [call('last')] })]);
+  t.after(() => rm(f.root, { recursive: true, force: true }));
+  const result = await f.graph.invoke({ ...f.input, budget: { ...DEFAULT_BUDGET, maxModelCalls: 1 } }, f.config);
+  assert.equal(result.status, 'failed');
+  assert.equal(result.usage.modelCalls, 1);
+  assert.match(result.error ?? '', /model-call budget exhausted \(1\/1\)/);
+  assert.match(result.error ?? '', /lib\/main\.dart/);
+  assert.match(result.error ?? '', /No verification result/);
 });

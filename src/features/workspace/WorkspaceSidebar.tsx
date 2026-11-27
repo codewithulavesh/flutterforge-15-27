@@ -1,17 +1,14 @@
 import { useNavigate } from 'react-router-dom';
-import { Code2, Eye, Files, History, LayoutDashboard, Package, PanelLeftClose, PanelLeftOpen, Settings, Sparkles, Terminal, Wand2, Download } from 'lucide-react';
+import { Code2, Files, History, LayoutDashboard, Package, PanelLeftClose, PanelLeftOpen, Settings, Terminal, Wand2 } from 'lucide-react';
 import { useWorkspaceStore } from '@/stores/workspace.store';
 
 const items = [
-  { id: 'ai-builder', label: 'AI engineer', Icon: Sparkles },
-  { id: 'preview', label: 'Preview', Icon: Eye },
   { id: 'code', label: 'Code', Icon: Code2 },
   { id: 'files', label: 'Files', Icon: Files },
   { id: 'terminal', label: 'Terminal', Icon: Terminal },
   { id: 'generator', label: 'Generator', Icon: Wand2 },
   { id: 'revisions', label: 'History', Icon: History },
   { id: 'dependencies', label: 'Packages', Icon: Package },
-  { id: 'export', label: 'Export', Icon: Download },
   { id: 'settings', label: 'Settings', Icon: Settings },
 ] as const;
 

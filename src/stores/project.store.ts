@@ -3,29 +3,22 @@ import { create } from 'zustand';
 import { supabase } from '@/services/supabase';
 import type { Project, ProjectFile, ProjectVersion, AIConversation, AIMessage, GenerationTask, Build, Dependency, Deployment, FileChange } from '@/types';
 import { useAuthStore } from './auth.store';
-import { generateFlutterProjectFiles, generateMinimalStarterFiles } from '@/utils/flutterTemplates';
 import { applyAppIdToPubspec, generateUniqueAppId } from '@/utils/appId';
-import { detectSupabaseNeed, isExplicitLocalOnly } from '@/utils/backendNeed';
-import { classifyChatIntent, detectChatIntent, detectIntentHeuristic, BUILDER_INTENTS, PROJECT_AWARE_INTENTS } from '@/agent/chatIntent';
-import { answerGeneralQuestion, executeChatTurn } from '@/agent/chatAnswer';
-import { ChatContextHandler } from '@/agent/chatContext';
-import { type ChatEvent, type ChatErrorDetails, ChatError } from '@/agent/chatTypes';
-import { AgentContextBuilder, AgentPlanner, FlutterSupabaseAgent, MultiFileCodeGenerator, keyPool, SkillRegistry } from '@/agent';
-import { validateProjectFiles, type PreWriteValidation } from '@/agent/preWriteValidator';
+import type { ChatEvent, ChatErrorDetails } from '@/agent/chatTypes';
 import type { SSEFileReadyEvent } from '@/agent/streamEvents';
-import { usePreviewStore, registerBuildFailedHandler, type ProjectVerification } from './preview.store';
+import { usePreviewStore, registerBuildFailedHandler } from './preview.store';
 import { useWorkspaceStore } from './workspace.store';
 import { useTerminalStore } from './terminal.store';
 import { useActivityStore } from './activity.store';
-import { useCredentialsStore } from './credentials.store';
-import { ECONOMY_MODEL, FRONTIER_MODEL, resolveModelChoice, type ModelPreference } from '@/agent/modelRouting';
-import type { AgentFileArtifact, AgentGenerationResult, AgentPlan, ValidationReport } from '@/agent/types';
+import type { ModelPreference } from '@/agent/modelRouting';
+import type { AgentFileArtifact, AgentPlan, ValidationReport } from '@/agent/types';
 import { snapshotHash } from '@/utils/versionDiff';
 
 /** One in-flight promise per key — collapsing concurrent duplicate calls
  *  (React StrictMode double-mounts, double navigations) prevents races like
  *  two `loadConversation` runs inserting two chat conversations. */
 const inFlightCalls = new Map<string, Promise<unknown>>();
+let projectLoadSequence = 0;
 
 function ensureSingleFlight<T>(key: string, run: () => Promise<T>): Promise<T> {
   const existing = inFlightCalls.get(key);
@@ -131,6 +124,7 @@ interface ProjectState {
   generatingIn: string | null;
 
   loadProjects: () => Promise<void>;
+  projectsLoadError: string | null;
   createProject: (data: { name: string; description: string; template: string; flutter_version?: string; state_management?: string; theme_mode?: string; platform?: string }) => Promise<Project | null>;
   /** Returns false when the remote update failed (state error is also set). */
   updateProject: (id: string, data: Partial<Project>) => Promise<boolean>;
@@ -190,17 +184,19 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   error: null,
   generatingIn: null,
 
+  projectsLoadError: null,
   loadProjects: async () => {
     const user = useAuthStore.getState().user;
     if (!user) return;
-    set({ loading: true });
+    set({ loading: true, projectsLoadError: null });
     const { data, error } = await supabase
       .from('projects')
       .select('*')
       .eq('user_id', user.id)
       .order('updated_at', { ascending: false });
+    if (useAuthStore.getState().user?.id !== user.id) return;
     if (error) {
-      set({ loading: false, error: error.message });
+      set({ loading: false, projectsLoadError: error.message, error: error.message });
       return;
     }
     set({ projects: (data as Project[]) ?? [], loading: false });
@@ -320,7 +316,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     return true;
   },
 
-  loadProject: (id) => ensureSingleFlight(`project:${id}`, async () => {
+  loadProject: async (id) => {
+    const request = ++projectLoadSequence;
     // Clear the previous project's state first so switching projects never
     // flashes (or previews from) stale files/messages of another app.
     // Also reset editor tabs: openTabs/activeFile otherwise leak across
@@ -344,12 +341,14 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       .select('*')
       .eq('id', id)
       .maybeSingle();
+    if (request !== projectLoadSequence) return;
     if (error || !data) {
       set({ loading: false, error: error?.message ?? 'Project not found' });
       return;
     }
     set({ currentProject: data as Project, loading: false });
     await get().loadFiles(id);
+    if (request !== projectLoadSequence) return;
     await Promise.allSettled([
       get().loadConversation(id),
       get().loadDependencies(id),
@@ -357,7 +356,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       get().loadBuilds(id),
       get().loadDeployments(id),
     ]);
-  }),
+    if (request === projectLoadSequence) void flushQueuedRepair(id);
+  },
 
   loadFiles: async (projectId) => {
     try {
@@ -369,10 +369,14 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       return;
     } catch (error) {
       // A never-started project still lives in Supabase. Offline engine errors remain visible.
-      if (!(error instanceof EngineerRequestError && error.status === 404)) set({ error: error instanceof Error ? error.message : 'Engine unavailable.' });
+      if (get().currentProject?.id !== projectId) return;
+      if (!(error instanceof EngineerRequestError && error.status === 404)) {
+        set({ error: error instanceof Error ? error.message : 'Engine unavailable.' });
+        return;
+      }
     }
     const { data, error } = await supabase.from('project_files').select('*').eq('project_id', projectId).order('path', { ascending: true });
-    if (error) { set({ error: error.message }); return; }
+    if (error) { if (get().currentProject?.id === projectId) set({ error: error.message }); return; }
     if (get().currentProject?.id === projectId) set({ files: (data as ProjectFile[]) ?? [] });
   },
 
@@ -501,7 +505,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   loadConversation: (projectId) => ensureSingleFlight(`conv:${projectId}`, () => (async () => {
-    const { data: conv } = await supabase
+    const { data: conv, error: conversationError } = await supabase
       .from('ai_conversations')
       .select('*')
       .eq('project_id', projectId)
@@ -509,14 +513,16 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       .limit(1)
       .maybeSingle();
 
+    if (get().currentProject?.id !== projectId) return;
+    if (conversationError) throw new Error(conversationError.message);
     if (conv) {
-      set({ conversation: conv as AIConversation });
-      const { data: msgs } = await supabase
+      const { data: msgs, error: messagesError } = await supabase
         .from('ai_messages')
         .select('*')
         .eq('conversation_id', (conv as AIConversation).id)
         .order('created_at', { ascending: true });
-      set({ messages: (msgs as AIMessage[]) ?? [] });
+      if (messagesError) throw new Error(messagesError.message);
+      if (get().currentProject?.id === projectId) set({ conversation: conv as AIConversation, messages: (msgs as AIMessage[]) ?? [] });
     } else {
       const { data: newConv, error } = await supabase
         .from('ai_conversations')
@@ -524,7 +530,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         .select('*')
         .single();
       if (error) throw new Error(error.message);
-      set({ conversation: newConv as AIConversation, messages: [] });
+      if (get().currentProject?.id === projectId) set({ conversation: newConv as AIConversation, messages: [] });
     }
   })()),
 
@@ -582,6 +588,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     } finally {
       activeSendProjects.delete(projectId);
       if (get().generatingIn === projectId) set({ generatingIn: null });
+      void flushQueuedRepair(projectId);
     }
   },
 
@@ -591,7 +598,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       .select('*')
       .eq('project_id', projectId)
       .order('package_name', { ascending: true });
-    set({ dependencies: (data as Dependency[]) ?? [] });
+    if (get().currentProject?.id === projectId) set({ dependencies: (data as Dependency[]) ?? [] });
   },
 
   addDependency: async (projectId, packageName, version) => {
@@ -641,7 +648,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       .select('*')
       .eq('project_id', projectId)
       .order('version_number', { ascending: false });
-    set({ versions: (data as ProjectVersion[]) ?? [] });
+    if (get().currentProject?.id === projectId) set({ versions: (data as ProjectVersion[]) ?? [] });
   },
 
   createVersion: async (projectId, label, description) => {
@@ -757,21 +764,13 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       .select('*')
       .eq('project_id', projectId)
       .order('created_at', { ascending: false });
-    set({ builds: (data as Build[]) ?? [] });
+    if (get().currentProject?.id === projectId) set({ builds: (data as Build[]) ?? [] });
   },
 
   repairBuild: async (projectId, round = 1) => {
     const session = usePreviewStore.getState().getSession(projectId);
     if (!session || session.status !== 'failed') return;
-    if (activeRepairAbort) activeRepairAbort.abort(); // superseded repair
-    const controller = new AbortController();
-    activeRepairAbort = controller;
-    try {
-      await repairFailedBuild(projectId, session.logs ?? [], round, controller.signal);
-    } finally {
-      if (activeRepairAbort === controller) activeRepairAbort = null;
-      set({ generatingIn: null });
-    }
+    await runBuildRepair(projectId, { logs: session.logs ?? [], round, reason: 'build' });
   },
 
   stopRepair: () => {
@@ -786,10 +785,11 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       .select('*')
       .eq('project_id', projectId)
       .order('created_at', { ascending: false });
-    set({ deployments: (data as Deployment[]) ?? [] });
+    if (get().currentProject?.id === projectId) set({ deployments: (data as Deployment[]) ?? [] });
   },
 
   clearCurrent: () => {
+    projectLoadSequence++;
     set({
       currentProject: null,
       files: [],
@@ -805,80 +805,6 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   clearError: () => set({ error: null }),
 }));
-
-const STARTER_FILE_PATTERNS = [
-  /^supabase\//,
-  /^lib\/core\/services\/supabase_service\.dart$/,
-  /^lib\/features\/onboarding\//,
-  /^lib\/features\/auth\//,
-  /^lib\/features\/profile\//,
-  /^lib\/features\/settings\//,
-  /^lib\/features\/shared\//,
-  /^lib\/core\/widgets\/main_nav_scaffold\.dart$/,
-  /^lib\/core\/widgets\/app_header\.dart$/,
-  /^lib\/core\/router\/app_router\.dart$/,
-  /^lib\/features\/home\/screens\/home_screen\.dart$/,
-];
-
-function buildAssistantResponse(prompt: string, changes: FileChange[], usesSupabase = false): string {
-  const generated = changes.filter((change) => change.action !== 'deleted');
-  const isInitial = generated.filter((change) => change.action === 'created').length >= 4;
-
-  const names = (match: (path: string) => boolean) => [
-    ...new Set(
-      generated
-        .filter((change) => match(change.path))
-        .map((change) => change.path.split('/').pop()?.replace(/\.dart$/, '') ?? '')
-        .filter(Boolean),
-    ),
-  ];
-
-  const screens = names((path) => path.includes('/screens/') || path.endsWith('_screen.dart'));
-  const models = names((path) => path.includes('/models/'));
-  const services = names((path) => path.includes('/services/'));
-  const repositories = names((path) => path.includes('/repositories/'));
-  const hasTheme = generated.some((change) => /theme/i.test(change.path));
-  const hasProvider = generated.some((change) => /provider/i.test(change.path));
-  const hasSql = generated.some((change) => change.path.endsWith('.sql'));
-  const backendLine = usesSupabase
-    ? 'Supabase — PostgreSQL migrations with client setup'
-    : 'Local in-memory repositories with sample data';
-
-  if (!isInitial) {
-    const lines = ['### Project updated', '', `**${generated.length} file${generated.length === 1 ? '' : 's'} written.**`, ''];
-    if (screens.length > 0) {
-      lines.push(`- **Screens:** ${screens.map((s) => `\`${s}\``).join(', ')}`);
-    }
-    lines.push('- The preview build is queued — open the **Preview** tab to try the changes.');
-    return lines.join('\n');
-  }
-
-  const sections: string[] = [];
-  sections.push(
-    `### App scaffold is ready\n\n` +
-      `**${generated.length} production files** written — Material 3, \`provider\` state${usesSupabase ? ', Supabase backend' : ''}.`,
-  );
-
-  if (screens.length > 0) {
-    sections.push(`**Screens (${screens.length})**\n${screens.map((screen) => `- \`${screen}\``).join('\n')}`);
-  }
-
-  const dataLines = [`- **Backend:** ${backendLine}`];
-  if (models.length > 0) dataLines.push(`- **Models:** ${models.map((model) => `\`${model}\``).join(', ')}`);
-  if (services.length > 0) dataLines.push(`- **Services:** ${services.map((service) => `\`${service}\``).join(', ')}`);
-  if (repositories.length > 0) dataLines.push(`- **Repositories:** ${repositories.map((repo) => `\`${repo}\``).join(', ')}`);
-  if (hasProvider) dataLines.push('- **State:** `AppProvider` (`provider`) app-wide with `notifyListeners()`');
-  if (hasSql) dataLines.push('- **SQL:** migrations included — run them in the Supabase SQL editor first');
-  sections.push(`**Data & state**\n${dataLines.join('\n')}`);
-
-  if (hasTheme) {
-    sections.push('**Theming**\n- `AppTheme` — Material 3 tokens for light and dark surfaces');
-  }
-
-  sections.push('**Next**\n- The preview build is queued — open the **Preview** tab to try it.\n- Ask for changes in plain language; I will edit the source in place.');
-
-  return sections.join('\n\n');
-}
 
 export function generateNextActionPrompts(prompt: string, changes: FileChange[], usesSupabase = true): string[] {
   const lower = prompt.toLowerCase();
@@ -923,57 +849,6 @@ export function generateNextActionPrompts(prompt: string, changes: FileChange[],
 }
 
 
-function safePoolKey(): string {
-  try {
-    const key = keyPool.getNextKey();
-    if (key) return key;
-  } catch {
-    // continue
-  }
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const storedPool = localStorage.getItem('openrouter_api_keys');
-      if (storedPool) {
-        for (const k of storedPool.split(',')) keyPool.addKey(k);
-      }
-      const stored = localStorage.getItem('openrouter_api_key')
-        || localStorage.getItem('openrouter_key')
-        || localStorage.getItem('ff_openrouter_key');
-      if (stored) {
-        keyPool.addKey(stored);
-        return stored;
-      }
-    }
-  } catch {
-    // continue
-  }
-  if (typeof import.meta !== 'undefined' && import.meta.env) {
-    const envPool = import.meta.env.VITE_OPENROUTER_API_KEYS as string | undefined;
-    if (envPool) {
-      for (const k of envPool.split(',')) keyPool.addKey(k);
-      const next = keyPool.getNextKey();
-      if (next) return next;
-    }
-    const envKey = import.meta.env.VITE_OPENROUTER_API_KEY as string | undefined;
-    if (envKey) {
-      keyPool.addKey(envKey);
-      return envKey;
-    }
-  }
-  return '';
-}
-
-// Short display name for progress messages ("nemotron-3-ultra" etc.).
-function shortModel(modelId: string): string {
-  const base = modelId.split('/').pop() || modelId;
-  return base.replace(/:free$/, '').replace(/-/g, ' ');
-}
-
-
-// Conversations with a generation currently running. Second concurrent
-// sendMessage for the same conversation returns immediately (see C4).
-const inFlightSends = new Set<string>();
-
 // Projects whose generation currently owns the send lock. Repairs must never
 // fire inside a send: the duplicate guard would swallow them while the caller
 // logs a false "repair complete". They queue here and flush after the lock is
@@ -1000,45 +875,31 @@ function queueRepair(projectId: string, logs: string[], round = 1, reason: Repai
   });
 }
 
-async function flushQueuedRepair(projectId: string): Promise<void> {
-  const pending = pendingRepairs.get(projectId);
-  if (!pending) return;
-  if (activeSendProjects.has(projectId)) return; // that send's finally flushes
-  pendingRepairs.delete(projectId);
-  try {
-    await repairFailedBuild(projectId, pending.logs, pending.round, undefined, pending.reason);
-  } catch (error) {
-    useTerminalStore.getState().addLine({
-      type: 'error',
-      content: `[repair] Queued repair failed: ${error instanceof Error ? error.message : String(error)}`,
-    });
-  }
-}
-
-// Abort controller for the CURRENT store-driven repair run. The panel's Stop
-// button owns its own controller for panel-initiated sends; repairs are
-// started outside the panel, so their signal lives here.
+// Store-driven repairs use their own controller so Stop can cancel them.
 let activeRepairAbort: AbortController | null = null;
 
-// Session flag: the Supabase `ai-generate` edge function answered 404/absent.
-// Every generation used to retry it (404 + CORS noise) before falling through;
-// after the first miss we skip the tier for a cooldown window, then give it
-// another chance (an edge deploy/blip must not brick the tier for the whole
-// session).
-let edgeGenerateUnavailableUntil = 0;
-const EDGE_RETRY_COOLDOWN_MS = 5 * 60 * 1000;
-const edgeGenerateUnavailableNow = () => Date.now() < edgeGenerateUnavailableUntil;
-const markEdgeGenerateUnavailable = () => { edgeGenerateUnavailableUntil = Date.now() + EDGE_RETRY_COOLDOWN_MS; };
+async function flushQueuedRepair(projectId: string): Promise<void> {
+  const pending = pendingRepairs.get(projectId);
+  if (!pending || activeRepairAbort || activeSendProjects.has(projectId)) return;
+  if (useProjectStore.getState().currentProject?.id !== projectId) return;
+  pendingRepairs.delete(projectId);
+  await runBuildRepair(projectId, pending);
+}
 
-// Files without which a Flutter project can never build. When the Edge LLM
-// omits any of these, they are backfilled from the deterministic offline
-// generator (same guarantee as the local agent's mergeWithBaseline).
-const CRITICAL_FILES = [
-  'pubspec.yaml',
-  'lib/main.dart',
-  'lib/app.dart',
-  'supabase/migrations/001_initial_schema.sql',
-];
+async function runBuildRepair(projectId: string, { logs, round, reason }: PendingRepair): Promise<void> {
+  activeRepairAbort?.abort();
+  const controller = new AbortController();
+  activeRepairAbort = controller;
+  try {
+    await repairFailedBuild(projectId, logs, round, controller.signal, reason);
+  } finally {
+    if (activeRepairAbort === controller) {
+      activeRepairAbort = null;
+      const currentProjectId = useProjectStore.getState().currentProject?.id;
+      if (currentProjectId) void flushQueuedRepair(currentProjectId);
+    }
+  }
+}
 
 // How long the post-generation build watcher waits for a terminal preview
 // status before giving up (5s poll × 144 = 12 min, covers cold Docker builds).
@@ -1349,298 +1210,6 @@ async function repairFailedBuild(
     activity.end('error', `Repair failed: ${message}`);
   }
 }
-
-interface AgentGenerationOutcome {
-  changes: FileChange[];
-  verified: boolean;
-  verification?: AgentGenerationResult['verification'];
-}
-
-async function requestAIGeneration(
-  projectId: string,
-  messages: AIMessage[],
-  files: ProjectFile[],
-  isInitialGeneration: boolean,
-  projectName = 'FlutterForgeApp',
-  stateManagement = 'provider',
-  conversationHistory: Array<{ role: string; content: string }> = [],
-  onProgress?: (msg: string) => void,
-  onEvent?: (event: { message: string; node?: string; phase?: string; step_number?: number }) => void,
-  signal?: AbortSignal,
-  platform = 'web',
-  projectDescription = '',
-  modelPreference: ModelPreference = 'auto',
-  onFile?: (file: SSEFileReadyEvent) => void,
-  isRepair = false,
-  isEdit = false,
-): Promise<AgentGenerationOutcome> {
-  // Routing policy: frontier for planning/design/first pass, fast for routine
-  // edits, repairs, and chat. The engine re-checks entitlement server-side.
-  if (!useCredentialsStore.getState().status) {
-    await useCredentialsStore.getState().load();
-  }
-  const plan = useAuthStore.getState().profile?.plan ?? 'free';
-  const choice = resolveModelChoice({
-    preference: modelPreference,
-    isInitialGeneration,
-    isRepair,
-    plan,
-    hasByok: useCredentialsStore.getState().hasOpenRouterKey(),
-  });
-  const fastModel =
-    (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_AGENT_MODEL as string | undefined)) ||
-    ECONOMY_MODEL;
-  const qualityModel = FRONTIER_MODEL;
-  const preferredModel = choice.role === 'frontier' ? qualityModel : fastModel;
-  const agentModel = preferredModel;
-
-  const latestUserPrompt = messages.filter((m) => m.role === 'user').pop()?.content || 'Create Flutter application';
-  const appId = generateUniqueAppId(projectName, projectId);
-  const promptText = `${latestUserPrompt} ${projectDescription} ${projectName}`;
-  const filesUseSupabase = files.some((file) => !file.is_directory && (
-    /^supabase\//.test(file.path)
-    || /supabase_flutter|Supabase\.initialize|SupabaseService/.test(file.content)
-  ));
-  const usesSupabase = isExplicitLocalOnly(latestUserPrompt)
-    ? false
-    : (isInitialGeneration
-      ? detectSupabaseNeed(promptText)
-      : (detectSupabaseNeed(promptText) || filesUseSupabase));
-  const context = AgentContextBuilder.buildContext({
-    projectId,
-    projectName,
-    projectDescription,
-    files,
-    conversationHistory: messages.map((m) => ({ role: m.role, content: m.content })),
-    supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
-    supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY,
-    platform,
-    appId,
-    usesSupabase,
-    activeFile: useWorkspaceStore.getState().activeFile,
-    buildErrors: usePreviewStore.getState().getSession(projectId)?.logs ?? [],
-  });
-
-  const isIncremental = !isInitialGeneration && files.length > 0;
-  const activeSkills = SkillRegistry.getActiveSkills();
-
-  if (signal?.aborted) throw new Error('Generation cancelled by user');
-
-  // TIER 1: Edge Function (real AI generation with model fallback chain).
-  // Deployments without this function answered 404+CORS on EVERY generation —
-  // remember the first miss for the session and skip straight to the local agent.
-  // Repairs and surgical edits are also routed straight to the local edit
-  // agent: the Edge function does whole-app regeneration, not targeted fixes.
-  const repairCall = isRepair || isEdit;
-  if (edgeGenerateUnavailableNow() || repairCall) {
-    if (repairCall) {
-      onProgress?.('Repair mode — applying a targeted fix with the local edit agent…');
-    } else {
-      console.info('[Agent] Skipping Supabase edge function (unavailable in this deployment).');
-    }
-  } else
-    try {
-      onProgress?.(`Sending request to AI (${shortModel(agentModel)} + fallback models)...`);
-      const edgeKey = safePoolKey();
-      const edgeHeaders: Record<string, string> = {};
-      if (edgeKey) edgeHeaders['X-OpenRouter-Key'] = edgeKey;
-      if (agentModel) edgeHeaders['X-OpenRouter-Model'] = agentModel;
-      const invokePromise = supabase.functions.invoke('ai-generate', {
-        body: {
-          messages: messages.map((message) => ({
-            role: message.role,
-            content: message.content,
-          })),
-          files: files.filter((file) => !file.is_directory).map((file) => ({
-            path: file.path,
-            content: file.content,
-          })),
-          mode: isInitialGeneration ? 'new' : 'edit',
-        },
-        headers: Object.keys(edgeHeaders).length > 0 ? edgeHeaders : undefined,
-      });
-      const timeoutPromise = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Edge timeout 90s')), 90000));
-      const { data, error } = await Promise.race([invokePromise, timeoutPromise]) as Awaited<typeof invokePromise>;
-
-      if (!error && data) {
-        edgeGenerateUnavailableUntil = 0; // edge recovered — clear any cooldown
-        const generatedFiles = (data as { files?: Array<{ path?: unknown; content?: unknown }>; model?: string; complete?: boolean; missing?: string[] } | null)?.files;
-        const usedModel = (data as { model?: string })?.model;
-        if (Array.isArray(generatedFiles) && generatedFiles.length > 0) {
-          onProgress?.(`AI generated ${generatedFiles.length} files using ${usedModel || 'unknown model'}`);
-          const existingPaths = new Set(files.map((file) => file.path));
-          const changes: FileChange[] = generatedFiles
-            .filter((file: { path?: unknown; content?: unknown }): file is { path: string; content: string } => typeof file.path === 'string' && typeof file.content === 'string')
-            .map((file) => ({
-              path: file.path,
-              content: file.content,
-              action: existingPaths.has(file.path) ? 'modified' as const : 'created' as const,
-            }));
-
-          // An edge response that parses to zero usable files is treated as
-          // empty — fall through to the local agent, never return 0 files.
-          if (changes.length === 0) {
-            onProgress?.('Edge output had no usable files - trying local AI agent...');
-          } else {
-
-            // E2E completeness: backfill any critical files the LLM omitted so
-            // the project is never left unbuildable by a truncated response.
-            const produced = new Set(changes.map((c) => c.path));
-            const missingCritical = CRITICAL_FILES.filter((p) => !produced.has(p));
-            if (missingCritical.length > 0) {
-              onProgress?.(`AI omitted ${missingCritical.length} critical file(s) — backfilling from structured generator...`);
-              try {
-                const latestUserPrompt = messages.filter((m) => m.role === 'user').pop()?.content || 'Create Flutter application';
-                const bContext = AgentContextBuilder.buildContext({
-                  projectId,
-                  projectName,
-                  files,
-                  conversationHistory: messages.map((m) => ({ role: m.role, content: m.content })),
-                });
-                const bPlan = AgentPlanner.plan(latestUserPrompt, bContext, {
-                  stateManagement: stateManagement as 'provider' | 'riverpod' | 'bloc' | 'change_notifier',
-                });
-                const baseline = MultiFileCodeGenerator.generateAllFiles(bPlan, bContext);
-                for (const b of baseline) {
-                  if (missingCritical.includes(b.path) && !produced.has(b.path)) {
-                    changes.push({
-                      path: b.path,
-                      content: b.content,
-                      action: existingPaths.has(b.path) ? 'modified' as const : 'created' as const,
-                    });
-                    produced.add(b.path);
-                  }
-                }
-              } catch {
-                // Backfill is best-effort — partial Edge output still proceeds.
-              }
-            }
-
-            return { changes, verified: true };
-          }
-        }
-        onProgress?.('Edge returned empty - trying local AI agent...');
-      } else if (error) {
-        const errorMessage = (error as Error).message ?? '';
-        // 404 / "function not found" / CORS-blocked fetches mean the function is
-        // NOT deployed — remember and skip this tier for the rest of the session.
-        if (/404|FunctionsNotFound|not found|Failed to fetch|Failed to send/i.test(errorMessage)) {
-          markEdgeGenerateUnavailable();
-        }
-        onProgress?.(`Edge failed (${errorMessage.slice(0, 60)}) - trying local AI agent...`);
-      }
-    } catch (e) {
-      const message = (e as Error).message ?? '';
-      if (/404|FunctionsNotFound|not found|Failed to fetch|Failed to send/i.test(message)) {
-        markEdgeGenerateUnavailable();
-      }
-      onProgress?.(`Edge timeout/error (${message.slice(0, 40)}) - using structured fallback...`);
-    }
-
-  if (signal?.aborted) throw new Error('Generation cancelled by user');
-
-  // TIER 2: In-browser agent. Runs entirely in the renderer with the user's
-  // key, so it works in any deployment without a local model service.
-  try {
-    const apiKey = safePoolKey() || '';
-    onProgress?.(
-      repairCall
-        ? 'Edit agent active — applying a targeted fix…'
-        : `Local AI agent active — generating Flutter app (${choice.role === 'frontier' ? 'frontier' : 'fast'} model, ${activeSkills.length} skills active)...`,
-    );
-    const result = await FlutterSupabaseAgent.execute(latestUserPrompt, context, {
-      enableAutoHealing: true,
-      stateManagement: stateManagement as 'provider' | 'riverpod' | 'bloc' | 'change_notifier',
-      isIncremental,
-      conversationHistory,
-      skills: activeSkills,
-      signal,
-      isEdit: repairCall,
-      existingFiles: repairCall
-        ? files.filter((file) => !file.is_directory).map((file) => ({ path: file.path, content: file.content }))
-        : undefined,
-
-      modelConfig: {
-        provider: 'custom',
-        modelName: agentModel,
-        apiKey,
-      },
-      onEvent: (event) => {
-        onEvent?.({
-          message: event.message,
-          node: event.phase,
-          phase: event.phase,
-          step_number: event.stepNumber,
-        });
-        onProgress?.(event.message);
-      },
-      onFile,
-    });
-
-    if (signal?.aborted) throw new Error('Generation cancelled by user');
-
-    if (result.files && result.files.length > 0) {
-      if (apiKey) keyPool.markSuccess(apiKey);
-      const verified = result.success !== false;
-      onProgress?.(`Generation complete: produced ${result.files.length} Flutter files`);
-      const existingFileMap = new Map(files.map((file) => [file.path, file.content]));
-      const changes = result.files.map((file) => {
-        const prevContent = file.oldContent ?? existingFileMap.get(file.path);
-        const isNew = !existingFileMap.has(file.path);
-        return {
-          path: file.path,
-          content: file.content ?? '',
-          previous_content: prevContent,
-          oldContent: prevContent,
-          action: isNew ? ('created' as const) : ('modified' as const),
-        };
-      });
-      return { changes, verified, verification: result.verification };
-    }
-    onProgress?.('Local AI agent returned no files — using structured fallback...');
-  } catch (agentError) {
-    if (signal?.aborted) throw new Error('Generation cancelled by user');
-    const message = agentError instanceof Error ? agentError.message : String(agentError);
-    console.warn('[Tier 2] In-browser agent failed, falling back:', agentError);
-    onProgress?.(`Local AI agent failed (${message.slice(0, 80)}) — using structured fallback...`);
-  }
-
-  if (signal?.aborted) throw new Error('Generation cancelled by user');
-
-  // TIER 3: Deterministic Structured Template Generator Fallback
-  // If ALL AI models are unavailable (503 capacity limit, 402 credits exhausted, offline, etc.)
-  // NEVER leave the project with 0 files or broken state. Generate the complete, production-grade
-  // Flutter project containing: Home, Profile, Settings, Navbar, Header, Login, Register, Onboard,
-  // GoRouter, ThemeController, Item/User models, AppProvider, Supabase service, and SQL migrations.
-  onProgress?.('AI model unavailable — applying complete production Flutter app structure with all sections...');
-  if (!isInitialGeneration && files.length > 0) {
-    throw new Error(
-      'AI providers are unavailable, so I could not safely apply this change. Your existing project files were kept unchanged. Check the AI connection or API key, then retry.',
-    );
-  }
-  // Last-resort deterministic fallback must also respect the backend choice.
-  // A local calculator should never receive auth screens and SQL.
-  const fallbackFiles = usesSupabase
-    ? generateFlutterProjectFiles(
-      projectName,
-      'standard',
-      [],
-      undefined,
-      projectId,
-    )
-    : generateMinimalStarterFiles(projectName, projectId);
-  const existingFileMap = new Map(files.map((file) => [file.path, file.content]));
-  return {
-    changes: fallbackFiles.map((file) => ({
-      path: file.path,
-      content: file.content ?? '',
-      oldContent: existingFileMap.get(file.path),
-      action: existingFileMap.has(file.path) ? ('modified' as const) : ('created' as const),
-    })),
-    verified: true,
-  };
-}
-
 
 /* ─────────────────────────────────────────────────────────────
    Automatic repair bridge

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspacePage } from './WorkspacePage';
@@ -17,7 +17,7 @@ vi.mock('@/stores/workspace.store', () => ({ useWorkspaceStore: () => workspaceS
 
 vi.mock('@/hooks/useKeyboardShortcuts', () => ({ useKeyboardShortcuts: vi.fn() }));
 vi.mock('@/features/workspace/WorkspaceToolbar', () => ({ WorkspaceToolbar: () => <div>WorkspaceHeader</div> }));
-vi.mock('@/features/workspace/AIBuilderPanel', () => ({ AIBuilderPanel: () => <div>Conversation content</div> }));
+vi.mock('@/features/workspace/AIBuilderPanel', () => ({ AIBuilderPanel: () => <div>Conversation content<textarea aria-label="Message draft" /></div> }));
 vi.mock('@/features/workspace/FileExplorer', () => ({ FileExplorer: () => <div>Explorer content</div> }));
 vi.mock('@/features/workspace/CodeEditor', () => ({ CodeEditor: () => <div>Editor content</div> }));
 vi.mock('@/features/workspace/EngineerPreviewPanel', () => ({ EngineerPreviewPanel: () => <div>Preview content</div> }));
@@ -87,11 +87,28 @@ describe('WorkspacePage routing', () => {
     render(<MemoryRouter initialEntries={['/project/proj-1']}><Routes><Route path="/project/:projectId" element={<WorkspacePage />} /></Routes></MemoryRouter>);
     await screen.findByText('WorkspaceHeader');
     if (chat) expect(await screen.findByText('Conversation content')).toBeTruthy();
-    else expect(screen.queryByText('Conversation content')).toBeNull();
+    else expect(screen.queryByRole('textbox', { name: 'Message draft' })).toBeNull();
     if (editor) expect(await screen.findByText('Editor content')).toBeTruthy();
     if (preview) expect(await screen.findByText('Preview content')).toBeTruthy();
     else expect(screen.queryByText('Preview content')).toBeNull();
     if (mode === 'focus') expect(screen.queryByText('Explorer content')).toBeNull();
+  });
+
+  it('keeps the same composer and draft when moving through code and preview', async () => {
+    mockUseProjectStore.mockReturnValue({
+      currentProject: { id: 'proj-1', name: 'Example' }, loadProject: vi.fn(), clearCurrent: vi.fn(),
+    });
+    const route = () => <MemoryRouter initialEntries={['/project/proj-1']}><Routes><Route path="/project/:projectId" element={<WorkspacePage />} /></Routes></MemoryRouter>;
+    const { rerender } = render(route());
+    const composer = await screen.findByRole('textbox', { name: 'Message draft' }) as HTMLTextAreaElement;
+    fireEvent.change(composer, { target: { value: 'Add a search screen' } });
+    workspaceState.activeView = 'code';
+    rerender(route());
+    expect(screen.queryByRole('textbox', { name: 'Message draft' })).toBeNull();
+    workspaceState.activeView = 'preview';
+    rerender(route());
+    expect(await screen.findByRole('textbox', { name: 'Message draft' })).toBe(composer);
+    expect(composer.value).toBe('Add a search screen');
   });
 
 });

@@ -76,7 +76,9 @@ const res = await fetch(`${BASE}/api/preview/${PROJECT}/build`, {
 const body = await res.text();
 console.log(`build POST → HTTP ${res.status} (${((Date.now() - t0) / 1000).toFixed(1)}s): ${body.slice(0, 200)}`);
 let sessionId: string | undefined;
-try { sessionId = JSON.parse(body).sessionId; } catch {}
+try { sessionId = JSON.parse(body).sessionId; } catch {
+  // The response body above already records the server error.
+}
 if (!sessionId) process.exit(1);
 
 let last = '';

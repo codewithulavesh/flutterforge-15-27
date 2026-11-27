@@ -51,7 +51,7 @@ import { OtlpExporter } from './observability/otel.js';
 import { Tracer } from './observability/tracing.js';
 import { createSandboxRunner, SandboxError, type CreatedSandboxRunner } from './sandbox/index.js';
 import { sha256Hex } from './kernel/hash.js';
-import { promises as fs } from 'node:fs';
+import { existsSync, promises as fs } from 'node:fs';
 import { buildStarterProject } from './generation/starter/index.js';
 import { snapshotFiles } from '../harness/workspace.js';
 import { verifyProject } from '../harness/verify.js';
@@ -59,6 +59,8 @@ import { applyPatch, type PatchInput } from './patch/transaction.js';
 import { getProjectWorkspace, getWorkspacesRoot } from '../harness/run.js';
 import {
   PlatformError,
+  ForbiddenError,
+  NotFoundError,
   RateLimitError,
   ValidationError,
   toErrorBody,
@@ -83,6 +85,8 @@ import {
   type Permission,
   type Principal,
 } from './gateway/index.js';
+import { admitPaidTeamBuild, assertPaidTeamRollout } from './teams/access.js';
+import { PaidTeamService, teamStoragePath } from './teams/service.js';
 
 let engineerPromise: Promise<EngineerRuntime> | null = null;
 function getEngineer(platform: PlatformInstance) {
@@ -93,6 +97,15 @@ function getEngineer(platform: PlatformInstance) {
 let platformPromise: Promise<PlatformInstance> | null = null;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 let shuttingDown = false;
+let paidTeams: PaidTeamService | undefined;
+
+function paidTeamsExist(platform: PlatformInstance) {
+  return paidTeams !== undefined || existsSync(path.join(teamStoragePath(platform.config.dataDir), 'scheduler.sqlite'));
+}
+
+function getPaidTeams(platform: PlatformInstance) {
+  return paidTeams ??= new PaidTeamService(platform, () => getEngineer(platform));
+}
 
 export function getPlatform(): Promise<PlatformInstance> {
   if (shuttingDown) {
@@ -121,6 +134,10 @@ export function getPlatform(): Promise<PlatformInstance> {
         void platform.engine.tick().catch((error) => {
           fallbackLogger.warn('workflow tick failed', { err: error instanceof Error ? error.message : String(error) });
         });
+        if (paidTeamsExist(platform)) {
+          try { getPaidTeams(platform).tick(); }
+          catch { fallbackLogger.warn('Paid team recovery or dispatch is unavailable.'); }
+        }
       }, platform.config.workflow.pollIntervalMs);
       timer.unref?.();
       pollTimer = timer;
@@ -132,12 +149,14 @@ export function getPlatform(): Promise<PlatformInstance> {
 
 export async function closePlatform(): Promise<void> {
   shuttingDown = true;
-  await (await engineerPromise?.catch(() => null))?.close();
-  engineerPromise = null;
   if (pollTimer) {
     clearInterval(pollTimer);
     pollTimer = null;
   }
+  await paidTeams?.close();
+  paidTeams = undefined;
+  await (await engineerPromise?.catch(() => null))?.close();
+  engineerPromise = null;
   if (sandboxPromise) {
     const sandbox = await sandboxPromise.catch(() => null);
     await sandbox?.runner.dispose?.().catch(() => undefined);
@@ -432,6 +451,65 @@ const table: Array<{ method: string; pattern: string; regex: RegExp; keys: strin
 function add(method: string, pattern: string, handler: PathHandler): void {
   const { regex, keys } = compilePattern(pattern);
   table.push({ method, pattern, regex, keys, handler });
+}
+
+const teamRunsPath = '/api/platform/projects/:projectId/team-runs';
+const teamRequest = z.object({
+  requestId: z.string().uuid(),
+  prompt: z.string().trim().min(1).max(32000),
+  baseRevision: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+}).strict();
+
+function teamIdentity(principal: Principal, projectId: string, permission: 'read' | 'start') {
+  if (!projectId || projectId.length > 128) throw new ValidationError('Invalid projectId.');
+  requirePermission(principal, permission === 'read' ? 'project:read' : 'workflow:start', projectId);
+  if (permission === 'start') requirePermission(principal, 'project:write', projectId);
+  return { projectId, tenantId: principal.tenantId, actor: principal.userId };
+}
+
+add('GET', `${teamRunsPath}/eligibility`, async ({ res, params, principal, platform }) => {
+  const identity = teamIdentity(principal, params.projectId, 'read');
+  const latest = platform.config.auth.mode === 'jwt' && paidTeamsExist(platform) ? getPaidTeams(platform).latest(identity) : undefined;
+  const ids = latest ? { latestRunId: latest.runId,
+    ...(['succeeded', 'failed', 'canceled'].includes(latest.status) ? {} : { activeRunId: latest.runId }),
+  } : {};
+  try {
+    teamIdentity(principal, params.projectId, 'start');
+    const admission = await admitPaidTeamBuild(principal, platform.config.auth.mode);
+    const teams = getPaidTeams(platform);
+    teams.checkConfiguration();
+    const baseRevision = await teams.baseRevision(identity);
+    sendJson(res, 200, { eligible: true, workerLimit: admission.maxWorkers, baseRevision, ...ids });
+  } catch (error) {
+    if (!PlatformError.is(error)) throw error;
+    sendJson(res, 200, { eligible: false, reason: error.expose ? error.message : 'Team builds are unavailable.', ...ids });
+  }
+});
+
+add('POST', teamRunsPath, async ({ res, params, body, principal, platform }) => {
+  const identity = teamIdentity(principal, params.projectId, 'start');
+  const parsed = teamRequest.safeParse(body);
+  if (!parsed.success) throw new ValidationError('Invalid team build request.');
+  if (platform.config.auth.mode === 'jwt' && paidTeamsExist(platform)) {
+    const previous = getPaidTeams(platform).existing(identity, parsed.data);
+    if (previous) return sendJson(res, 202, { runId: previous.runId });
+  }
+  if (!expensiveRouteBucket.consume(principal.userId).allowed) throw new RateLimitError(60_000);
+  const admission = await admitPaidTeamBuild(principal, platform.config.auth.mode);
+  const teams = getPaidTeams(platform);
+  const run = await teams.start(identity, parsed.data, admission, () => assertPaidTeamRollout(identity.tenantId));
+  sendJson(res, 202, { runId: run.runId });
+});
+
+for (const method of ['GET', 'POST'] as const) {
+  add(method, `${teamRunsPath}/:runId${method === 'POST' ? '/cancel' : ''}`, async ({ res, params, principal, platform }) => {
+    const identity = teamIdentity(principal, params.projectId, method === 'POST' ? 'start' : 'read');
+    if (platform.config.auth.mode !== 'jwt') throw new ForbiddenError('Team runs require an authenticated billing account.');
+    if (!/^team_[a-f0-9]{64}$/.test(params.runId) || !paidTeamsExist(platform)) throw new NotFoundError('Team run');
+    const teams = getPaidTeams(platform);
+    const run = method === 'POST' ? teams.cancel(identity, params.runId) : teams.get(identity, params.runId);
+    sendJson(res, 200, teams.view(run));
+  });
 }
 
 

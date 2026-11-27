@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import './styles/saas.css';
+import './styles/product-polish.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

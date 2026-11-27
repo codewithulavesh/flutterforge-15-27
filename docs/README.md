@@ -15,3 +15,7 @@
 | [Historical setup reference](reference/legacy-setup.md) | Previous README, preserved for operational details; contains older architecture descriptions |
 
 Runtime project data belongs in the ignored `.flutterforge/` directory. Useful acceptance utilities belong in `scripts/acceptance/`, not inside a runtime directory.
+
+## Product delivery
+
+Follow the [product delivery plan](PRODUCT_DELIVERY_PLAN.md) for release sequencing and the [task tracker](PRODUCT_TASK_TRACKER.md) for core-product and paid-agent acceptance checks.

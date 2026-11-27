@@ -5,6 +5,8 @@ export interface VisualProperty {
   kind: 'text' | 'color';
   value: string;
 }
+export type VisualDraft = Partial<Record<VisualProperty['name'], string>>;
+
 export interface VisualWidget {
   id: string;
   path: string;
@@ -51,4 +53,20 @@ export function selectedVisualWidget(event: MessageEvent, frame: Window | null |
   const payload = message as Record<string, unknown>;
   if (payload.type !== 'flutterforge:widget-selected' || payload.sessionId !== session.sessionId || payload.revision !== session.revision || typeof payload.widgetId !== 'string') return;
   return session.widgets.find(widget => widget.id === payload.widgetId);
+}
+
+/** Drafts stay inside the instrumented preview. An empty draft restores the source values. */
+export function postVisualDraft(frame: Window | null | undefined, session: VisualSession, widget: VisualWidget, draft: VisualDraft) {
+  if (!frame) return;
+  const url = new URL(session.previewUrl);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+  const values: VisualDraft = {};
+  for (const { name } of widget.properties) {
+    const value = draft[name];
+    if (typeof value !== 'string' || value.length > 10000) continue;
+    if (name === 'color' && !/^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value)) continue;
+    values[name] = value;
+  }
+  frame.postMessage(JSON.stringify({ type: 'flutterforge:visual-draft', sessionId: session.sessionId,
+    revision: session.revision, widgetId: widget.id, ...values }), url.origin);
 }

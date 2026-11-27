@@ -22,7 +22,7 @@ async function fixture(t: any, options: { build?: () => Promise<void> } = {}) {
   return { root, service };
 }
 test('literal edits preserve surrounding Dart and escape interpolation/injection', () => {
-  assert.equal(dartString('hello $name\n"'), '"hello \\$name\\n\\\""');
+  assert.equal(dartString('hello $name\n"'), '"hello \\$name\\n\\""');
   const changed = applyVisualProperty(original, widget(), 'text', "'); evil(); // $name");
   assert.ok(changed.includes('"\'); evil(); // \\$name"'));
   assert.ok(changed.endsWith('Color(0xff123456)))); }\n'));

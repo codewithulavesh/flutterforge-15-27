@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 
 /** Pointer capture keeps resizing reliable across nested panels and touch input. */
-export function ResizeHandle({ label, value, min, max, onChange, horizontal = false }: {
-  label: string; value: number; min: number; max: number; onChange: (value: number) => void; horizontal?: boolean;
+export function ResizeHandle({ label, value, min, max, onChange, horizontal = false, trailing = false }: {
+  label: string; value: number; min: number; max: number; onChange: (value: number) => void; horizontal?: boolean; trailing?: boolean;
 }) {
   const start = useRef<{ position: number; value: number } | null>(null);
   useEffect(() => () => { document.body.classList.remove('workspace-resizing'); }, []);
@@ -17,13 +17,13 @@ export function ResizeHandle({ label, value, min, max, onChange, horizontal = fa
     onPointerMove={event => {
       if (!start.current) return;
       const delta = (horizontal ? event.clientY : event.clientX) - start.current.position;
-      onChange(clamp(start.current.value + (horizontal ? -delta : delta)));
+      onChange(clamp(start.current.value + (horizontal || trailing ? -delta : delta)));
     }}
     onLostPointerCapture={() => { start.current = null; document.body.classList.remove('workspace-resizing'); }}
     onPointerUp={event => event.currentTarget.releasePointerCapture(event.pointerId)}
     onKeyDown={event => {
-      const decrease = horizontal ? 'ArrowDown' : 'ArrowLeft';
-      const increase = horizontal ? 'ArrowUp' : 'ArrowRight';
+      const decrease = horizontal ? 'ArrowDown' : trailing ? 'ArrowRight' : 'ArrowLeft';
+      const increase = horizontal ? 'ArrowUp' : trailing ? 'ArrowLeft' : 'ArrowRight';
       if ([decrease, increase, 'Home', 'End'].includes(event.key)) {
         event.preventDefault();
         onChange(event.key === 'Home' ? min : event.key === 'End' ? max : clamp(value + (event.key === increase ? 20 : -20)));

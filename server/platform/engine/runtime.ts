@@ -27,7 +27,7 @@ import { EngineEventBus } from './events.js';
 import { ProjectMemoryStore } from './memory.js';
 import { createArtifactPort, createCheckpointPort, createEmptyDatabasePort, LazyBrowser, createPreviewPort } from './runtimePorts.js';
 import { verifyWorkspace } from './verification.js';
-import { DEFAULT_BUDGET, type ToolContext, type EngineBudgetLimits, type SpecialistRole } from './types.js';
+import { DEFAULT_BUDGET, type ToolContext, type EngineerVerification, type EngineBudgetLimits, type SpecialistRole } from './types.js';
 import type { EngineerStateType } from './state.js';
 import { resolveInside } from './paths.js';
 import { getCredentialBundle } from '../../credentials.js';
@@ -88,8 +88,63 @@ export class EngineerRuntime {
   threadId(identity: RuntimeIdentity) {
     return createHash('sha256').update(JSON.stringify([identity.tenantId, identity.projectId])).digest('hex');
   }
+  projectRoot(identity: RuntimeIdentity) {
+    return path.join(this.options.dataDir, 'engine', 'projects', this.threadId(identity));
+  }
+  async withTeamCommit<T>(identity: RuntimeIdentity, signal: AbortSignal, work: (context: {
+    root: string; signal: AbortSignal; fence: () => Promise<void>; preview: EngineerPreview; checkpoints: ToolContext['checkpoints'];
+    recordVerification: (verification: EngineerVerification) => Promise<void>;
+  }) => Promise<T>): Promise<T> {
+    const row = await this.row(identity);
+    const lease = `team:${randomUUID()}`;
+    const root = this.projectRoot(identity);
+    const abort = new AbortController();
+    const combined = AbortSignal.any([signal, abort.signal]);
+    const fence = async () => {
+      combined.throwIfAborted();
+      const now = Date.now();
+      const renewed = await this.options.db.run('UPDATE engineer_threads SET expires = ? WHERE id = ? AND lease = ? AND expires > ?', now + 120_000, row.id, lease, now);
+      if (!renewed.changes || !await this.admission.renew(row.id, lease)) throw new ConflictError('The team run lost its project lease.');
+      combined.throwIfAborted();
+    };
+    signal.throwIfAborted();
+    await this.admission.acquire(row.id, identity.tenantId, lease);
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
+    try {
+      const now = Date.now();
+      const claimed = await this.options.db.run(`UPDATE engineer_threads SET lease = ?, expires = ? WHERE id = ?
+        AND status NOT IN ('paused','awaiting_approval','interrupted')
+        AND (lease IS NULL OR (lease LIKE 'team:%' AND expires <= ?))`, lease, now + 120_000, row.id, now);
+      if (!claimed.changes) throw new ConflictError('Finish the current project operation before integrating team changes.');
+      heartbeat = setInterval(() => void fence().catch(error => abort.abort(error)), 10_000);
+      heartbeat.unref();
+      this.visualEditors.get(row.id)?.editor.invalidate();
+      let preview = this.previews.get(row.id);
+      if (!preview) { preview = new EngineerPreview(identity.projectId, root); this.previews.set(row.id, preview); }
+      return await work({ root, signal: combined, fence, preview, checkpoints: createCheckpointPort(this.options.dataDir, row.id, root),
+        recordVerification: async verification => {
+          await this.graph.updateState({ configurable: { thread_id: row.id } }, {
+            verification, verificationRequired: false, changedFiles: new Overwrite([]),
+          });
+        },
+      });
+    } finally {
+      if (heartbeat) clearInterval(heartbeat);
+      try { await this.options.db.run('UPDATE engineer_threads SET lease = NULL, expires = 0 WHERE id = ? AND lease = ?', row.id, lease); }
+      finally { await this.admission.release(row.id, lease); }
+    }
+  }
   async row(identity: RuntimeIdentity): Promise<ThreadRow> {
-    const row = await this.options.db.get<ThreadRow>('SELECT * FROM engineer_threads WHERE id = ? AND tenant_id = ? AND project_id = ?', this.threadId(identity), identity.tenantId, identity.projectId);
+    const id = this.threadId(identity);
+    const read = () => this.options.db.get<ThreadRow>('SELECT * FROM engineer_threads WHERE id = ? AND tenant_id = ? AND project_id = ?', id, identity.tenantId, identity.projectId);
+    let row = await read();
+    const now = Date.now();
+    if (row?.lease?.startsWith('team:') && row.expires <= now) {
+      // Team recovery owns its own scheduler. A lost team process must never
+      // turn the last single-engineer thread into a permanently interrupted run.
+      await this.options.db.run('UPDATE engineer_threads SET lease = NULL, expires = 0 WHERE id = ? AND lease = ? AND expires <= ?', id, row.lease, now);
+      row = await read();
+    }
     if (!row) throw new NotFoundError('Engineer thread');
     return row;
   }
@@ -171,6 +226,14 @@ export class EngineerRuntime {
     return this.launch(identity, async context => {
       await runImages(this.options.dataDir, id, context.runId).save(images);
       const existing = await this.graph.getState({ configurable: { thread_id: id } });
+      const previous = existing.values;
+      const continueBuild = executionMode === 'build' && previous.executionMode === 'build' &&
+        previous.objective === prompt && previous.status === 'failed' &&
+        /model-call budget exhausted/i.test(previous.error ?? '');
+      const continuation = continueBuild ? [
+        'Continue the previous interrupted build from the current source. Check whether the existing implementation already satisfies the brief before making changes. Prioritize remaining failures and use complete_project once ready.',
+        String(previous.finalSummary ?? '').slice(0, 1200),
+      ] : [];
       // Existing workspaces are authoritative; never overwrite them with a stale browser snapshot.
       if (executionMode === 'build' && (!existing.values.project || (existing.values.executionMode === 'chat' && (await fs.readdir(context.projectRoot)).length === 0))) {
         if (files.length > 3000 || files.reduce((n, f) => n + Buffer.byteLength(f.content), 0) > 32 * 1024 * 1024) throw new ValidationError('Initial project snapshot is too large.');
@@ -188,7 +251,7 @@ export class EngineerRuntime {
         startedAt: Date.now(), budget, usage: new Overwrite(emptyUsage), changedFiles: new Overwrite([]), diagnostics: new Overwrite([]),
         toolCalls: new Overwrite([]), verification: null, verificationRequired: executionMode === 'build', verifyAttempts: 0,
         pendingToolCalls: [], approvedToolCallIds: [], deniedToolCallIds: [], pendingInstructions: [], status: 'reasoning', error: null, finalSummary: '', cancellationRequested: false, approvalRequest: null,
-        memoryContext: new Overwrite([...(await context.memory.list(identity.projectId)).map(m => m.content), ...await listProjectConnectorContext(this.options.db, identity), projectSkillContext(settings.skills), ...productContext]) };
+        memoryContext: new Overwrite([...(await context.memory.list(identity.projectId)).map(m => m.content), ...await listProjectConnectorContext(this.options.db, identity), projectSkillContext(settings.skills), ...productContext, ...continuation]) };
     }, false, milestone, budget.maxWallMs);
   }
   async build(identity: RuntimeIdentity) {
@@ -230,10 +293,17 @@ export class EngineerRuntime {
       if (!entry) {
         const preview = new EngineerPreview(identity.projectId, root);
         const abort = new AbortController();
-        const sandbox: SandboxRunner = { run: async (command, options) => {
+        const withWorker = async <T>(operation: (worker: SandboxRunner) => Promise<T>) => {
           const worker = this.options.sandbox ? await this.options.sandbox(root) : (await createSandboxRunner({ workspaceRoot: root, mode: 'docker', requireIsolation: true, network: 'bridge', limits: { memoryMb: 2048, cpuCores: 2, pidsLimit: 256 } })).runner;
-          try { return await worker.run(command, options); } finally { await worker.dispose?.(); }
-        } };
+          try { return await operation(worker); } finally { await worker.dispose?.(); }
+        };
+        const sandbox: SandboxRunner = {
+          run: (command, options) => withWorker(worker => worker.run(command, options)),
+          runVisualParser: (stdin, options) => withWorker(worker => {
+            if (!worker.runVisualParser) throw new Error('The isolated visual parser is unavailable.');
+            return worker.runVisualParser(stdin, options);
+          }),
+        };
         entry = { preview, abort, editor: new FlutterVisualEditor({ projectRoot: root, sandbox, publish: buildRoot => preview.publish(buildRoot), signal: abort.signal }) };
         this.visualEditors.set(row.id, entry);
       }

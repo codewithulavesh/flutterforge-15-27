@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { validateProjectFiles, pubspecPackageName, declaredDependencies } from './preWriteValidator';
 
 const pubspec = (name: string, extra = '') => `name: ${name}

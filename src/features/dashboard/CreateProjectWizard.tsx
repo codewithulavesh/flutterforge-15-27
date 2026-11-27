@@ -17,12 +17,10 @@ import {
   HardDrive,
 } from 'lucide-react';
 import { useProjectStore } from '@/stores/project.store';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { TEMPLATES } from '@/utils/constants';
 import { detectSupabaseNeed } from '@/utils/backendNeed';
-import { toast } from '@/components/ui/Toast';
+import { toast } from '@/components/ui/toast-events';
 import { cn } from '@/utils/cn';
 import type { Template } from '@/types';
 
@@ -63,11 +61,11 @@ function SettingSelect({
   const id = useId();
   return (
     <div>
-      <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#bfc0ce]" htmlFor={id}>
+      <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--fb-muted)]" htmlFor={id}>
         {label}
       </label>
       <select
-        className="h-10 w-full rounded-xl border border-[rgba(250,250,250,0.14)] bg-[#141414] px-3 text-[12.5px] text-[#fafafa] outline-none transition-all focus:border-[var(--fb-lime)] focus:ring-1 focus:ring-[var(--fb-lime)]"
+        className="h-10 w-full rounded-xl border border-[var(--fb-line)] bg-[var(--fb-card)] px-3 text-[12.5px] text-[var(--fb-ink)] outline-none transition-all focus:border-[var(--fb-lime)] focus:ring-1 focus:ring-[var(--fb-lime)]"
         id={id}
         onChange={(e) => onChange(e.target.value)}
         value={value}
@@ -225,7 +223,7 @@ export function CreateProjectWizard({
       } catch {
         // private mode / storage unavailable — route state still works
       }
-      toast('success', `Created ${finalName}! Generating app...`);
+      toast('success', `Created ${finalName}. Opening your workspace…`);
       navigate(`/project/${project.id}`, {
         state: {
           initialPrompt: finalPrompt,
@@ -251,6 +249,7 @@ export function CreateProjectWizard({
   }
 
   function handleClose() {
+    if (loading) return;
     reset();
     onClose();
   }
@@ -273,17 +272,17 @@ export function CreateProjectWizard({
           <section>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <label
-                className="font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--fb-lime)]"
+                className="font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--dash-accent-text,var(--fb-lime))]"
                 htmlFor={promptId}
               >
                 What do you want to build?
               </label>
-              <span className="hidden font-mono text-[10px] uppercase tracking-wider text-[#bfc0ce] sm:inline">
+              <span className="hidden font-mono text-[10px] uppercase tracking-wider text-[var(--fb-muted)] sm:inline">
                 {isMac ? '⌘' : 'Ctrl'} + Enter to generate
               </span>
             </div>
             <textarea
-              className="min-h-[110px] w-full resize-none rounded-2xl border border-[rgba(250,250,250,0.14)] bg-white/5 p-3.5 text-base leading-relaxed text-[#fafafa] placeholder:text-[rgba(250,250,250,0.35)] outline-none transition-all focus:border-[var(--fb-lime)] focus:ring-2 focus:ring-[var(--fb-lime)]/20 sm:min-h-[100px] sm:text-sm"
+              className="min-h-[110px] w-full resize-none rounded-2xl border border-[var(--fb-line)] bg-[var(--fb-soft)] p-3.5 text-base leading-relaxed text-[var(--fb-ink)] placeholder:text-[var(--fb-muted)] outline-none transition-all focus:border-[var(--fb-lime)] focus:ring-2 focus:ring-[var(--fb-lime)]/20 sm:min-h-[100px] sm:text-sm"
               id={promptId}
               maxLength={MAX_PROMPT}
               onChange={(e) => setPrompt(e.target.value)}
@@ -293,9 +292,9 @@ export function CreateProjectWizard({
               rows={4}
               value={prompt}
             />
-            <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#bfc0ce]">
+            <div className="mt-1.5 flex items-center justify-between text-[11px] text-[var(--fb-muted)]">
               <span>The more specific you are, the better the first build.</span>
-              <span className={cn('font-mono tabular-nums', remaining < 100 ? 'font-semibold text-rose-400' : 'text-[#bfc0ce]')}>
+              <span className={cn('font-mono tabular-nums', remaining < 100 ? 'font-semibold text-rose-400' : 'text-[var(--fb-muted)]')}>
                 {prompt.length}/{MAX_PROMPT}
               </span>
             </div>
@@ -304,13 +303,13 @@ export function CreateProjectWizard({
           {/* App name */}
           <section>
             <label
-              className="mb-1.5 block font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--fb-lime)]"
+              className="mb-1.5 block font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--dash-accent-text,var(--fb-lime))]"
               htmlFor={`${promptId}-name`}
             >
-              App name <span className="font-normal normal-case tracking-normal text-[#bfc0ce]">(optional)</span>
+              App name <span className="font-normal normal-case tracking-normal text-[var(--fb-muted)]">(optional)</span>
             </label>
             <input
-              className="h-11 w-full rounded-xl border border-[rgba(250,250,250,0.14)] bg-white/5 px-3.5 text-[13.5px] text-[#fafafa] placeholder:text-[rgba(250,250,250,0.35)] outline-none transition-all focus:border-[var(--fb-lime)] focus:ring-2 focus:ring-[var(--fb-lime)]/20"
+              className="h-11 w-full rounded-xl border border-[var(--fb-line)] bg-[var(--fb-soft)] px-3.5 text-[13.5px] text-[var(--fb-ink)] placeholder:text-[var(--fb-muted)] outline-none transition-all focus:border-[var(--fb-lime)] focus:ring-2 focus:ring-[var(--fb-lime)]/20"
               id={`${promptId}-name`}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. ShopFlow, HabitPulse"
@@ -321,11 +320,11 @@ export function CreateProjectWizard({
           {/* Archetypes */}
           <section>
             <div className="mb-2 flex items-center justify-between">
-              <span className="font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--fb-lime)]">
+              <span className="font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--dash-accent-text,var(--fb-lime))]">
                 Start from an archetype
               </span>
               {selectedTemplate.id !== 'blank' && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fb-lime)]/30 bg-[var(--fb-lime)]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--fb-lime)]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fb-lime)]/30 bg-[var(--fb-lime)]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--dash-accent-text,var(--fb-lime))]">
                   <span className="h-1 w-1 rounded-full bg-[var(--fb-lime)]" />
                   {selectedTemplate.name}
                 </span>
@@ -347,8 +346,8 @@ export function CreateProjectWizard({
                     className={cn(
                       'group flex min-h-[46px] items-center gap-2.5 rounded-[16px] border px-3 py-2 text-left text-xs transition-all',
                       isSelected
-                        ? 'border-[var(--fb-lime)] bg-[var(--fb-lime)]/15 font-bold text-[#fafafa] shadow-[0_0_16px_-2px_rgba(244,182,141,0.25)]'
-                        : 'border-[rgba(250,250,250,0.12)] bg-white/5 font-medium text-[rgba(250,250,250,0.85)] hover:-translate-y-px hover:border-[rgba(250,250,250,0.25)] hover:bg-white/10 hover:text-white',
+                        ? 'border-[var(--fb-lime)] bg-[var(--fb-lime)]/15 font-bold text-[var(--fb-ink)] shadow-sm'
+                        : 'border-[var(--fb-line)] bg-[var(--fb-soft)] font-medium text-[var(--fb-muted)] hover:-translate-y-px hover:border-[var(--fb-line)] hover:bg-[var(--fb-elevated)] hover:text-[var(--fb-ink)]',
                     )}
                     key={tpl.id}
                     onClick={() => handleSelectTemplate(tpl)}
@@ -360,7 +359,7 @@ export function CreateProjectWizard({
                         'flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors',
                         isSelected
                           ? 'bg-[var(--fb-lime)] text-[#141414] shadow-sm'
-                          : 'border border-[rgba(250,250,250,0.1)] bg-white/5 text-[#bfc0ce] group-hover:text-white',
+                          : 'border border-[var(--fb-line)] bg-[var(--fb-soft)] text-[var(--fb-muted)] group-hover:text-[var(--fb-ink)]',
                       )}
                     >
                       <Icon size={14} className={isSelected ? 'text-[#141414]' : undefined} />
@@ -373,27 +372,27 @@ export function CreateProjectWizard({
           </section>
 
           {/* Settings */}
-          <section className="rounded-2xl border border-[rgba(250,250,250,0.12)] bg-white/5 overflow-hidden transition-colors">
+          <section className="rounded-2xl border border-[var(--fb-line)] bg-[var(--fb-soft)] overflow-hidden transition-colors">
             <button
               aria-controls={advancedId}
               aria-expanded={showAdvanced}
-              className="flex min-h-[46px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-xs font-medium text-[rgba(250,250,250,0.85)] transition-colors hover:text-white hover:bg-white/5"
+              className="flex min-h-[46px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-xs font-medium text-[var(--fb-muted)] transition-colors hover:text-[var(--fb-ink)] hover:bg-[var(--fb-soft)]"
               onClick={() => setShowAdvanced((v) => !v)}
               type="button"
             >
               <span className="flex min-w-0 items-center gap-2">
-                <Layers className="shrink-0 text-[var(--fb-lime)]" size={14} />
-                <span className="shrink-0 font-semibold text-white">Settings</span>
-                <span className="truncate font-mono text-[10.5px] text-[#bfc0ce]">{settingsSummary}</span>
+                <Layers className="shrink-0 text-[var(--dash-accent-text,var(--fb-lime))]" size={14} />
+                <span className="shrink-0 font-semibold text-[var(--fb-ink)]">Settings</span>
+                <span className="truncate font-mono text-[10.5px] text-[var(--fb-muted)]">{settingsSummary}</span>
               </span>
               <ChevronDown
-                className={cn('shrink-0 text-[#bfc0ce] transition-transform duration-200', showAdvanced && 'rotate-180 text-[var(--fb-lime)]')}
+                className={cn('shrink-0 text-[var(--fb-muted)] transition-transform duration-200', showAdvanced && 'rotate-180 text-[var(--dash-accent-text,var(--fb-lime))]')}
                 size={14}
               />
             </button>
 
             {showAdvanced && (
-              <div className="ff-fade-in space-y-3.5 border-t border-[rgba(250,250,250,0.1)] p-3.5" id={advancedId}>
+              <div className="ff-fade-in space-y-3.5 border-t border-[var(--fb-line)] p-3.5" id={advancedId}>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <SettingSelect label="State management" onChange={setStateManagement} value={stateManagement}>
                     <option value="provider">Provider</option>
@@ -436,14 +435,14 @@ export function CreateProjectWizard({
                   className={cn(
                     'flex items-start gap-2.5 rounded-xl px-3 py-2.5 text-[11px] leading-relaxed',
                     willUseSupabase
-                      ? 'border border-[var(--fb-lime)]/30 bg-[var(--fb-lime)]/10 text-[var(--fb-lime)]'
-                      : 'border border-[rgba(250,250,250,0.12)] bg-white/5 text-[rgba(250,250,250,0.7)]',
+                      ? 'border border-[var(--fb-lime)]/30 bg-[var(--fb-lime)]/10 text-[var(--dash-accent-text,var(--fb-lime))]'
+                      : 'border border-[var(--fb-line)] bg-[var(--fb-soft)] text-[var(--fb-muted)]',
                   )}
                 >
                   {willUseSupabase ? (
-                    <Database className="mt-0.5 shrink-0 text-[var(--fb-lime)]" size={14} />
+                    <Database className="mt-0.5 shrink-0 text-[var(--dash-accent-text,var(--fb-lime))]" size={14} />
                   ) : (
-                    <HardDrive className="mt-0.5 shrink-0 text-[#bfc0ce]" size={14} />
+                    <HardDrive className="mt-0.5 shrink-0 text-[var(--fb-muted)]" size={14} />
                   )}
                   <span>
                     {willUseSupabase
@@ -458,10 +457,11 @@ export function CreateProjectWizard({
         </div>
 
         {/* Footer */}
-        <div className="mt-5 flex flex-col-reverse gap-2.5 border-t border-[rgba(250,250,250,0.12)] pt-4 sm:flex-row sm:items-center sm:justify-end">
+        <div className="mt-5 flex flex-col-reverse gap-2.5 border-t border-[var(--fb-line)] pt-4 sm:flex-row sm:items-center sm:justify-end">
           <button
-            className="inline-flex h-10 w-full items-center justify-center rounded-full border border-[rgba(250,250,250,0.25)] bg-transparent px-5 text-xs font-bold uppercase tracking-wider text-white transition-all hover:bg-white/10 sm:w-auto"
+            className="inline-flex h-10 w-full items-center justify-center rounded-full border border-[var(--fb-line)] bg-transparent px-5 text-xs font-bold uppercase tracking-wider text-[var(--fb-ink)] transition-all hover:bg-[var(--fb-elevated)] sm:w-auto"
             onClick={handleClose}
+            disabled={loading}
             type="button"
           >
             Cancel

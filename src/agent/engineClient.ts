@@ -24,15 +24,21 @@ async function headers() {
   const { data } = await supabase.auth.getSession();
   return { 'Content-Type': 'application/json', ...(data.session?.access_token ? { Authorization: `Bearer ${data.session.access_token}` } : {}) };
 }
-const endpoint = (id: string, operation: string) => `/api/platform/engine/projects/${encodeURIComponent(id)}/${operation}`;
-export async function engineerRequest<T>(projectId: string, operation: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(endpoint(projectId, operation), {
+const endpoint = (id: string, operation: string): `/api/platform/${string}` => `/api/platform/engine/projects/${encodeURIComponent(id)}/${operation}`;
+export async function platformRequest<T>(path: `/api/platform/${string}`, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(path, {
     method: body === undefined ? 'GET' : 'POST', headers: await headers(), signal,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const result = await response.json().catch(() => ({ error: 'The engine returned an invalid response. Check that the backend is running.' }));
+  const result = await response.json().catch(() => {
+    throw new EngineerRequestError('The engine returned an invalid response. Check that the backend is running.', response.ok ? 502 : response.status);
+  });
+  if (result === null || typeof result !== 'object') throw new EngineerRequestError('The engine returned an invalid response.', response.ok ? 502 : response.status);
   if (!response.ok) throw new EngineerRequestError(result.error?.message ?? result.error ?? `Engineer request failed (${response.status})`, response.status);
   return result as T;
+}
+export function engineerRequest<T>(projectId: string, operation: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  return platformRequest(endpoint(projectId, operation), body, signal);
 }
 
 export function requestProjectPlan(

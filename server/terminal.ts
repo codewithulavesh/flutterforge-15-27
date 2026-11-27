@@ -91,7 +91,7 @@ function unsafeMetacharacters(raw: string): string | null {
  * arguments must not contain any shell metacharacter even when quoted.
  */
 function strictMetacharacter(raw: string): string | null {
-  const match = raw.match(/[;&|<>`$(){}\[\]*?!\\\0\r\n]/);
+  const match = raw.match(/[;&|<>`$(){}[\]*?!\\\0\r\n]/);
   return match ? match[0] : null;
 }
 

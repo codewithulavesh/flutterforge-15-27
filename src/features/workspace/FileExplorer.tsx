@@ -23,7 +23,7 @@ import { useWorkspaceStore } from '@/stores/workspace.store';
 import { buildFileTree, getFileExtension } from '@/utils/fileTree';
 import type { TreeNode } from '@/types';
 import { cn } from '@/utils/cn';
-import { toast } from '@/components/ui/Toast';
+import { toast } from '@/components/ui/toast-events';
 
 function getFileIcon(path: string) {
   const ext = getFileExtension(path);

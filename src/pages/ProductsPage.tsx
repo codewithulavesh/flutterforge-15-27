@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { usePageReveal } from '@/hooks/usePageReveal';
+import { useLandingMenu } from './useLandingMenu';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDownRight, ArrowRight, Check, ChevronDown, Code2, Eye, Layers, Menu, Sparkles, Wand2, X, Zap } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, Check, Code2, Eye, Layers, Menu, Sparkles, Wand2, X, Zap } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
@@ -22,9 +24,10 @@ const CAPABILITIES = [
 ];
 
 export function ProductsPage() {
+  const revealRef = usePageReveal();
   const session = useAuthStore(s => s.session);
   const reduced = useReducedMotion() ?? false;
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { menuOpen, setMenuOpen, navigation, trigger } = useLandingMenu();
   const workspace = session ? '/dashboard' : '/signup';
   const action = session ? 'Open studio' : 'Try for free';
 
@@ -42,7 +45,7 @@ export function ProductsPage() {
   }, [reduced]);
 
   return (
-    <div className="lv-page" data-reduced-motion={reduced || undefined}>
+    <div ref={revealRef} className="lv-page" data-reduced-motion={reduced || undefined}>
       <a className="lv-skip" href="#lv-main">Skip to main content</a>
       <div className="lv-frame lv-frame--top" aria-hidden="true" />
       <div className="lv-frame lv-frame--bottom" aria-hidden="true" />
@@ -56,7 +59,7 @@ export function ProductsPage() {
       <header className="lv-header">
         <div className="lv-header-inner">
           <Link className="lv-brand" to="/" aria-label="FlutterForge home"><span className="lv-brand-dot" aria-hidden="true" /><span>FlutterForge</span></Link>
-          <nav className="lv-nav" aria-label="Landing navigation" data-open={menuOpen || undefined}>
+          <nav ref={navigation} id="landing-navigation" onClick={() => setMenuOpen(false)} className="lv-nav" aria-label="Landing navigation" data-open={menuOpen || undefined}>
             <Link to="/products">Products</Link>
             <Link to="/resources">Resources</Link>
             <Link className="lv-nav-extra" to="/agents">Agents</Link>
@@ -68,7 +71,7 @@ export function ProductsPage() {
             <Link className="lv-signin" to="/login">Sign in</Link>
             <Link className="lv-ref-cta lv-header-cta" to={workspace}><span>{action}</span><span className="lv-ref-cta-icon"><ArrowDownRight size={17} aria-hidden="true" /></span></Link>
           </nav>
-          <button type="button" className="lv-menu-toggle" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen(v => !v)}>
+          <button type="button" ref={trigger} aria-controls="landing-navigation" className="lv-menu-toggle" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen(v => !v)}>
             {menuOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
           </button>
         </div>

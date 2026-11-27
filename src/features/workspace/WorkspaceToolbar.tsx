@@ -1,4 +1,3 @@
-import { engineerRequest } from '@/agent/engineClient';
 import { useNavigate } from 'react-router-dom';
 import {
   SlidersHorizontal,
@@ -13,15 +12,15 @@ import {
   MoreHorizontal,
   Package,
   Play,
+  MessageSquare,
+  CheckCircle2,
+  AlertCircle,
   Settings as SettingsIcon,
   Sparkles,
   Loader2,
   TerminalSquare,
-  RotateCw,
   Hammer,
   Download,
-  MessageSquarePlus,
-  Copy,
   RotateCcw,
   FolderOpen,
   Command,
@@ -31,12 +30,11 @@ import {
 } from 'lucide-react';
 import { useWorkspaceStore } from '@/stores/workspace.store';
 import { useProjectStore } from '@/stores/project.store';
-import { useTerminalStore } from '@/stores/terminal.store';
+import { useProjectBuild } from './useProjectBuild';
 import { BrandLogo } from '@/components/BrandLogo';
 import { getProjectWorkspacePath } from '@/utils/previewWorkspace';
-import { Button } from '@/components/ui/Button';
 import { Dropdown, DropdownItem } from '@/components/ui/Dropdown';
-import { toast } from '@/components/ui/Toast';
+import { toast } from '@/components/ui/toast-events';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { downloadProjectZip, formatBytes } from '@/utils/exportProject';
 import { SIDEBAR_SECTIONS } from '@/utils/constants';
@@ -66,8 +64,20 @@ const WORKSPACE_NAV_ITEMS = SIDEBAR_SECTIONS.reduce<Array<{ id: string; label: s
 export function WorkspaceToolbar() {
   const navigate = useNavigate();
   const { currentProject, files } = useProjectStore();
-  const { activeView, setActiveView, setCommandPaletteOpen, layoutMode, setLayoutMode } = useWorkspaceStore();
-  const { setBuilding, addBuildLog, clearBuildLogs, isBuilding } = useTerminalStore();
+  const { activeView, setActiveView, setCommandPaletteOpen, layoutMode, setLayoutMode, setBottomPanelTab } = useWorkspaceStore();
+  const { build, canBuild, running, waiting, dirty, state, error } = useProjectBuild();
+  const preview = state?.preview?.status === 'running' ? state.preview.url : null;
+  const verified = preview && state?.verification?.passed && state.verification.previewUrl === preview;
+  const status = waiting ? 'Execution needs your review'
+    : running ? 'Project execution in progress'
+    : dirty ? 'Unsaved source changes'
+    : error ? 'Build status unavailable'
+    : state?.status === 'failed' ? 'The latest build failed'
+    : verified ? 'Verified preview ready'
+    : preview ? 'Earlier preview available'
+    : state ? 'Ready to build' : 'Start by describing your app';
+  const StatusIcon = running ? Loader2 : waiting || dirty || error || state?.status === 'failed' ? AlertCircle
+    : verified ? CheckCircle2 : Circle;
 
   const selectedLayout = layoutMode === 'focus' ? 'focus' : activeView === 'code' ? (layoutMode === 'split' ? 'split' : 'code') : activeView === 'preview' ? 'build' : null;
   const hasSecondaryActiveView = WORKSPACE_NAV_ITEMS.some(
@@ -100,19 +110,14 @@ export function WorkspaceToolbar() {
     if (result && !result.ok) toast('error', result.error || 'Could not open the folder.');
   }
 
-  function dispatchChat(action: string) {
+  function retryLastRequest() {
     setActiveView('ai-builder');
-    window.setTimeout(() => window.dispatchEvent(new CustomEvent(action)), 100);
+    window.dispatchEvent(new Event('ff:retry-last'));
   }
 
   async function handleBuild() {
-    if (!currentProject || isBuilding) return;
-    setBuilding(true); clearBuildLogs(); setActiveView('preview');
-    try {
-      await engineerRequest(currentProject.id, 'build', {});
-      addBuildLog('Build started. Follow verification in the preview.');
-    } catch (error) { toast('error', error instanceof Error ? error.message : 'Build failed.'); }
-    finally { setBuilding(false); }
+    try { await build(() => setLayoutMode('build')); }
+    catch (error) { toast('error', error instanceof Error ? error.message : 'Build failed.'); }
   }
 
   return (
@@ -122,6 +127,7 @@ export function WorkspaceToolbar() {
         {/* ── Left: logo + project name ─────────────────────── */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
+            aria-label="Back to project dashboard"
             onClick={() => navigate('/dashboard')}
             className="group flex items-center gap-2.5 rounded-[14px] px-2 py-1.5 transition-colors hover:bg-[rgba(248,255,248,0.07)]"
           >
@@ -130,7 +136,7 @@ export function WorkspaceToolbar() {
               <span className="max-w-24 truncate text-[13px] font-semibold text-[var(--studio-text)] sm:max-w-36" >
                 {currentProject?.name ?? 'FlutterForge'}
               </span>
-              <span className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--studio-muted)]">Workspace</span>
+              <span className="mt-1 text-[11px] text-[var(--studio-muted)]">FlutterForge Studio</span>
             </div>
           </button>
 
@@ -170,9 +176,7 @@ export function WorkspaceToolbar() {
                   </DropdownItem>
                 );
               })}
-              <DropdownItem icon={<MessageSquarePlus size={14} />} onClick={() => dispatchChat('ff:new-chat')}>New chat</DropdownItem>
-              <DropdownItem icon={<Copy size={14} />} onClick={() => dispatchChat('ff:copy-last')}>Copy last response</DropdownItem>
-              <DropdownItem icon={<RotateCcw size={14} />} onClick={() => dispatchChat('ff:retry-last')}>Retry last response</DropdownItem>
+              <DropdownItem icon={<RotateCcw size={14} />} onClick={retryLastRequest}>Retry last request</DropdownItem>
               {window.flutterforgeDesktop?.isDesktop && (
                 <DropdownItem icon={<FolderOpen size={14} />} onClick={() => void openProjectFolder()}>Open project folder</DropdownItem>
               )}
@@ -192,44 +196,43 @@ export function WorkspaceToolbar() {
             <kbd className="rounded-full border border-[rgba(248,255,248,0.12)] px-1.5 py-0.5 font-mono text-[9px]">⌘K</kbd>
           </button>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<RotateCw size={13} />}
-            onClick={handleBuild}
-            disabled={isBuilding || !currentProject}
-            className="hidden md:flex text-[var(--studio-muted)] hover:text-[var(--studio-text)] border-[rgba(248,255,248,0.12)] hover:border-[rgba(248,255,248,0.25)] hover:bg-[rgba(248,255,248,0.07)]"
-          >
-            <span className="hidden lg:inline">Rebuild</span>
-          </Button>
-
           <button
             onClick={handleBuild}
-            disabled={isBuilding || !currentProject}
+            disabled={!canBuild}
             className="workspace-build-action flex items-center gap-2 h-9 px-4 rounded-full bg-[var(--studio-accent)] text-[var(--studio-surface)] text-[11px] font-bold transition-all hover:brightness-105 hover:-translate-y-px active:scale-95 shadow-sm"
           >
-            {isBuilding ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
-            <span>{isBuilding ? 'Building…' : 'Build app'}</span>
+            {running ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
+            <span>{running ? 'Working…' : 'Build app'}</span>
           </button>
 
           <Dropdown
             trigger={
               <button
-                aria-label="Build options"
+                aria-label="Download options"
                 className="p-2 rounded-full text-[var(--studio-muted)] hover:bg-[rgba(248,255,248,0.07)] hover:text-[var(--studio-text)] transition-colors border border-transparent hover:border-[rgba(248,255,248,0.12)]"
               >
-                <Hammer size={13} />
+                <Download size={13} />
               </button>
             }
           >
-            <DropdownItem icon={<Hammer size={14} />} onClick={handleBuild}>
-              Build Flutter Web
-            </DropdownItem>
             <DropdownItem icon={<Download size={14} />} onClick={handleExportZip}>
               Export as ZIP
             </DropdownItem>
           </Dropdown>
         </div>
+      </div>
+      <div className="workspace-workflow">
+        <div className="workspace-workflow-status" role="status">
+          <StatusIcon size={15} className={running ? 'animate-spin' : undefined} />
+          <span>{status}</span>
+          {state?.status === 'failed' && !running && <button className="workspace-workflow-details" type="button" onClick={() => { setLayoutMode('build'); setBottomPanelTab('build'); }}>View output</button>}
+        </div>
+        <nav className="workspace-workflow-actions" aria-label="Project workflow">
+          <button aria-current={activeView === 'ai-builder' ? 'page' : undefined} onClick={() => setActiveView('ai-builder')}><MessageSquare size={14} /> AI Chat</button>
+          <button aria-current={activeView === 'preview' ? 'page' : undefined} onClick={() => setLayoutMode('build')}><Eye size={14} /> Preview</button>
+          <button aria-current={activeView === 'terminal' ? 'page' : undefined} onClick={() => setActiveView('terminal')}><TerminalSquare size={14} /> Terminal</button>
+          <button aria-current={activeView === 'export' ? 'page' : undefined} onClick={() => setActiveView('export')}><Download size={14} /> Export</button>
+        </nav>
       </div>
     </header>
   );

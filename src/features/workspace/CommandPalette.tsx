@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Circle, Download, Eye, FolderOpen, Hammer, Package, Search, Sparkles, SquarePlus, TerminalSquare, type LucideIcon } from 'lucide-react';
 import { useWorkspaceStore } from '@/stores/workspace.store';
 import { COMMAND_PALETTE_COMMANDS } from '@/utils/constants';
-import { toast } from '@/components/ui/Toast';
+import { toast } from '@/components/ui/toast-events';
 import { useProjectStore } from '@/stores/project.store';
 import { usePreviewStore } from '@/stores/preview.store';
 import { cn } from '@/utils/cn';

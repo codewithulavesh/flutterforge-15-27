@@ -8,7 +8,7 @@ import editorWorker from 'monaco-editor/editor/editor.worker?worker';
 import { FileCode2, X, Save } from 'lucide-react';
 import { useProjectStore } from '@/stores/project.store';
 import { useWorkspaceStore } from '@/stores/workspace.store';
-import { toast } from '@/components/ui/Toast';
+import { toast } from '@/components/ui/toast-events';
 import { Skeleton, SkeletonLines } from '@/components/ui/Skeleton';
 import { useThemeStore } from '@/stores/theme.store';
 import { cn } from '@/utils/cn';

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Package, Plus, Trash2, Search, CheckCircle2 } from 'lucide-react';
 import { useProjectStore } from '@/stores/project.store';
-import { toast } from '@/components/ui/Toast';
+import { toast } from '@/components/ui/toast-events';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';

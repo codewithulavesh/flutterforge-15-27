@@ -1,3 +1,4 @@
+import { useLandingMenu } from './useLandingMenu';
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -22,19 +23,18 @@ import { PromptLauncher3 } from '@/components/landing/PromptLauncher3';
 import './lime-landing.css';
 
 const ASSETS = '/landing-v2/';
-const BG = `${ASSETS}ff-bg.jpg`;
-const DASHBOARD = `${ASSETS}rbp-dashboard.png`;
+const STUDIO_IMAGE = '/assets/landing/flutterforge-studio-campus.png';
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 const LOGOS = [
-  { name: 'Acme Corp', file: 'acmecorp' },
-  { name: 'Altshift', file: 'altshift' },
-  { name: 'Biosynthesis', file: 'biosynthesis' },
-  { name: 'Boltshift', file: 'boltshift' },
-  { name: 'Capsule', file: 'capsule' },
-  { name: 'Catalog', file: 'catalog' },
-  { name: 'Cloudwatch', file: 'cloudwatch' },
-  { name: 'Commandr', file: 'commandr' },
+  'Acme Corp',
+  'Build Fast',
+  'Ship Real',
+  'AI Native',
+  'Live Preview',
+  'Clean Code',
+  'Flutter First',
+  'Production Ready',
 ] as const;
 
 const STATEMENT = [
@@ -54,7 +54,7 @@ const SMALL_AVATARS = [
 const REVIEWS = [
   {
     name: 'Jennifer Walsh',
-    title: 'Product Lead @ Commandr',
+    title: 'Product Lead @ Acme Corp',
     avatar: 'photo-1600481453173-55f6a844a4ea',
     quote: 'FlutterForge took us from a rough app idea to a working Flutter prototype in hours. The live preview and generated code made iteration incredibly fast.',
   },
@@ -180,20 +180,13 @@ function Statement() {
 
 function LogoMarquee() {
   return (
-    <div className="lv-logo-marquee" aria-label="Trusted companies">
+    <div className="lv-logo-marquee" aria-label="Trusted by builders">
       <div className="lv-logo-track">
         {[0, 1].map(copy => (
           <ul key={copy} aria-hidden={copy === 1 || undefined}>
-            {LOGOS.map(logo => (
-              <li key={`${copy}-${logo.name}`}>
-                <img
-                  src={`${ASSETS}rbp-logos/${logo.file}.svg`}
-                  alt={copy === 0 ? logo.name : ''}
-                  width="120"
-                  height="32"
-                  loading="lazy"
-                  decoding="async"
-                />
+            {LOGOS.map(label => (
+              <li key={`${copy}-${label}`} className="lv-logo-word">
+                <span>{label}</span>
               </li>
             ))}
           </ul>
@@ -256,7 +249,7 @@ export function LimeLandingPage() {
   const [heroIdea, setHeroIdea] = useState('');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [activeReview, setActiveReview] = useState(0);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { menuOpen, setMenuOpen, navigation, trigger } = useLandingMenu();
   const ideaRef = useRef<HTMLInputElement>(null);
   const stepsRef = useRef<HTMLOListElement>(null);
   const { scrollYProgress } = useScroll({ target: stepsRef, offset: ['start 70%', 'end 40%'] });
@@ -316,7 +309,7 @@ export function LimeLandingPage() {
             <span className="lv-brand-dot" aria-hidden="true" />
             <span>FlutterForge</span>
           </Link>
-          <nav className="lv-nav" aria-label="Landing navigation" data-open={menuOpen || undefined}>
+          <nav ref={navigation} id="landing-navigation" onClick={() => setMenuOpen(false)} className="lv-nav" aria-label="Landing navigation" data-open={menuOpen || undefined}>
             <Link to="/products">Products</Link>
             <Link to="/resources">Resources</Link>
             <Link className="lv-nav-extra" to="/agents">Agents</Link>
@@ -333,7 +326,7 @@ export function LimeLandingPage() {
           </nav>
           <button
             type="button"
-            className="lv-menu-toggle"
+            ref={trigger} aria-controls="landing-navigation" className="lv-menu-toggle"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(value => !value)}
@@ -348,10 +341,12 @@ export function LimeLandingPage() {
           <div className="lv-hero-bg" aria-hidden="true" />
           <div className="lv-hero-copy">
             <Reveal>
+              <p className="forge-eyebrow"><span aria-hidden="true" /> YOUR NEXT IDEA STARTS HERE</p>
               <h1 id="lv-title">
                 <span>Build Flutter Apps</span>
                 <span>Ship with <em>Confidence</em></span>
               </h1>
+              <p className="forge-hero-description">Your ideas, brought to life. Create, refine, and preview your Flutter app in one workspace.</p>
               <PromptLauncher3
                 value={heroIdea}
                 onChange={setHeroIdea}
@@ -363,10 +358,10 @@ export function LimeLandingPage() {
           </div>
           <Reveal className="lv-hero-dashboard" delay={80}>
             <img
-              src={DASHBOARD}
-              alt="Dashboard preview"
-              width="1920"
-              height="1080"
+              src={STUDIO_IMAGE}
+              alt="FlutterForge Studio with project chat and the app preview workspace"
+              width="2048"
+              height="1173"
               loading="eager"
               decoding="async"
             />
@@ -464,21 +459,10 @@ export function LimeLandingPage() {
               </Reveal>
             </div>
             <div className="lv-testimonial-logos" aria-label="Featured customers">
-              {[
-                { name: 'Commandr logo', file: 'commandr' },
-                { name: 'Interlock logo', file: 'interlock' },
-                { name: 'Focalpoint logo', file: 'focalpoint' },
-                { name: 'Acme Corp logo', file: 'acmecorp' },
-              ].map((logo, index) => (
-                <img
-                  key={logo.file}
-                  src={`${ASSETS}rbp-logos/${logo.file}.svg`}
-                  alt={logo.name}
-                  width="120"
-                  height="40"
-                  loading="lazy"
-                  data-active={index === 0 || undefined}
-                />
+              {['Acme Corp', 'Build Fast', 'Ship Real', 'Flutter First'].map((label, index) => (
+                <span key={label} className="lv-testimonial-word" data-active={index === 0 || undefined}>
+                  {label}
+                </span>
               ))}
             </div>
           </div>

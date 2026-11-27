@@ -17,6 +17,7 @@
 import { spawn } from 'node:child_process';
 import { statSync } from 'node:fs';
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import {
   assertAllowed,
   resolveRealPath,
@@ -162,12 +163,13 @@ export interface DockerRunArgvInput {
   runtime?: 'runc' | 'runsc';
   workdir: string;
   mount: 'ro' | 'rw';
-  rootReal: string;
+  rootReal: string | null;
   containerCwd: string;
   cmdArgv: string[];
   env: Record<string, string>;
   limits: SandboxLimits;
   interactive: boolean;
+  entrypoint?: '/bin/sh';
   /** Trusted host workspace owner; never supplied by the model or request body. */
   owner?: { uid: number; gid: number };
 }
@@ -194,9 +196,10 @@ export function buildDockerRunArgv(input: DockerRunArgvInput): string[] {
     if (['PATH', 'HOME', 'PUB_CACHE', 'FLUTTER_ROOT', 'TMPDIR', 'TEMP', 'USERPROFILE', 'SystemRoot', 'ComSpec'].includes(key)) continue;
     argv.push('-e', `${key}=${value}`);
   }
-  argv.push('-v', `${input.rootReal}:${input.workdir}:${input.mount}`);
+  if (input.rootReal !== null) argv.push('-v', `${input.rootReal}:${input.workdir}:${input.mount}`);
   argv.push('-w', input.containerCwd);
   if (input.runtime === 'runsc') argv.push('--runtime=runsc');
+  if (input.entrypoint) argv.push('--entrypoint', input.entrypoint);
   argv.push(input.image, ...input.cmdArgv);
   return argv;
 }
@@ -288,8 +291,39 @@ export class DockerSandboxRunner implements SandboxRunner {
       interactive,
     });
 
+    return this.executeDocker(command, cmd, options.signal, effectiveLimits, decision.timeoutMs, decision.env);
+  }
+
+  // This capability has no caller-supplied command, cwd, mounts or environment.
+  // Only server-shipped parser assets precede the JSON input. Dependency resolution and
+  // package metadata live in a fresh tmpfs, inaccessible to generated projects.
+  async runVisualParser(stdin: string, options: Pick<SandboxRunOptions, 'signal'> = {}): Promise<SandboxResult> {
+    if (this.disposed) throw new SandboxError('UNAVAILABLE', 'DockerSandboxRunner has been disposed');
+    if (options.signal?.aborted) return abortedResult(['dart', 'parser.dart']);
+    const assets = await Promise.all(['pubspec.yaml', 'pubspec.lock', 'parser.dart'].map(
+      name => readFile(new URL('../visualEditor/dart/' + name, import.meta.url), 'base64')));
+    if (options.signal?.aborted) return abortedResult(['dart', 'parser.dart']);
+    const sdk = '/opt/flutter/bin/cache/dart-sdk/bin/dart';
+    const script = [
+      'set -eu',
+      'export HOME=/tmp PUB_CACHE=/tmp/pub-cache',
+      'mkdir /tmp/ff-tools && cd /tmp/ff-tools',
+      'for name in pubspec.yaml pubspec.lock parser.dart; do IFS= read -r payload; printf %s "$payload" | base64 -d > "$name"; done',
+      sdk + ' pub get --enforce-lockfile </dev/null >&2',
+      'exec ' + sdk + ' --packages=/tmp/ff-tools/.dart_tool/package_config.json /tmp/ff-tools/parser.dart',
+    ].join('\n');
+    const command = buildDockerRunArgv({
+      rootReal: null, workdir: '/tmp', containerCwd: '/tmp', mount: 'ro',
+      image: this.image, network: this.network, runtime: this.runtime, limits: this.limits,
+      env: {}, interactive: true, entrypoint: '/bin/sh', cmdArgv: ['-c', script],
+    });
+    const input = assets.join('\n') + '\n' + stdin;
+    return this.executeDocker(command, { argv: ['dart', 'parser.dart'], stdin: input }, options.signal, this.limits, 600000, {});
+  }
+
+  private async executeDocker(command: string[], cmd: SandboxCommand, external: AbortSignal | undefined,
+    effectiveLimits: SandboxLimits, timeoutMs: number, env: Record<string, string>): Promise<SandboxResult> {
     const controller = new AbortController();
-    const external = options.signal;
     const forwardAbort = (): void => controller.abort();
     if (external) {
       external.addEventListener('abort', forwardAbort, { once: true });
@@ -298,9 +332,9 @@ export class DockerSandboxRunner implements SandboxRunner {
 
     const context: DockerExecContext = {
       cwd: this.workspaceRoot,
-      env: sanitizeEnvironment(decision.env),
+      env: sanitizeEnvironment(env),
       input: cmd.input ?? cmd.stdin,
-      timeoutMs: Math.min(Math.max(1, decision.timeoutMs), MAX_TIMEOUT_MS),
+      timeoutMs: Math.min(Math.max(1, timeoutMs), MAX_TIMEOUT_MS),
       signal: controller.signal,
       limits: effectiveLimits,
       command,

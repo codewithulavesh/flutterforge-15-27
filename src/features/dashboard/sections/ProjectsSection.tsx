@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { FolderOpen, Search, SearchX, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Layers, FolderOpen, Search, SearchX, Sparkles, X } from 'lucide-react';
 import { ProjectCard } from '../ProjectCard';
 import { CreateProjectCard } from '../CreateProjectCard';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -8,7 +8,11 @@ import type { Project } from '@/types';
 
 type SortBy = 'updated' | 'created' | 'name';
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const starters = [
+  ['Campus planner', 'Build a campus planner with a weekly timetable, assignment deadlines and reminders.'],
+  ['Storefront', 'Build a mobile storefront with product search, a favorites list and a shopping cart.'],
+  ['Habit tracker', 'Build a habit tracker with daily check-ins, streaks and a weekly progress view.'],
+];
 
 const SORT_LABELS: Record<SortBy, string> = {
   updated: 'Last updated',
@@ -71,14 +75,20 @@ export function ProjectsSection({
   loading,
   firstName,
   onNewProject,
+  loadError,
+  onRetry,
 }: {
   projects: Project[];
   loading: boolean;
   firstName?: string;
-  onNewProject: () => void;
+  onNewProject: (brief?: string) => void;
+  loadError?: string | null;
+  onRetry?: () => void;
 }) {
   const [params, setParams] = useSearchParams();
   const sortBy = parseSort(params.get('sort'));
+  const [brief, setBrief] = useState('');
+  const briefInput = useRef<HTMLTextAreaElement>(null);
   const [search, setSearch] = useState('');
   const searchRef = useRef<HTMLDivElement>(null);
 
@@ -119,15 +129,6 @@ export function ProjectsSection({
       });
   }, [projects, search, sortBy]);
 
-  const stats = useMemo(() => {
-    const now = Date.now();
-    const active = projects.filter((project) => now - new Date(project.updated_at).getTime() < WEEK_MS).length;
-    const latest = [...projects].sort(
-      (a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime(),
-    )[0];
-    return { total: projects.length, active, latest: latest?.name ?? '—' };
-  }, [projects]);
-
   const hasProjects = projects.length > 0;
   const searching = search.trim().length > 0;
 
@@ -140,67 +141,20 @@ export function ProjectsSection({
 
   return (
     <div>
-      {/* ── Welcome ────────────────────────────────────────────────── */}
-      <section className="ff-dash-welcome">
-        <div>
-          <p className="text-sm font-medium text-[var(--fb-muted)]">
-            {greeting()}{firstName ? `, ${firstName}` : ''}
-          </p>
-          <h1 className="ffb-display mt-2 text-[clamp(38px,5vw,70px)] leading-tight text-[var(--fb-ink)]">
-            Your workbench
-          </h1>
-          <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-[var(--fb-muted)]">
-            Open a project to review its source and preview, or start with a new app brief.
-          </p>
-        </div>
+      <section className="forge-launch">
+        <p>{greeting()}{firstName ? `, ${firstName}` : ''}</p>
+        <h1>What will you <em>build?</em></h1>
+        <p className="forge-launch-description">One idea. Endless possibilities. Make your next Flutter app here.</p>
+        <form className="forge-brief" onSubmit={event => { event.preventDefault(); if (brief.trim()) onNewProject(brief.trim()); }}>
+          <textarea aria-label="App idea" ref={briefInput} value={brief} maxLength={2000} rows={3}
+            placeholder="Describe the Flutter app you have in mind…"
+            onChange={event => setBrief(event.target.value)}
+            onKeyDown={event => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
+          <div><span><Layers size={14} /> Flutter project</span><button disabled={!brief.trim()}>Continue <ArrowUpRight size={16} /></button></div>
+        </form>
+        <div className="forge-starters" aria-label="App ideas">{starters.map(([label, prompt]) => <button type="button" key={label} onClick={() => { setBrief(prompt); briefInput.current?.focus(); }}>{label}</button>)}</div>
       </section>
-
-      {/* ── Stats ──────────────────────────────────────────────────── */}
-      {hasProjects && !loading && (
-        <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div className="flex flex-col justify-between rounded-[24px] border border-[var(--fb-line)] bg-[var(--fb-card)] p-4 sm:p-5">
-            <dt className="flex items-center gap-1.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--fb-lime)]">
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--fb-lime)] ring-2 ring-[var(--fb-lime)]/30" />
-              Projects
-            </dt>
-            <dd className="mt-6 flex items-end gap-2">
-              <span className="ffb-display text-[46px] leading-none text-[var(--fb-lime)] sm:text-[54px]">{stats.total}</span>
-              <span className="mb-1.5 text-[10px] font-medium text-[var(--fb-muted)]">total</span>
-            </dd>
-          </div>
-
-          <div className="flex flex-col justify-between rounded-[24px] border border-[var(--fb-line)] bg-[var(--fb-card)] p-4 sm:p-5">
-            <dt className="flex items-center gap-1.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--fb-muted)]">
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--fb-lime)]" />
-              Active · 7d
-            </dt>
-            <dd className="mt-6 flex items-end gap-2">
-              <span className="ffb-display text-[46px] leading-none text-[var(--fb-ink)] sm:text-[54px]">
-                {stats.active}
-              </span>
-              <span className="mb-1.5 text-[10px] font-medium text-[var(--fb-muted)]">this week</span>
-            </dd>
-          </div>
-
-          <div className="col-span-2 flex min-w-0 flex-col justify-between rounded-[24px] border border-[var(--fb-line)] bg-[var(--fb-card)] p-4 sm:col-span-1 sm:p-5">
-            <dt className="flex items-center gap-1.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--fb-muted)]">
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--fb-cyan)]" />
-              Latest
-            </dt>
-            <dd className="mt-4 min-w-0">
-              <span
-                className="ffb-display block truncate text-[20px] leading-tight text-[var(--fb-ink)]"
-                title={stats.latest}
-              >
-                {stats.latest}
-              </span>
-              <span className="mt-1 block font-mono text-[9px] uppercase tracking-[0.1em] text-[var(--fb-dim)]">
-                Most recent update
-              </span>
-            </dd>
-          </div>
-        </dl>
-      )}
+      <h2 className="forge-projects-title">Your projects <span>{loading ? '…' : projects.length}</span></h2>
 
       {/* ── Search + sort ──────────────────────────────────────────── */}
       <div
@@ -274,6 +228,12 @@ export function ProjectsSection({
       {/* ── Projects ───────────────────────────────────────────────── */}
       {loading ? (
         <ProjectSkeletons />
+      ) : loadError ? (
+        <section role="alert" className="ff-dash-panel p-6">
+          <h2 className="text-lg font-semibold">Couldn’t load your projects</h2>
+          <p className="my-3 text-sm text-[var(--fb-muted)]">{loadError}</p>
+          <button type="button" onClick={onRetry} className="rounded-full border border-[var(--fb-line)] px-4 py-2 text-sm">Try again</button>
+        </section>
       ) : !hasProjects ? (
         <div className="mx-auto flex max-w-xl flex-col items-center justify-center rounded-[28px] border border-dashed border-[var(--fb-line)] bg-[var(--fb-card)] px-6 py-16 text-center">
           <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-[18px] bg-[var(--fb-soft)] text-[var(--fb-lime)]">
@@ -285,7 +245,7 @@ export function ProjectsSection({
           </p>
           <button
             className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-[var(--fb-ink)] px-5 text-[12px] font-semibold text-[var(--fb-bg)] transition-transform hover:-translate-y-px"
-            onClick={onNewProject}
+            onClick={() => onNewProject()}
             type="button"
           >
             <Sparkles size={15} />
@@ -311,7 +271,7 @@ export function ProjectsSection({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-          {!searching && <CreateProjectCard onClick={onNewProject} />}
+          {!searching && <CreateProjectCard onClick={() => onNewProject()} />}
           {filtered.map((project, index) => (
             <ProjectCard index={index} key={project.id} project={project} />
           ))}

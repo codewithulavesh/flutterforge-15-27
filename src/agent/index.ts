@@ -1,7 +1,5 @@
 import type { AgentContext, AgentFileArtifact, AgentGenerationOptions, AgentGenerationResult, AgentPlan } from './types';
 import { generateFlutterProjectFiles, generateMinimalStarterFiles } from '../utils/flutterTemplates';
-import { SkillRegistry } from './skills';
-import { keyPool } from './keyPool';
 import { executeEngineer } from './engineClient';
 
 export * from './types';

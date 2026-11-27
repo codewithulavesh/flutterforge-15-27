@@ -174,14 +174,14 @@ describe('DashboardSidebar navigation', () => {
     expect(screen.getByText('1')).toBeTruthy();
   });
 
-  it('links Support and What’s new to the public repo', () => {
+  it('links Support and What’s new to their in-app pages', () => {
     renderSidebar();
 
     expect(screen.getByRole('link', { name: 'Support' }).getAttribute('href')).toBe(
-      'https://github.com/codewithulavesh/flutterforge/issues',
+      '/support',
     );
     expect(screen.getByRole('link', { name: "What's new" }).getAttribute('href')).toBe(
-      'https://github.com/codewithulavesh/flutterforge/releases',
+      '/whats-new',
     );
   });
 });

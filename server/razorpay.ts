@@ -7,10 +7,8 @@
  *   plan-only: there is no raw/client-priced amount path, so a ₹1 checkout
  *   can never unlock a paid plan.
  * - On signature mismatch the payment is rejected and NOT marked paid.
- * - Plan grants are idempotent per `razorpay_payment_id` (see
- *   paymentLedger.ts): the checkout fulfill call and the `payment.captured`
- *   webhook race each other, and fulfill can be replayed — the ledger
- *   guarantees exactly one grant per payment.
+ * - The database records a verified capture, the subscription and plan credits
+ *   together. Checkout and webhook retries share the same payment record.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import Razorpay from 'razorpay';
@@ -160,45 +158,98 @@ export function verifyPayment(input: {
    Fulfillment + webhook — grant plan credits, server-side only
    ───────────────────────────────────────────────────────────── */
 
-async function fetchRazorpayOrder(orderId: string): Promise<{ ok: true; order: { id: string; status: string; notes?: Record<string, string> } } | { ok: false; error: string }> {
+interface RazorpayOrder {
+  id: string;
+  status: string;
+  amount: number;
+  currency: string;
+  receipt?: string;
+  notes?: Record<string, string>;
+}
+
+type RazorpayPayment = Record<string, unknown>;
+
+async function fetchRazorpayEntity<T>(kind: 'orders' | 'payments', id: string): Promise<T | null> {
   const auth = Buffer.from(`${KEY_ID}:${KEY_SECRET}`).toString('base64');
   try {
-    const res = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}`, {
+    const res = await fetch(`https://api.razorpay.com/v1/${kind}/${encodeURIComponent(id)}`, {
       headers: { Authorization: `Basic ${auth}` },
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
     });
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      return { ok: false, error: `razorpay order fetch failed: ${res.status} ${text.slice(0, 200)}` };
-    }
-    const order = (await res.json()) as { id: string; status: string; notes?: Record<string, string> };
-    return { ok: true, order };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    return res.ok ? await res.json() as T : null;
+  } catch {
+    return null;
   }
 }
 
-async function grantPlanCredits(userId: string, plan: 'pro' | 'team'): Promise<{ ok: true; payload: { balance?: number } } | { ok: false; error: string }> {
+async function recordCapturedOrder(
+  order: RazorpayOrder,
+  payment: RazorpayPayment,
+  paymentId: string,
+  requestedPlan?: 'pro' | 'team',
+): Promise<OrderResult> {
+  if (order.status !== 'paid' || payment.status !== 'captured') {
+    return { statusCode: 409, body: { ok: false, error: 'The order payment has not settled.' } };
+  }
+  const plan = order.notes?.plan;
+  const userId = order.notes?.user_id;
+  const period = order.notes?.period;
+  if (!plan || !isKnownPlan(plan) || (requestedPlan && plan !== requestedPlan) ||
+      typeof userId !== 'string' || !USER_ID_PATTERN.test(userId) || (period !== 'monthly' && period !== 'yearly')) {
+    return { statusCode: 400, body: { ok: false, error: 'The paid order does not carry the expected checkout details.' } };
+  }
+  const createdAt = payment.created_at;
+  if (payment.id !== paymentId || payment.order_id !== order.id || payment.amount !== PLAN_PRICES[plan][period] ||
+      payment.amount !== order.amount || order.currency !== 'INR' || payment.currency !== order.currency ||
+      typeof createdAt !== 'number' || !Number.isSafeInteger(createdAt) || createdAt <= 0 || createdAt > (Date.now() + 60000) / 1000) {
+    return { statusCode: 400, body: { ok: false, error: 'The captured payment does not match the paid order.' } };
+  }
+
+  // Retain replay protection for payments credited by a server version that
+  // predates the database ledger. Existing active periods require reconciliation.
+  const legacy = getPaymentLedger().get(paymentId);
+  if (legacy) {
+    if (legacy.userId !== userId || legacy.plan !== plan) {
+      return { statusCode: 409, body: { ok: false, error: 'The payment conflicts with an existing grant.' } };
+    }
+    return { statusCode: 200, body: { ok: true, duplicate: true, plan, balance: null } };
+  }
+
   const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim().replace(/\/$/, '');
   const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   if (!supabaseUrl || !serviceKey) {
-    return { ok: false, error: 'Server cannot grant credits: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY missing.' };
+    return { statusCode: 503, body: { ok: false, error: 'Subscription recording is unavailable on this deployment.' } };
   }
   try {
-    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/grant_plan_credits`, {
+    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/record_verified_checkout`, {
       method: 'POST',
       headers: {
         apikey: serviceKey,
         Authorization: `Bearer ${serviceKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ target_user_id: userId, plan_name: plan, extra: 0 }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({
+        p_user_id: userId,
+        p_order_id: order.id,
+        p_payment_id: paymentId,
+        p_plan: plan,
+        p_period: period,
+        p_amount_paise: order.amount,
+        p_captured_at: new Date(createdAt * 1000).toISOString(),
+        p_receipt: order.receipt ?? null,
+      }),
     });
-    const text = await res.text();
-    if (!res.ok) return { ok: false, error: `grant denied: ${res.status} ${text.slice(0, 220)}` };
-    return { ok: true, payload: JSON.parse(text || '{}') as { balance?: number } };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) };
-  }
+    if (res.ok) {
+      const result = await res.json() as { ok?: boolean; duplicate?: boolean; applied?: boolean; balance?: number };
+      if (result.ok === true) {
+        return { statusCode: 200, body: { ok: true, plan, balance: result.balance ?? null, duplicate: result.duplicate === true, applied: result.applied === true } };
+      }
+    }
+  } catch { /* A retry will use the same database idempotency key. */ }
+  return { statusCode: 502, body: { ok: false, error: 'Could not record the paid subscription. Retry fulfillment.' } };
 }
 
 export interface FulfillInput {
@@ -232,59 +283,14 @@ export async function fulfillPayment(input: FulfillInput): Promise<OrderResult> 
     return { statusCode: sig.statusCode, body: { ok: false, error: 'Signature verification failed' } };
   }
 
-  const remote = await fetchRazorpayOrder(input.orderId);
-  if (!remote.ok) {
-    const reason = 'error' in remote ? remote.error : 'Could not fetch the order from Razorpay';
-    return { statusCode: 502, body: { ok: false, error: reason } };
+  const [order, payment] = await Promise.all([
+    fetchRazorpayEntity<RazorpayOrder>('orders', input.orderId),
+    fetchRazorpayEntity<RazorpayPayment>('payments', input.paymentId),
+  ]);
+  if (order?.id !== input.orderId || !payment) {
+    return { statusCode: 502, body: { ok: false, error: 'Could not verify the order and payment with Razorpay.' } };
   }
-  if (remote.order.status !== 'paid') {
-    return { statusCode: 409, body: { ok: false, error: `Order not paid yet (status: ${remote.order.status})` } };
-  }
-
-  // The grant decision is bound exclusively to what the server recorded on
-  // the order at creation time — never to what the client asks for now.
-  // A plan the server didn't price (missing/unknown notes) grants nothing.
-  const notedPlan = remote.order.notes?.plan?.toLowerCase() ?? '';
-  const notedPeriod = remote.order.notes?.period?.toLowerCase() === 'yearly' ? 'yearly' : 'monthly';
-  if (!isKnownPlan(notedPlan)) {
-    return { statusCode: 400, body: { ok: false, error: 'Order does not carry a server-issued plan; refusing to grant credits.' } };
-  }
-  if (notedPlan !== plan) {
-    return { statusCode: 400, body: { ok: false, error: `Order plan ('${notedPlan}') does not match the requested plan ('${plan}').` } };
-  }
-  // Cross-check the paid amount against the server price table for the noted
-  // plan/period — a tampered or under-paid order grants nothing.
-  const expectedAmount = PLAN_PRICES[notedPlan][notedPeriod];
-  const paidAmount = Number((remote.order as { amount?: number }).amount);
-  if (Number.isFinite(paidAmount) && paidAmount !== expectedAmount) {
-    return { statusCode: 400, body: { ok: false, error: 'Paid amount does not match the plan price table; refusing to grant credits.' } };
-  }
-  const grantPlan = notedPlan;
-  const userId = remote.order.notes?.user_id;
-  if (!userId || !USER_ID_PATTERN.test(userId)) {
-    return { statusCode: 400, body: { ok: false, error: 'Order carries no valid user_id — create it via FlutterForge checkout.' } };
-  }
-
-  const ledger = getPaymentLedger();
-  let grantedBalance: number | null = null;
-  let grantError: string | null = null;
-  const result = await ledger.grantOnce(input.paymentId, async () => {
-    const grant = await grantPlanCredits(userId, grantPlan);
-    if (!grant.ok) {
-      grantError = 'error' in grant ? grant.error : 'Could not grant plan credits';
-      return null;
-    }
-    grantedBalance = grant.payload.balance ?? null;
-    return { paymentId: input.paymentId!, plan: grantPlan, userId, grantedAt: Date.now() };
-  });
-  if (!result) {
-    return { statusCode: 502, body: { ok: false, error: grantError ?? 'Could not grant plan credits. Try again or contact support.' } };
-  }
-  if (!result.granted) {
-    // Idempotent replay (double-click, webhook raced us, client retry).
-    return { statusCode: 200, body: { ok: true, balance: null, plan: result.entry.plan, duplicate: true } };
-  }
-  return { statusCode: 200, body: { ok: true, balance: grantedBalance, plan: grantPlan, duplicate: false } };
+  return recordCapturedOrder(order, payment, input.paymentId, plan);
 }
 
 /* ── Webhook ───────────────────────────────────────────────────────── */
@@ -330,39 +336,14 @@ export async function handleRazorpayWebhook(rawBody: Buffer, signature: string |
     return { statusCode: 200, body: { ok: true, note: `payment status is '${String(entity.status)}', not captured; nothing granted` } };
   }
 
-  const paymentId = String(entity.id || '').trim();
-  const notes = (entity.notes as Record<string, string> | undefined) ?? {};
-  const plan = (notes.plan || '').toLowerCase();
-  const period = notes.period?.toLowerCase() === 'yearly' ? 'yearly' : 'monthly';
-  const userId = notes.user_id;
-  if (!paymentId) {
-    return { statusCode: 200, body: { ok: true, note: 'webhook payload carries no payment id; nothing granted' } };
+  const paymentId = entity.id;
+  const orderId = entity.order_id;
+  if (typeof paymentId !== 'string' || !paymentId || typeof orderId !== 'string' || !orderId) {
+    return { statusCode: 200, body: { ok: true, note: 'Capture without checkout identifiers ignored.' } };
   }
-  if (!userId || !USER_ID_PATTERN.test(userId) || !isKnownPlan(plan)) {
-    return { statusCode: 200, body: { ok: true, note: 'webhook payload lacks a valid plan/user_id; nothing granted' } };
+  const order = await fetchRazorpayEntity<RazorpayOrder>('orders', orderId);
+  if (order?.id !== orderId) {
+    return { statusCode: 502, body: { ok: false, error: 'Could not verify the order with Razorpay.' } };
   }
-  // Cross-check the captured amount against the server price table.
-  const expectedAmount = PLAN_PRICES[plan][period];
-  const capturedAmount = Number(entity.amount);
-  if (Number.isFinite(capturedAmount) && capturedAmount !== expectedAmount) {
-    return { statusCode: 200, body: { ok: true, note: 'captured amount does not match the plan price table; nothing granted' } };
-  }
-
-  const ledger = getPaymentLedger();
-  let grantError: string | null = null;
-  const result = await ledger.grantOnce(paymentId, async () => {
-    const grant = await grantPlanCredits(userId, plan);
-    if (grant.ok === false) {
-      grantError = grant.error;
-      return null;
-    }
-    return { paymentId, plan, userId, grantedAt: Date.now() };
-  });
-  if (!result) {
-    return { statusCode: 502, body: { ok: false, error: grantError ?? 'Could not grant plan credits.' } };
-  }
-  if (!result.granted) {
-    return { statusCode: 200, body: { ok: true, duplicate: true, plan: result.entry.plan, note: 'payment already granted; nothing to do.' } };
-  }
-  return { statusCode: 200, body: { ok: true, plan, duplicate: false, note: 'plan credits granted' } };
+  return recordCapturedOrder(order, entity, paymentId);
 }

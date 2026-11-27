@@ -243,6 +243,7 @@ export interface LlmChatMessage {
 export interface LlmCompletionRequest {
   system: string;
   user: string;
+  signal?: AbortSignal;
   /** Ask the provider for a JSON object response. */
   json?: boolean;
   maxTokens?: number;
@@ -255,7 +256,7 @@ export interface LlmCompletionRequest {
 export interface LlmCompletionResult {
   text: string;
   model: string;
-  usage: { promptTokens: number; completionTokens: number };
+  usage: { promptTokens: number; completionTokens: number; cachedTokens?: number; providerReceiptId?: string };
 }
 
 /**

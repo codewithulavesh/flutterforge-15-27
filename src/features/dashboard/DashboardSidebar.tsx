@@ -1,14 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
-  ArrowUpRight,
   BookOpen,
-  Check,
   ChevronDown,
   ChevronRight,
   ChevronsUpDown,
   CreditCard,
-  FolderKanban,
   Gauge,
   Keyboard,
   LayoutGrid,
@@ -17,7 +14,6 @@ import {
   Megaphone,
   Moon,
   Plug,
-  Plus,
   Rocket,
   Settings2,
   Sparkles,
@@ -44,8 +40,8 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   SidebarRail,
-  useSidebar,
 } from '@/components/ui/sidebar';
+import { useSidebar } from '@/components/ui/sidebar-context';
 import { useAuthStore } from '@/stores/auth.store';
 import { useCreditsStore } from '@/stores/credits.store';
 import { useThemeStore } from '@/stores/theme.store';
@@ -58,14 +54,6 @@ const DOCS_URL = '/docs';
 const SUPPORT_URL = '/support';
 const WHATS_NEW_URL = '/whats-new';
 
-function MenuIcon({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[rgba(250,250,250,0.12)] bg-white/5 text-[rgba(250,250,250,0.8)]">
-      {children}
-    </span>
-  );
-}
-
 export function DashboardSidebar({
   projects,
   onNewProject,
@@ -73,7 +61,6 @@ export function DashboardSidebar({
   projects: Project[];
   onNewProject: () => void;
 }) {
-  const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const { profile, signOut } = useAuthStore();
@@ -87,12 +74,10 @@ export function DashboardSidebar({
     typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
   const shortcutLabel = isMac ? 'Cmd B' : 'Ctrl B';
 
-  const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const workspaceRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
   const refreshedCredits = useRef(false);
 
@@ -125,21 +110,15 @@ export function DashboardSidebar({
   }, [active.settings]);
 
   useEffect(() => {
-    if (!workspaceOpen && !userOpen) return;
+    if (!userOpen) return;
     function onPointerDown(event: MouseEvent) {
       const target = event.target as Node;
-      if (workspaceOpen && workspaceRef.current && !workspaceRef.current.contains(target)) {
-        setWorkspaceOpen(false);
-      }
-      if (userOpen && userRef.current && !userRef.current.contains(target)) {
+      if (userRef.current && !userRef.current.contains(target)) {
         setUserOpen(false);
       }
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setWorkspaceOpen(false);
-        setUserOpen(false);
-      }
+      if (event.key === 'Escape') setUserOpen(false);
     }
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -147,15 +126,7 @@ export function DashboardSidebar({
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [userOpen, workspaceOpen]);
-
-  const recentProjects = useMemo(
-    () =>
-      [...projects]
-        .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
-        .slice(0, 3),
-    [projects],
-  );
+  }, [userOpen]);
 
   const displayName = profile?.full_name || profile?.email?.split('@')[0] || 'Your account';
   const displayEmail = profile?.email || 'Local workspace';
@@ -169,14 +140,8 @@ export function DashboardSidebar({
   );
 
   const closeMenus = () => {
-    setWorkspaceOpen(false);
     setUserOpen(false);
     setOpenMobile(false);
-  };
-
-  const openProject = (projectId: string) => {
-    closeMenus();
-    navigate(`/project/${projectId}`);
   };
 
   const openNewProject = () => {
@@ -206,106 +171,20 @@ export function DashboardSidebar({
           </button>
         )}
 
-        <div className="relative" ref={workspaceRef}>
-          <button
-            aria-expanded={workspaceOpen}
-            aria-haspopup="menu"
-            aria-label={collapsed ? 'Switch workspace' : undefined}
-            className={cn(
-              'flex h-14 w-full items-center gap-3 rounded-2xl px-2.5 text-left outline-none transition-all hover:bg-white/10 border border-transparent hover:border-[rgba(250,250,250,0.1)] focus-visible:ring-2 focus-visible:ring-[var(--fb-lime)]/30',
-              workspaceOpen && 'bg-white/10 border-[rgba(250,250,250,0.15)]',
-              collapsed && 'justify-center px-0',
-              isMobile && 'pr-9',
-            )}
-            onClick={() => {
-              setWorkspaceOpen((open) => !open);
-              setUserOpen(false);
-            }}
-            type="button"
-          >
-            <BrandLogo className="rounded-[10px] border border-[rgba(250,250,250,0.15)]" size={36} />
-            {!collapsed && (
-              <>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14.5px] ffb-display font-bold leading-tight text-[#fafafa] tracking-[-0.03em]">
-                    FlutterForge
-                  </span>
-                </span>
-                {!isMobile && (
-                  <ChevronsUpDown aria-hidden className="shrink-0 text-[rgba(250,250,250,0.45)]" size={14} />
-                )}
-              </>
-            )}
-          </button>
-
-          {workspaceOpen && (
-            <div
-              className="absolute left-0 top-[calc(100%+8px)] z-50 w-[min(21rem,calc(100vw-2.5rem))] overflow-hidden rounded-[22px] border border-[rgba(250,250,250,0.16)] bg-[#141414] p-2 shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-in fade-in-0 zoom-in-95 ff-dash-popover"
-              role="menu"
-            >
-              <p className="px-2.5 pb-1 pt-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--fb-lime)]">Workspaces</p>
-              <button
-                className="flex h-12 w-full items-center gap-3 rounded-xl px-2.5 text-left transition-colors hover:bg-white/10"
-                onClick={() => {
-                  closeMenus();
-                  navigate('/dashboard');
-                }}
-                role="menuitem"
-                type="button"
-              >
-                <MenuIcon>
-                  <BrandLogo className="rounded-[6px]" size={18} />
-                </MenuIcon>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-medium text-[#fafafa]">
-                    FlutterForge
-                  </span>
-                  <span className="block truncate text-[11.5px] text-[rgba(250,250,250,0.55)]">
-                    Personal workspace
-                  </span>
-                </span>
-                <Check aria-hidden className="text-[var(--fb-lime)]" size={15} />
-              </button>
-
-              {recentProjects.length > 0 && (
-                <>
-                  <div className="my-1.5 h-px bg-[rgba(250,250,250,0.1)]" />
-                  <p className="px-2.5 pb-1 pt-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[rgba(250,250,250,0.45)]">
-                    Recent projects
-                  </p>
-                  {recentProjects.map((project) => (
-                    <button
-                      className="flex h-11 w-full items-center gap-3 rounded-xl px-2.5 text-left transition-colors hover:bg-white/10"
-                      key={project.id}
-                      onClick={() => openProject(project.id)}
-                      role="menuitem"
-                      type="button"
-                    >
-                      <MenuIcon>
-                        <FolderKanban aria-hidden size={16} />
-                      </MenuIcon>
-                      <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-[#fafafa]">
-                        {project.name}
-                      </span>
-                      <ArrowUpRight aria-hidden className="text-[rgba(250,250,250,0.4)]" size={14} />
-                    </button>
-                  ))}
-                </>
-              )}
-
-              <div className="my-1.5 h-px bg-[rgba(250,250,250,0.1)]" />
-              <button
-                className="flex h-11 w-full items-center gap-3 rounded-xl px-2.5 text-left text-[var(--fb-lime)] transition-colors hover:bg-[var(--fb-lime)]/10"
-                onClick={openNewProject}
-                role="menuitem"
-                type="button"
-              >
-                <MenuIcon>
-                  <Plus aria-hidden size={16} className="text-[var(--fb-lime)]" />
-                </MenuIcon>
-                <span className="text-[13.5px] font-semibold text-[var(--fb-lime)]">New app</span>
-              </button>
-            </div>
+        <div
+          className={cn(
+            'ff-dash-brand flex h-14 w-full items-center gap-3 rounded-2xl px-2.5 text-left',
+            collapsed && 'justify-center px-0',
+            isMobile && 'pr-9',
+          )}
+        >
+          <BrandLogo className="rounded-[10px] border border-[rgba(250,250,250,0.15)]" size={36} />
+          {!collapsed && (
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14.5px] ffb-display font-bold leading-tight text-[#fafafa] tracking-[-0.03em]">
+                FlutterForge
+              </span>
+            </span>
           )}
         </div>
       </SidebarHeader>
@@ -582,10 +461,7 @@ export function DashboardSidebar({
               userOpen && 'bg-white/10 border-[rgba(250,250,250,0.15)]',
               collapsed && 'justify-center px-0',
             )}
-            onClick={() => {
-              setUserOpen((open) => !open);
-              setWorkspaceOpen(false);
-            }}
+            onClick={() => setUserOpen((open) => !open)}
             type="button"
           >
             <ProfileAvatar name={displayName} url={profile?.avatar_url} />

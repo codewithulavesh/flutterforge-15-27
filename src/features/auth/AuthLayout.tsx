@@ -2,6 +2,9 @@ import { type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Code2, Eye, Sparkles, Zap } from 'lucide-react';
 import './auth-landing.css';
+import { PixelLandscape } from './PixelLandscape';
+import { BrandLogo } from '@/components/BrandLogo';
+import './auth-scene.css';
 
 export interface AuthLayoutProps {
   children: ReactNode;
@@ -38,9 +41,10 @@ export function AuthLayout({
   ];
 
   return (
-    <div className="ff-auth-page">
+    <div className="ff-auth-page ff-auth-scene">
       <div className="ff-auth-shell">
         <aside className="ff-auth-left">
+          <PixelLandscape />
           <Link to="/" className="ff-auth-brand" aria-label="FlutterForge home">
             <span className="ff-auth-brand-dot" aria-hidden="true" />
             <span className="ff-auth-brand-name">FlutterForge</span>
@@ -65,7 +69,8 @@ export function AuthLayout({
         </aside>
 
         <main className="ff-auth-right">
-          <div className="ff-auth-form-wrap">
+          <div key={activeTab} className="ff-auth-form-wrap">
+            <Link to="/" className="auth-form-brand" aria-label="Back to home"><BrandLogo size={44} alt="" /></Link>
             {children}
           </div>
         </main>

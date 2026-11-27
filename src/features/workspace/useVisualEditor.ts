@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { selectedVisualWidget, visualEditorClient, type VisualProperty, type VisualSession } from '@/agent/visualEditorClient';
+import { postVisualDraft, type VisualDraft, selectedVisualWidget, visualEditorClient, type VisualProperty, type VisualSession } from '@/agent/visualEditorClient';
 
 export function useVisualEditor(projectId: string | undefined, runId: string | undefined, frame: RefObject<HTMLIFrameElement>, onChanged: () => Promise<void>) {
   const [session, setSession] = useState<VisualSession | null>(null);
@@ -21,11 +21,26 @@ export function useVisualEditor(projectId: string | undefined, runId: string | u
     if (!session) return;
     const receive = (event: MessageEvent) => {
       const widget = selectedVisualWidget(event, frame.current?.contentWindow, session);
-      if (widget) setSelectedId(widget.id);
+      if (widget && !request.current) setSelectedId(widget.id);
     };
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
   }, [frame, session]);
+
+  const selected = session?.widgets.find(widget => widget.id === selectedId) ?? null;
+  const latestDraft = useRef<VisualDraft>({});
+  const draft = useCallback((values: VisualDraft) => {
+    latestDraft.current = values;
+    if (session && selected) postVisualDraft(frame.current?.contentWindow, session, selected, values);
+  }, [frame, selected, session]);
+  useEffect(() => {
+    const element = frame.current;
+    return () => {
+      latestDraft.current = {};
+      if (element?.isConnected && session && selected) postVisualDraft(element.contentWindow, session, selected, {});
+    };
+  }, [frame, selected, session]);
+  const replayDraft = () => draft(latestDraft.current);
 
   async function perform(operation: (signal: AbortSignal) => Promise<VisualSession>, changesSource: boolean) {
     if (!projectId || request.current) return;
@@ -56,5 +71,5 @@ export function useVisualEditor(projectId: string | undefined, runId: string | u
     if (!session || conflicted) return Promise.resolve();
     return perform(signal => visualEditorClient.history(projectId!, session, direction, signal), true);
   };
-  return { session, selected: session?.widgets.find(widget => widget.id === selectedId) ?? null, busy, error, conflicted, open, start, apply, history, close };
+  return { session, selected, draft, replayDraft, busy, error, conflicted, open, start, apply, history, close };
 }

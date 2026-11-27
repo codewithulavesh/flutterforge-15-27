@@ -4,6 +4,7 @@ import os from 'node:os';
 import { promises as fs } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import type { PreviewPort, PreviewStatus, ToolContext } from './types.js';
+import type { PreparedTeamPreview, PublishedTeamPreview } from '../teams/integration.js';
 import { redact, truncate } from './util.js';
 import { registerPreview, unregisterPreview } from './previewGateway.js';
 import { sourceRevision } from './sourceRevision.js';
@@ -13,6 +14,7 @@ const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js
 /** Static output on its own origin; generated code never runs in the application server. */
 export class EngineerPreview {
   private server: http.Server | null = null;
+  private starting: Promise<void> | null = null;
   private current: PreviewStatus | null = null;
   private token = randomBytes(24).toString('hex');
   private releases = new Map<string, string>();
@@ -51,20 +53,65 @@ export class EngineerPreview {
   async publish(buildRootOverride?: string) {
     const revisionBefore = buildRootOverride ? null : await sourceRevision(this.root);
     const buildRoot = path.resolve(buildRootOverride ?? path.join(this.root, 'build', 'web'));
-    await fs.access(path.join(buildRoot, 'index.html'));
+    const relative = path.relative(this.root, buildRoot).split(path.sep).join('/');
+    if (relative !== 'build/web' && !/^\.flutterforge\/visual-editor\/stages\/preview-[a-zA-Z0-9]+\/build\/web$/.test(relative)) throw new Error('Unexpected preview build path.');
+    const prepared = await this.prepareRelease(this.root, relative, revisionBefore);
+    try {
+      return prepared.activate();
+    } finally {
+      await prepared.discard();
+    }
+  }
+  /** Copy and register a checked candidate before source commit. It is served only after activation. */
+  async prepareVerifiedTeamRelease(candidateRoot: string, revision: string): Promise<PreparedTeamPreview> {
+    if (revision !== await sourceRevision(candidateRoot)) throw new Error('Team candidate does not match the verified source revision.');
+    return this.prepareRelease(candidateRoot, 'build/web', revision);
+  }
+  private async prepareRelease(sourceRoot: string, relative: string, source: string | null): Promise<PreparedTeamPreview> {
+    const buildRoot = path.resolve(sourceRoot, relative);
+    const root = await fs.realpath(sourceRoot);
+    if (await fs.realpath(buildRoot) !== path.join(root, relative)) throw new Error('Unexpected preview build symlink.');
     const revision = randomBytes(12).toString('hex');
     const staged = await fs.mkdtemp(path.join(os.tmpdir(), 'flutterforge-preview-'));
     try {
-      const root = await fs.realpath(this.root);
-      const relative = path.relative(this.root, buildRoot).split(path.sep).join('/');
-      if (relative !== 'build/web' && !/^\.flutterforge\/visual-editor\/stages\/preview-[a-zA-Z0-9]+\/build\/web$/.test(relative)) throw new Error('Unexpected preview build path.');
-      if (await fs.realpath(buildRoot) !== path.join(root, relative)) throw new Error('Unexpected preview build symlink.');
       await fs.cp(buildRoot, staged, { recursive: true, verbatimSymlinks: true });
       if (!(await fs.lstat(path.join(staged, 'index.html'))).isFile()) throw new Error('Missing preview entry document.');
-      if (revisionBefore && revisionBefore !== await sourceRevision(this.root)) throw new Error('Source changed while publishing its preview. Rebuild the current revision.');
-    } catch (error) { await fs.rm(staged, { recursive: true, force: true }); throw error; }
-    if (!this.server) {
-      this.server = http.createServer(async (req, res) => {
+      if (source && source !== await sourceRevision(sourceRoot)) throw new Error('Source changed while publishing its preview. Rebuild the current revision.');
+      await this.listen();
+      const address = this.server!.address() as import('node:net').AddressInfo;
+      const url = await registerPreview({ token: this.token, port: address.port, path: `/${this.token}/${revision}/` });
+      const published: PublishedTeamPreview = { sessionId: this.token, status: 'running', url };
+      let state: 'prepared' | 'active' | 'discarded' = 'prepared';
+      return {
+        activate: () => {
+          if (state === 'discarded') throw new Error('The prepared preview was discarded.');
+          if (state === 'active') return published;
+          this.releases.set(revision, staged);
+          this.current = { ...published, projectId: this.projectId, port: address.port,
+            logs: this.current?.logs ?? ['Serving the verified Flutter web build.'] };
+          this.publishedSource = source;
+          state = 'active';
+          if (this.releases.size > 2) {
+            const [oldRevision, directory] = this.releases.entries().next().value!;
+            this.releases.delete(oldRevision);
+            void fs.rm(directory, { recursive: true, force: true }).catch(() => undefined);
+          }
+          return published;
+        },
+        discard: async () => {
+          if (state !== 'prepared') return;
+          state = 'discarded';
+          await fs.rm(staged, { recursive: true, force: true });
+        },
+      };
+    } catch (error) {
+      await fs.rm(staged, { recursive: true, force: true }).catch(() => undefined);
+      throw error;
+    }
+  }
+  private async listen(): Promise<void> {
+    if (this.starting) return this.starting;
+    const server = http.createServer(async (req, res) => {
         res.setHeader('Referrer-Policy', 'no-referrer'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Cache-Control', 'no-store');
         try {
           if (!['GET', 'HEAD'].includes(req.method ?? '')) { res.writeHead(405).end(); return; }
@@ -87,26 +134,22 @@ export class EngineerPreview {
           res.setHeader('Content-Type', MIME[path.extname(real)] ?? 'application/octet-stream');
           res.setHeader('Content-Length', bytes.length); res.writeHead(200); res.end(req.method === 'HEAD' ? undefined : bytes);
         } catch { res.writeHead(404).end(); }
-      });
-      await new Promise<void>((resolve, reject) => { this.server!.once('error', reject); this.server!.listen(0, '127.0.0.1', resolve); });
-    }
-    this.releases.set(revision, staged);
-    if (this.releases.size > 2) {
-      const oldest = this.releases.entries().next().value!;
-      this.releases.delete(oldest[0]);
-      await fs.rm(oldest[1], { recursive: true, force: true });
-    }
-    const address = this.server.address() as import('node:net').AddressInfo;
-    this.current = { projectId: this.projectId, sessionId: this.token, status: 'running', port: address.port,
-      url: await registerPreview({ token: this.token, port: address.port, path: `/${this.token}/${revision}/` }), logs: this.current?.logs ?? ['Serving the verified Flutter web build.'] };
-    this.publishedSource = revisionBefore;
-    return { sessionId: this.token, status: 'running', url: this.current.url };
+    });
+    this.server = server;
+    this.starting = new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(0, '127.0.0.1', resolve);
+    }).catch(error => {
+      if (this.server === server) { this.server = null; this.starting = null; }
+      throw error;
+    });
+    return this.starting;
   }
   status() { return this.current; }
   stop(sessionId: string) {
     if (sessionId !== this.token) return false;
     unregisterPreview(this.token);
-    this.server?.close(); this.server?.closeAllConnections(); this.server = null;
+    this.server?.close(); this.server?.closeAllConnections(); this.server = null; this.starting = null;
     for (const directory of this.releases.values()) void fs.rm(directory, { recursive: true, force: true }).catch(() => {});
     this.releases.clear();
     this.publishedSource = null;

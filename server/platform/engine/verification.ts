@@ -4,7 +4,7 @@ import { sourceRevision } from './sourceRevision.js';
 import { findStarterScaffold, findProductBlockers } from './productQuality.js';
 
 /** All compiler/test/build execution uses the same isolated worker as tools. */
-export async function verifyWorkspace(context: ToolContext): Promise<EngineerVerification> {
+export async function verifyWorkspace(context: Pick<ToolContext, 'projectRoot' | 'artifacts' | 'emit' | 'sandbox' | 'signal'>): Promise<EngineerVerification> {
   const starter = await findStarterScaffold(context.projectRoot);
   if (starter) {
     const artifact = await context.artifacts.write(`product-quality-${Date.now()}.txt`, Buffer.from(starter), 'text/plain');
@@ -14,7 +14,7 @@ export async function verifyWorkspace(context: ToolContext): Promise<EngineerVer
   }
   const blockers = await findProductBlockers(context.projectRoot);
   if (blockers.length) {
-    const summary = blockers.map(item => `${item.file}: ${item.message}`).join('\n');
+    const summary = blockers.map(item => `${item.file}${item.line ? ':' + item.line : ''}: ${item.message}`).join('\n');
     const artifact = await context.artifacts.write(`product-blockers-${Date.now()}.json`, Buffer.from(JSON.stringify(blockers, null, 2)), 'application/json');
     return { passed: false, summary, errorCount: blockers.length, warningCount: 0, diagnostics: blockers, evidence: [artifact], at: Date.now() };
   }

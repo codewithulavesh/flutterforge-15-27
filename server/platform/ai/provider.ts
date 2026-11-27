@@ -83,6 +83,8 @@ export interface CreateLlmProviderOptions {
   projectId?: string;
   /** Max attempts per request (default 3). */
   maxAttempts?: number;
+  /** Metered calls require a receipt with valid input and output token counts. */
+  requireUsage?: boolean;
 }
 
 export interface LlmProviderErrorOptions {
@@ -157,6 +159,8 @@ interface ParsedCompletion {
   model: string;
   promptTokens: number;
   completionTokens: number;
+  cachedTokens?: number;
+  providerReceiptId?: string;
 }
 
 interface AttemptResult {
@@ -419,6 +423,7 @@ function parseCompletion(
   payload: unknown,
   runtime: ProviderRuntime,
   status: number,
+  requireUsage = false,
 ): ParsedCompletion {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     throw badResponse(runtime, status, 'response JSON was not an object.', payload);
@@ -444,12 +449,19 @@ function parseCompletion(
   const responseModel = typeof record.model === 'string' && record.model.trim() !== ''
     ? record.model.trim()
     : runtime.model;
+  if (requireUsage && (typeof record.model !== 'string' || !record.model.trim() || ![usage.prompt_tokens, usage.completion_tokens].every(
+    value => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0,
+  ))) throw badResponse(runtime, status, 'response lacked a complete usage receipt.');
+  const promptDetails = usage.prompt_tokens_details as { cached_tokens?: unknown } | undefined;
+  const cached = promptDetails?.cached_tokens ?? usage.prompt_cache_hit_tokens;
 
   return {
     text: content,
     model: responseModel,
     promptTokens: tokenCount(usage.prompt_tokens),
     completionTokens: tokenCount(usage.completion_tokens),
+    ...(requireUsage && typeof cached === 'number' && Number.isSafeInteger(cached) && cached >= 0 && cached <= tokenCount(usage.prompt_tokens) ? { cachedTokens: cached } : {}),
+    ...(requireUsage && typeof record.id === 'string' && /^[\w.:-]{1,256}$/.test(record.id) ? { providerReceiptId: record.id } : {}),
   };
 }
 
@@ -462,8 +474,11 @@ async function performAttempt(
   body: string,
   headers: Record<string, string>,
   timeoutMs: number,
+  signal?: AbortSignal,
 ): Promise<AttemptResult> {
   const controller = new AbortController();
+  const cancel = () => controller.abort(signal?.reason);
+  signal?.addEventListener('abort', cancel, { once: true });
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
@@ -472,6 +487,7 @@ async function performAttempt(
   (timer as unknown as { unref?: () => void }).unref?.();
 
   try {
+    signal?.throwIfAborted();
     let response: Response;
     try {
       const fetchPromise = Promise.resolve(runtime.fetchImpl(runtime.endpoint, {
@@ -562,6 +578,7 @@ async function performAttempt(
     }
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
   }
 }
 
@@ -570,11 +587,13 @@ async function requestWithRetry(
   body: string,
   headers: Record<string, string>,
   timeoutMs: number,
+  signal?: AbortSignal,
 ): Promise<AttemptResult> {
   let lastError: LlmProviderError | undefined;
   for (let attempt = 0; attempt < runtime.maxAttempts; attempt += 1) {
+    signal?.throwIfAborted();
     try {
-      return await performAttempt(runtime, body, headers, timeoutMs);
+      return await performAttempt(runtime, body, headers, timeoutMs, signal);
     } catch (error) {
       const normalized = error instanceof LlmProviderError
         ? error
@@ -589,7 +608,7 @@ async function requestWithRetry(
           },
         );
       lastError = normalized;
-      if (!normalized.retryable || attempt >= runtime.maxAttempts - 1) throw normalized;
+      if (signal?.aborted || !normalized.retryable || attempt >= runtime.maxAttempts - 1) throw normalized;
 
       const delayMs = normalized.retryAfterMs !== undefined
         ? Math.max(0, normalized.retryAfterMs)
@@ -662,8 +681,8 @@ export function createLlmProvider(options: CreateLlmProviderOptions = {}): LlmPr
     const timeoutMs = resolveTimeoutMs(request.timeoutMs);
     const body = JSON.stringify(buildRequestBody(model, request));
     const headers = buildHeaders(name, runtime.secret);
-    const attempt = await requestWithRetry(runtime, body, headers, timeoutMs);
-    const parsed = parseCompletion(attempt.payload, runtime, attempt.status);
+    const attempt = await requestWithRetry(runtime, body, headers, timeoutMs, request.signal);
+    const parsed = parseCompletion(attempt.payload, runtime, attempt.status, options.requireUsage);
 
     if (usage) {
       const input: Parameters<UsageSink['record']>[0] = {
@@ -688,6 +707,8 @@ export function createLlmProvider(options: CreateLlmProviderOptions = {}): LlmPr
       usage: {
         promptTokens: parsed.promptTokens,
         completionTokens: parsed.completionTokens,
+        ...(parsed.cachedTokens !== undefined ? { cachedTokens: parsed.cachedTokens } : {}),
+        ...(parsed.providerReceiptId !== undefined ? { providerReceiptId: parsed.providerReceiptId } : {}),
       },
     };
   };

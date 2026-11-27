@@ -80,6 +80,8 @@ export interface SandboxRunOptions {
 
 export interface SandboxRunner {
   run(cmd: SandboxCommand, options?: SandboxRunOptions): Promise<SandboxResult>;
+  /** Internal bundled analyzer. Receives generated sources as data only. */
+  runVisualParser?(stdin: string, options?: Pick<SandboxRunOptions, 'signal'>): Promise<SandboxResult>;
   dispose?(): Promise<void>;
 }
 

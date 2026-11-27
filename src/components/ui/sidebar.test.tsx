@@ -11,8 +11,8 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
-  useSidebar,
 } from './sidebar';
+import { useSidebar } from './sidebar-context';
 
 function StateProbe() {
   const { state, open, isMobile, openMobile } = useSidebar();

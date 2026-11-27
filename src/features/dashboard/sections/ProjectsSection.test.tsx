@@ -101,6 +101,16 @@ describe('ProjectsSection create card', () => {
     expect(headings[2]).toHaveTextContent('ShopFlow');
   });
 
+  it('passes the edited starter brief to project setup', async () => {
+    const user = userEvent.setup();
+    const { onNewProject } = renderSection();
+    await user.click(screen.getByRole('button', { name: 'Campus planner' }));
+    const input = screen.getByRole('textbox', { name: 'App idea' });
+    await user.type(input, ' Include study groups.');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(onNewProject).toHaveBeenCalledWith('Build a campus planner with a weekly timetable, assignment deadlines and reminders. Include study groups.');
+  });
+
   it('opens the project wizard from the create card', async () => {
     const user = userEvent.setup();
     const { onNewProject } = renderSection();

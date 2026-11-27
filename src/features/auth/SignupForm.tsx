@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, CheckCircle2, Lock, Mail, Sparkles, User } from 'lucide-react';
+import { AlertCircle, ArrowRight, Lock, Mail, Sparkles, User } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store';
 import { HERO_PROMPT_KEY } from '@/utils/landing';
 import { AuthLayout } from './AuthLayout';
@@ -19,12 +19,11 @@ function GithubIcon() {
 export function SignupForm() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { signUp, signInWithOAuth, loading, error, clearError, session } = useAuthStore();
+  const { signUp, signInWithOAuth, loading, error, clearError } = useAuthStore();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const navPrompt = (location.state as { heroPrompt?: string } | null)?.heroPrompt;
   const [heroPrompt, setHeroPrompt] = useState<string | null>(() => {
@@ -40,7 +39,6 @@ export function SignupForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
-    setSuccessMessage(null);
     clearError();
     if (!fullName || !email || !password) {
       setFormError('Please fill in all fields.');
@@ -52,8 +50,8 @@ export function SignupForm() {
     }
     const { error } = await signUp(email, password, fullName);
     if (!error) {
-      if (session) navigate('/dashboard');
-      else setSuccessMessage('Account created. Check your email to confirm your account, then sign in.');
+      if (useAuthStore.getState().session) navigate('/dashboard');
+      else navigate('/verify-email', { state: { email: email.trim() } });
     }
   }
 
@@ -84,18 +82,12 @@ export function SignupForm() {
             <span>{formError || error}</span>
           </div>
         )}
-        {successMessage && (
-          <div role="status" className="ff-auth-alert ff-auth-alert-success">
-            <CheckCircle2 size={16} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden />
-            <span>{successMessage}</span>
-          </div>
-        )}
 
         <div className="ff-auth-social">
-          <button type="button" className="ff-auth-social-btn" onClick={() => void signInWithOAuth('google')}>
+          <button type="button" className="ff-auth-social-btn" disabled={loading} onClick={() => void signInWithOAuth('google')}>
             <GoogleIcon /> Continue with Google
           </button>
-          <button type="button" className="ff-auth-social-btn" onClick={() => void signInWithOAuth('github')}>
+          <button type="button" className="ff-auth-social-btn" disabled={loading} onClick={() => void signInWithOAuth('github')}>
             <GithubIcon /> Continue with GitHub
           </button>
         </div>

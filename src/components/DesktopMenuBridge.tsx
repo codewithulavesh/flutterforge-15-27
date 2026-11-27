@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useWorkspaceStore } from '@/stores/workspace.store';
 import { useProjectStore } from '@/stores/project.store';
 import { getProjectWorkspacePath } from '@/utils/previewWorkspace';
-import { toast } from '@/components/ui/Toast';
+import { toast } from '@/components/ui/toast-events';
 
 /**
  * Bridges native Electron menu actions to the real React stores.

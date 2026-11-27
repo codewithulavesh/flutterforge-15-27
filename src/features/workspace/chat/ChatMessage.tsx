@@ -58,7 +58,6 @@ export function ChatMessage({
   children,
 }: ChatMessageProps) {
   const displayName = name ?? DEFAULT_NAMES[role];
-  const isAssistant = role === 'assistant';
   const isUser = role === 'user';
   const isSystem = role === 'system';
 

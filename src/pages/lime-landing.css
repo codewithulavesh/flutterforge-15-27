@@ -1,16 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Instrument+Serif:ital@0;1&display=swap');
-
-:root {
-  --lv-bg: #141414;
-  --lv-fg: #fafafa;
-  --lv-muted: #a3a3a3;
-  --lv-border: #262626;
-  --lv-frame: #000000;
-  --lv-raised: #171717;
-  --lv-card-green: #2a3a1a;
-  --lv-accent: #a8d946;
-  --lv-ink: #141414;
-}
+@import '../styles/forge-brand.css';
 
 .lv-page {
   min-height: 100vh;
@@ -169,6 +157,7 @@
 .lv-logo-track { display: flex; width: max-content; animation: lv-logo-scroll 34s linear infinite; }
 .lv-logo-track ul { display: flex; align-items: center; gap: 124px; margin: 0; padding: 0 62px; list-style: none; }
 .lv-logo-track img { width: auto; height: 42px; filter: invert(1); opacity: 0.75; }
+.lv-logo-word span { display: inline-block; font-size: clamp(18px, 2.2vw, 28px); font-weight: 600; letter-spacing: -0.03em; color: rgba(250,250,250,0.72); white-space: nowrap; }
 @keyframes lv-logo-scroll { to { transform: translateX(-50%); } }
 
 /* Statement */
@@ -423,4 +412,14 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+.lv-page :is(a, button, input, summary):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (max-width: 1024px) {
+  .lv-menu-toggle { width: 44px; height: 44px; }
+  .lv-nav[data-open] { max-height: calc(100dvh - 90px); overflow-y: auto; overscroll-behavior: contain; }
+  .lv-nav[data-open] a { min-height: 44px; }
 }

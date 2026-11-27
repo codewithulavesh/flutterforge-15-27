@@ -19,12 +19,13 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useProjectStore } from '@/stores/project.store';
-import { toast } from '@/components/ui/Toast';
+import { toast } from '@/components/ui/toast-events';
 import { Button } from '@/components/ui/Button';
 import { downloadProjectZip, formatBytes, type BuiltZip } from '@/utils/exportProject';
 import { getProjectWorkspacePath } from '@/utils/previewWorkspace';
 import { usePublishStore, type PublishTarget } from '@/stores/publish.store';
 import { cn } from '@/utils/cn';
+import { useProjectBuild } from './useProjectBuild';
 
 const TARGETS: Array<{ id: PublishTarget; label: string; icon: typeof Globe; hint: string }> = [
   { id: 'web', label: 'Web', icon: Globe, hint: 'Static Flutter web bundle served by the local engine.' },
@@ -51,6 +52,10 @@ const API_PREFIX = (typeof window !== 'undefined' && window.flutterforgeDesktop?
 export function ExportView() {
   const { currentProject, files } = useProjectStore();
   const { jobs, starting, publish, refresh } = usePublishStore();
+  const { dirty, running, waiting } = useProjectBuild();
+  const publishBlocked = dirty ? 'Save your editor changes before publishing.'
+    : waiting ? 'Resolve the pending execution in AI Chat before publishing.'
+    : running ? 'Wait for the current execution to finish before publishing.' : '';
   const [exporting, setExporting] = useState(false);
   const [lastExport, setLastExport] = useState<BuiltZip | null>(null);
   const [opening, setOpening] = useState(false);
@@ -113,7 +118,7 @@ export function ExportView() {
     : null;
 
   async function handlePublish() {
-    if (!currentProject) return;
+    if (!currentProject || publishBlocked) return;
     if (targetUnavailable) {
       toast('error', `${target === 'macos' || target === 'ios' ? (target === 'ios' ? 'iOS' : 'macOS') : 'Windows'} builds must run on a ${target === 'windows' ? 'Windows machine' : 'Mac'}.`);
       return;
@@ -216,8 +221,7 @@ flutter run -d <device>`;
               <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-[var(--ff-text)]">Publish</h3>
                 <p className="mt-0.5 text-xs leading-relaxed text-[var(--ff-text-muted)]">
-                  One click builds the app locally, hosts the web bundle, and writes a build report.
-                  Web and PWA work everywhere; APK and desktop builds use this machine’s toolchains.
+                  Build a release from your saved source. Web releases include a hosted link and a build report. Native releases use the available platform toolchain.
                 </p>
               </div>
             </div>
@@ -282,9 +286,10 @@ flutter run -d <device>`;
             )}
           </p>
 
+          {publishBlocked && <p role="status" className="text-xs text-[var(--ff-text-muted)]">{publishBlocked}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              disabled={targetUnavailable || starting || job?.status === 'building'}
+              disabled={Boolean(publishBlocked) || targetUnavailable || starting || job?.status === 'building'}
               icon={job?.status === 'building' ? undefined : <Rocket size={14} />}
               loading={job?.status === 'building'}
               onClick={() => void handlePublish()}

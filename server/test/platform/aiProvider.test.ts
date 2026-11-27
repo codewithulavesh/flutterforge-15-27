@@ -94,6 +94,30 @@ function create(options: Parameters<typeof createLlmProvider>[0] = {}): LlmProvi
   return createLlmProvider(options);
 }
 
+test('metered completions require explicit usage and retain a provider receipt', async () => {
+  const { fetchImpl } = makeFetch((_call, index) => jsonResponse({
+    id: 'receipt-1', model: 'worker-model', choices: [{ message: { content: 'patch' } }],
+    usage: index === 0 ? {} : { prompt_tokens: 2, completion_tokens: 0, prompt_tokens_details: { cached_tokens: 1 } },
+  }));
+  const provider = create({ env: { OPENROUTER_API_KEY: SECRET }, fetchImpl, requireUsage: true, maxAttempts: 1 });
+  await assert.rejects(provider({ system: '', user: 'patch' }), providerError('LLM_BAD_RESPONSE'));
+  assert.deepEqual((await provider({ system: '', user: 'patch' })).usage,
+    { promptTokens: 2, completionTokens: 0, cachedTokens: 1, providerReceiptId: 'receipt-1' });
+});
+
+test('cancellation aborts a provider request without retrying it', async () => {
+  const abort = new AbortController();
+  const { calls, fetchImpl } = makeFetch(call => new Promise<Response>((_resolve, reject) => {
+    call.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+  }));
+  const provider = create({ env: { OPENROUTER_API_KEY: SECRET }, fetchImpl });
+  const result = provider({ system: '', user: 'patch', signal: abort.signal });
+  abort.abort();
+  await assert.rejects(result);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].signal?.aborted, true);
+});
+
 /* ------------------------------------------------------------------ */
 /* Availability and configuration                                      */
 /* ------------------------------------------------------------------ */

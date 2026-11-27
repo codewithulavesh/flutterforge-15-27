@@ -17,7 +17,7 @@ vi.mock('@/stores/project.store', () => ({
   ),
 }));
 
-vi.mock('@/components/ui/Toast', () => ({ toast: toastMock }));
+vi.mock('@/components/ui/toast-events', () => ({ toast: toastMock }));
 
 function LocationProbe() {
   const location = useLocation();

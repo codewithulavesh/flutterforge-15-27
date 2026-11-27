@@ -11,7 +11,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store';
-import { toast } from '@/components/ui/Toast';
+import { toast } from '@/components/ui/toast-events';
 import { ProfileAvatar } from '../ProfileAvatar';
 import { planLabel } from '@/utils/profile';
 import {

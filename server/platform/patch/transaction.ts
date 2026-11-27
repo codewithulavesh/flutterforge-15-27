@@ -510,7 +510,7 @@ export class PatchTransaction {
   }
 
   /** Phase 2. Records the commit decision, then applies every entry atomically. */
-  async commit(): Promise<PatchResult> {
+  async commit(options: { beforeCommit?: () => Promise<void> } = {}): Promise<PatchResult> {
     this.assertOpen();
     if (this.journal.state === 'open') await this.prepare();
     if (this.journal.state !== 'prepared') {
@@ -522,11 +522,13 @@ export class PatchTransaction {
     // agent). Refuse to destroy that work: the commit decision is not yet
     // durable, so throwing here leaves the workspace untouched.
     for (const entry of this.journal.entries) {
-      if (!entry.original.existed || !entry.original.hash) continue;
       const target = await assertSafeTarget(this.journal.workspaceRoot, entry.path);
-      const current = await fs.readFile(target).catch(() => null);
-      const currentHash = current ? sha256(current) : null;
-      if (currentHash !== entry.original.hash) {
+      const current = await fs.lstat(target).catch(error => {
+        if (error.code === 'ENOENT') return null;
+        throw error;
+      });
+      const currentHash = current?.isFile() ? sha256(await fs.readFile(target)) : undefined;
+      if (Boolean(current) !== entry.original.existed || currentHash !== entry.original.hash) {
         throw new PlatformError({
           code: 'PATCH_TARGET_CHANGED',
           message: `${entry.path} changed on disk after it was staged; the patch was not applied. Re-read the file and retry.`,
@@ -536,6 +538,7 @@ export class PatchTransaction {
       }
     }
 
+    await options.beforeCommit?.();
     const started = this.now();
     this.journal.state = 'committing';
     await this.persist();
@@ -807,12 +810,13 @@ export async function recoverTransactions(transactionRoot: string, options: { re
 export async function applyPatch(options: TransactionOptions & {
   files: PatchInput[];
   validate?: (entries: ReadonlyArray<{ path: string; action: PatchAction; content: Buffer | null }>) => Promise<void> | void;
+  beforeCommit?: () => Promise<void>;
 }): Promise<PatchResult> {
   const transaction = await PatchTransaction.begin(options);
   try {
     transaction.stageAll(options.files);
     await transaction.prepare({ validate: options.validate });
-    return await transaction.commit();
+    return await transaction.commit({ beforeCommit: options.beforeCommit });
   } catch (error) {
     await transaction.abort(error instanceof Error ? error.message : String(error));
     throw error;

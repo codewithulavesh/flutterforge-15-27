@@ -1,6 +1,6 @@
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ShieldCheck } from 'lucide-react';
-import { BrandLogo } from '@/components/BrandLogo';
+import { useParams } from 'react-router-dom';
+import { PublicHelpLayout } from './PublicHelpLayout';
+import { NotFoundPage } from './NotFoundPage';
 
 type LegalDocument = 'terms' | 'privacy' | 'permissions';
 
@@ -43,45 +43,18 @@ const DOCUMENTS: Record<LegalDocument, { title: string; intro: string; sections:
 
 export function LegalInfoPage() {
   const { document } = useParams<{ document: string }>();
-  const page = document && document in DOCUMENTS ? DOCUMENTS[document as LegalDocument] : null;
+  const page = document && Object.hasOwn(DOCUMENTS, document) ? DOCUMENTS[document as LegalDocument] : null;
 
-  if (!page) {
-    return (
-      <main className="ff-information min-h-screen bg-[var(--ff-bg)] px-6 py-20 text-center text-[var(--ff-text)]">
-        <h1 className="text-xl font-semibold">Information page not found</h1>
-        <Link to="/" className="mt-4 inline-flex items-center gap-2 text-sm text-[var(--ff-brand-teal)]"><ArrowLeft size={14} /> Back to FlutterForge</Link>
-      </main>
-    );
-  }
-
-  return (
-    <main className="ff-information min-h-screen bg-[var(--ff-bg)] px-4 py-8 text-[var(--ff-text)] sm:px-8 sm:py-12">
-      <div className="mx-auto max-w-4xl">
-        <Link to="/" className="inline-flex items-center gap-2 text-xs text-[var(--ff-text-muted)] transition-colors hover:text-[var(--ff-text)]">
-          <ArrowLeft size={14} /> FlutterForge
-        </Link>
-        <header className="mt-10 border-b border-[var(--ff-border)] pb-8">
-          <Link to="/" className="inline-flex items-center gap-2"><BrandLogo size={28} /><span className="text-xs font-semibold">OnUs devs · FlutterForge</span></Link>
-          <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">{page.title}</h1>
-          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--ff-text-muted)]">{page.intro}</p>
-          <div className="mt-5 inline-flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-700 dark:text-amber-300">
-            <ShieldCheck size={14} /> Draft for project review · Updated October 30, 2026
-          </div>
-        </header>
-
-        <div className="divide-y divide-[var(--ff-border)]">
-          {page.sections.map((section, index) => (
-            <section key={section.title} className="grid gap-3 py-6 sm:grid-cols-[180px_1fr] sm:gap-8">
-              <h2 className="text-sm font-semibold">{String(index + 1).padStart(2, '0')} <span className="ml-2">{section.title}</span></h2>
-              <p className="text-[13px] leading-7 text-[var(--ff-text-muted)]">{section.body}</p>
-            </section>
-          ))}
-        </div>
-
-        <footer className="mt-8 border-t border-[var(--ff-border)] pt-5 text-[11px] leading-relaxed text-[var(--ff-text-dim)]">
+  if (!page) return <NotFoundPage />;
+  return <PublicHelpLayout title={page.title} label="Legal" intro={page.intro}>
+    <article className="help-legal">
+      <p className="help-legal-note">Draft for project review · Updated October 30, 2026</p>
+      {page.sections.map(section => <section key={section.title}>
+        <h2>{section.title}</h2><p>{section.body}</p>
+      </section>)}
+      <p className="help-legal-note">
           Project team: Shradha Takkekar, Srushti Churamari, Vijeta Kotnikallamath, and Ulavayya Karaguppi. Guided by Mrs. Sahana Bisalapur. S. G. Balekundri Institute of Technology, Belagavi · Visvesvaraya Technological University · 2026–2027.
-        </footer>
-      </div>
-    </main>
-  );
+        </p>
+    </article>
+  </PublicHelpLayout>;
 }

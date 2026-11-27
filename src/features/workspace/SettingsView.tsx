@@ -4,7 +4,7 @@ import { useProjectStore } from '@/stores/project.store';
 import { useAuthStore } from '@/stores/auth.store';
 import { useCredentialsStore, type CredentialProvider } from '@/stores/credentials.store';
 import { useSupabaseStore } from '@/stores/supabase.store';
-import { toast } from '@/components/ui/Toast';
+import { toast } from '@/components/ui/toast-events';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';

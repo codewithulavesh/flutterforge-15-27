@@ -42,7 +42,9 @@ console.log(`build POST → HTTP ${buildRes.status} in ${((Date.now() - t0) / 10
 console.log(buildBody.slice(0, 300));
 
 let sessionId: string | null = null;
-try { sessionId = JSON.parse(buildBody).sessionId; } catch {}
+try { sessionId = JSON.parse(buildBody).sessionId; } catch {
+  // The response body above already records the server error.
+}
 if (!sessionId) {
   console.log('no sessionId — build endpoint did not accept the job');
   process.exit(1);

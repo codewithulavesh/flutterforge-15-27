@@ -113,7 +113,6 @@ export function createEventProjector({ workspace, snapshotBefore, emit }: EventP
   const toolPaths = new Map<string, string>();
   const logs: string[] = [];
   let finalText = '';
-  let textBuffer = '';
   let lastThoughtAt = 0;
   let lastThought = '';
   let currentStep = 1;
@@ -216,7 +215,6 @@ export function createEventProjector({ workspace, snapshotBefore, emit }: EventP
       case 'text': {
         const text = String(event.text ?? '');
         if (!text) return;
-        textBuffer += text;
         emit('token', { node: 'harness', token: text, phase: currentPhase });
         return;
       }

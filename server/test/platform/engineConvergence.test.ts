@@ -6,7 +6,7 @@ import path from 'node:path';
 import { AIMessage, HumanMessage, ToolMessage } from '@langchain/core/messages';
 import { MemorySaver } from '@langchain/langgraph';
 import { z } from 'zod';
-import { createEngineerGraph, trimEngineerHistory } from '../../platform/engine/graph.js';
+import { compactWriteHistory, createEngineerGraph, trimEngineerHistory } from '../../platform/engine/graph.js';
 import { EngineerToolRegistry } from '../../platform/engine/tools/index.js';
 import { DEFAULT_BUDGET, type ToolContext } from '../../platform/engine/types.js';
 
@@ -23,6 +23,18 @@ test('history drops complete old tool batches by character budget without mutati
   assert.equal((history[2] as ToolMessage).tool_call_id, 'current');
   assert.equal(messages.length, 6);
   assert.equal((messages[2].content as string).length, 10000);
+});
+
+test('a long-running session serializes only its retained history window', () => {
+  let serialized = 0;
+  const history = Array.from({ length: 1200 }, (_, i) => {
+    const message = new HumanMessage('turn ' + i);
+    const serialize = message.toDict.bind(message);
+    message.toDict = () => { serialized++; return serialize(); };
+    return message;
+  });
+  assert.deepEqual(trimEngineerHistory(history, 48), history.slice(-48));
+  assert.ok(serialized <= 48, 'serialized ' + serialized + ' messages to retain 48');
 });
 
 test('history keeps every response for a retained multi-tool invocation', () => {
@@ -79,4 +91,28 @@ test('unknown tools consume the attempted-tool budget and stop repeated calls', 
   assert.equal(models, 3);
   assert.equal(result.usage.toolCalls, 3);
   assert.equal(result.toolCalls.length, 3);
+});
+
+test('provider history compacts only older successful source writes and preserves tool IDs', () => {
+  const content = 'source'.repeat(500);
+  const write = (id: string) => new AIMessage({ content: '', tool_calls: [{ id, name: 'write_files', args: { files: [{ path: 'main.dart', content }] } }] });
+  const messages = ['success', 'failure', 'latest'].flatMap(id => [write(id), new ToolMessage({ content: id, tool_call_id: id })]);
+  const records = ['success', 'failure', 'latest'].map(id => ({ id, name: 'write_files', args: {}, ok: id !== 'failure', at: 0, durationMs: 0, risk: 'low' as const }));
+  const history = compactWriteHistory(messages, records);
+  assert.equal((history[0] as AIMessage).tool_calls?.[0].id, 'success');
+  assert.ok(!JSON.stringify(history[0].toDict()).includes(content));
+  assert.ok(JSON.stringify(messages[0].toDict()).includes(content));
+  assert.deepEqual(history.slice(1), messages.slice(1));
+});
+
+test('initial context selects relevant paths and omits unrelated source and file contents', async t => {
+  const { readProjectContext } = await import('../../platform/engine/graph.js');
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'ff-context-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  await fs.mkdir(path.join(root, 'lib'));
+  for (const file of ['main.dart', 'billing_history.dart', 'profile.dart']) {
+    await fs.writeFile(path.join(root, 'lib', file), 'private source body');
+  }
+  const context = await readProjectContext(root, 'Fix billing history');
+  assert.deepEqual(context.fileTree.split('\n'), ['lib/billing_history.dart', 'lib/main.dart']);
 });

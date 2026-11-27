@@ -1,5 +1,7 @@
+@import '../../styles/forge-brand.css';
+
 /* Workspace design contract: all panels consume these semantic tokens. */
-.ff-workspace-studio {
+.ff-workspace-studio.workspace-shell {
   --site-paper: #f7f6f2;
   --site-paper-deep: #efede6;
   --site-white: #ffffff;
@@ -11,7 +13,7 @@
   --site-indigo: #072e33;
   --site-line: #e3e1d9;
   --site-line-strong: #cfccc1;
-  --site-display: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --site-display: 'Geist', system-ui, sans-serif;
   --site-serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
   --site-saffron: #d9932e;
   --site-saffron-soft: #fbf1df;
@@ -20,17 +22,17 @@
   --site-night-line: #243136;
   --site-night-text: #e6ecec;
   --site-night-muted: #8a979a;
-  --site-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --site-body: var(--site-display);
 
-  --studio-canvas: var(--site-night);
-  --studio-surface: var(--site-indigo);
-  --studio-raised: var(--site-night-raised);
-  --studio-line: var(--site-night-line);
-  --studio-text: var(--site-night-text);
-  --studio-muted: var(--site-night-muted);
-  --studio-accent: var(--site-saffron);
-  --studio-accent-ink: #382014;
-  --studio-radius: 10px;
+  --studio-canvas: var(--lv-frame);
+  --studio-surface: var(--lv-bg);
+  --studio-raised: #202020;
+  --studio-line: #353535;
+  --studio-text: var(--lv-fg);
+  --studio-muted: var(--lv-muted);
+  --studio-accent: var(--lv-accent);
+  --studio-accent-ink: var(--lv-ink);
+  --studio-radius: 16px;
   --ws-transition: 160ms ease;
   --ff-bg: var(--studio-canvas);
   --ff-surface: var(--studio-surface);
@@ -61,11 +63,11 @@
   color-scheme: light;
   --studio-canvas: var(--site-paper);
   --studio-surface: var(--site-white);
-  --studio-raised: #f3ece2;
+  --studio-raised: #f1f2ed;
   --studio-line: var(--site-line);
-  --studio-text: var(--site-ink);
+  --studio-text: var(--lv-ink);
   --studio-muted: var(--site-muted);
-  --studio-accent: var(--site-accent);
+  --studio-accent: #486520;
   --studio-accent-ink: #ffffff;
 }
 .workspace-shell { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
@@ -122,12 +124,13 @@
 .workspace-statusbar > span:last-child span { padding: 0 9px; }
 /* Header: identity, layout selection, then project actions. */
 .ff-workspace-studio .studio-toolbar { background: var(--studio-surface); border-bottom: 1px solid var(--studio-line); box-shadow: none; backdrop-filter: none; }
-.studio-toolbar > div { min-height: 64px; gap: 14px; }
+.studio-toolbar > div:first-child { min-height: 58px; gap: 12px; }
 .workspace-mode-switch { display: flex; align-items: center; padding: 3px; gap: 2px; border: 1px solid var(--studio-line); border-radius: 9px; background: var(--studio-canvas); margin: 0 auto; }
 .workspace-mode-switch button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 7px 12px; border-radius: 6px; font-size: 12px; color: var(--studio-muted); }
 .workspace-mode-switch button[aria-pressed='true'] { background: var(--studio-surface); color: var(--studio-text); box-shadow: 0 1px 3px #00000015; }
 .workspace-mode-switch button:hover { color: var(--studio-text); }
-.workspace-shell .studio-toolbar button { border-radius: 7px; box-shadow: none; }
+.workspace-shell .studio-toolbar button { border-radius: 999px; box-shadow: none; }
+.workspace-shell .workspace-mode-switch { border-radius: 999px; }
 .workspace-shell .studio-toolbar button:has(> .lucide-play), .workspace-shell .studio-toolbar button:has(> .lucide-loader-circle) { background: var(--studio-accent); color: var(--studio-accent-ink); }
 .workspace-header-skeleton { height: 64px; border-bottom: 1px solid var(--studio-line); background: var(--studio-surface); }
 /* Core surfaces inherit the same theme, including the existing legacy views. */
@@ -205,7 +208,7 @@
   .workspace-shell *, .workspace-shell *::before, .workspace-shell *::after { animation-duration: .01ms!important; animation-iteration-count: 1!important; transition-duration: .01ms!important; scroll-behavior: auto!important; }
 }
 
-.workspace-shell .studio-toolbar .workspace-build-action, [data-theme="light"] .workspace-shell .studio-toolbar .workspace-build-action :is(span,svg) { background: var(--studio-accent); color: var(--studio-accent-ink); }
+.workspace-shell .studio-toolbar .workspace-build-action, [data-theme="light"] .workspace-shell .studio-toolbar .workspace-build-action :is(span,svg) { background: var(--lv-accent); color: var(--lv-ink); }
 
 .workspace-compact-hint { display: none; }
 @media (max-width: 1279px) {
@@ -215,7 +218,7 @@
 /* Keep every header action reachable on tablets without page overflow. */
 @media (min-width: 640px) and (max-width: 1023px) {
   .studio-toolbar > div { flex-wrap: wrap; }
-  .studio-toolbar > div > div:nth-child(2) { display: flex; order: 3; width: 100%; }
+  .studio-toolbar > div:first-child > div:nth-child(2) { display: flex; order: 3; width: 100%; }
   .studio-toolbar > div > div:last-child { margin-left: auto; }
   .workspace-mode-switch { flex: 1; margin: 0; }
   .workspace-mode-switch button { flex: 1; }
@@ -234,3 +237,46 @@
   background: color-mix(in srgb, var(--studio-accent) 12%, var(--studio-surface));
   color: var(--studio-accent);
 }
+
+.workspace-chat-panel[hidden] { display: none; }
+.workspace-chat-panel.workspace-chat-page { display: block; width: 100%; min-width: 0; }
+.workspace-workflow { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 5px 16px; border-top: 1px solid var(--studio-line); background: var(--studio-surface); }
+.workspace-workflow-status { min-width: 0; display: flex; align-items: center; gap: 7px; color: var(--studio-muted); font-size: 12px; }
+.workspace-workflow-details { white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; color: var(--studio-text); }
+.workspace-workflow-status svg { flex: none; }
+.workspace-workflow-actions { margin-left: auto; display: flex; gap: 4px; flex-shrink: 0; }
+.workspace-workflow-actions button { display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; padding: 5px 8px; font-size: 12px; }
+.workspace-workflow-actions button:hover, .workspace-workflow-actions button[aria-current='page'] { background: var(--studio-raised); color: var(--studio-accent); }
+@media (max-width: 639px) {
+  .workspace-workflow { padding-inline: 8px; gap: 6px; }
+  .workspace-workflow-actions button { gap: 4px; padding-inline: 5px; }
+}
+
+.forge-chat-heading { display:flex; align-items:center; gap:12px; flex:none; padding:14px 18px; border-bottom:1px solid var(--studio-line); background:var(--studio-surface); }
+.forge-chat-heading > svg { box-sizing:content-box; padding:9px; border-radius:12px; color:var(--studio-accent); background:color-mix(in srgb,var(--studio-accent) 12%,transparent); }
+.forge-chat-heading div { min-width:0; }
+.forge-chat-heading strong,.forge-chat-heading small { display:block; }
+.forge-chat-heading strong { font-size:14px; }
+.forge-chat-heading small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:var(--studio-muted); }
+.workspace-shell .engine-builder .engine-welcome { margin:auto; background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--studio-accent) 8%,transparent),transparent 70%); border-radius:20px; }
+.workspace-shell .engine-welcome h3 { font-family:var(--site-display); font-size:clamp(30px,3vw,44px); font-weight:500; letter-spacing:-.05em; }
+.workspace-shell .engine-welcome h3 em { font-family:var(--site-serif); font-weight:400; color:var(--studio-accent); }
+.workspace-shell .engine-preview-canvas:has(.engine-preview-empty) {
+  background: linear-gradient(180deg, transparent, #14141422), url('/landing-v2/ff-bg.jpg') center / cover;
+}
+.workspace-shell .engine-preview-empty {
+  width:min(100%, 390px); margin:auto; padding:clamp(18px, 3vw, 36px);
+  border:1px solid var(--studio-line); border-radius:22px;
+  background:var(--studio-surface); box-shadow:0 14px 45px #0002;
+}
+.workspace-shell .engine-preview-empty h2 { font-weight:500; font-size:clamp(24px,3vw,36px); }
+.workspace-shell .engine-preview-emblem { border-radius:50%; color:var(--studio-accent); background:var(--studio-raised); }
+.workspace-shell .engine-preview-empty-actions button { border-radius:999px; }
+.workspace-shell .workspace-workflow { min-height:38px; }
+@media (max-width:639px) {
+  .workspace-shell .workspace-workflow { flex-wrap:wrap; }
+  .workspace-workflow-actions { max-width:100%; overflow-x:auto; }
+}
+.workspace-shell .engine-builder .engine-composer { border-radius:18px; padding:12px; border:1px solid var(--studio-line); box-shadow:0 5px 18px #0001; }
+.workspace-shell .engine-builder .engine-composer:focus-within { border-color:var(--studio-accent); }
+.workspace-shell .engine-builder .engine-suggestions button { background:var(--studio-raised); border:1px solid var(--studio-line); color:var(--studio-text); }

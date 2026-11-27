@@ -7,16 +7,19 @@ import { AIBuilderPanel } from './AIBuilderPanel';
 import { useTerminalStore } from '@/stores/terminal.store';
 import { useActivityStore } from '@/stores/activity.store';
 
-const { projectState, sendMessageMock } = vi.hoisted(() => {
+const { projectState, sendMessageMock, teamClientMock, refreshEngineerMock } = vi.hoisted(() => {
   const sendMessageMock = vi.fn();
   return {
     sendMessageMock,
+    teamClientMock: { eligibility: vi.fn(), start: vi.fn(), state: vi.fn(), cancel: vi.fn() },
+    refreshEngineerMock: vi.fn(),
     projectState: {
       messages: [],
       sendMessage: sendMessageMock,
       currentProject: { id: 'project-1', name: 'Demo', description: 'A sample project.' },
       conversation: null,
       files: [],
+      loadFiles: vi.fn(),
       repairBuild: vi.fn(),
       stopRepair: vi.fn(),
       newConversation: vi.fn(),
@@ -26,6 +29,10 @@ const { projectState, sendMessageMock } = vi.hoisted(() => {
 });
 
 vi.mock('./EngineerControls', () => ({ EngineerControls: () => <section aria-label="Engineer execution controls" /> }));
+vi.mock('./useEngineerSession', () => ({ refreshEngineerSession: refreshEngineerMock }));
+vi.mock('@/agent/teamClient', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/agent/teamClient')>()), teamClient: teamClientMock,
+}));
 
 vi.mock('@/stores/project.store', () => {
   // Zustand-compatible stand-in: callable as a hook (with or without a
@@ -63,7 +70,7 @@ vi.mock('@/agent/chatContext', () => ({
     activeFile: null,
   }) },
 }));
-vi.mock('@/components/ui/Toast', () => ({ toast: vi.fn() }));
+vi.mock('@/components/ui/toast-events', () => ({ toast: vi.fn() }));
 vi.mock('@/components/BrandLogo', () => ({ BrandLogo: () => <span>Logo</span> }));
 vi.mock('@/features/workspace/AgentActivityPopover', () => ({ AgentActivityPopover: () => null }));
 vi.mock('@/components/ui/Dropdown', () => ({
@@ -75,6 +82,15 @@ function LocationProbe() {
   const location = useLocation();
   return <output data-testid="location-state">{JSON.stringify(location.state ?? {})}</output>;
 }
+
+beforeEach(() => {
+  teamClientMock.eligibility.mockReset().mockResolvedValue({ eligible: false });
+  teamClientMock.start.mockReset();
+  teamClientMock.state.mockReset();
+  teamClientMock.cancel.mockReset();
+  projectState.loadFiles.mockReset().mockResolvedValue(undefined);
+  refreshEngineerMock.mockReset().mockResolvedValue(undefined);
+});
 
 // jsdom's ResizeObserver reports entries without borderBoxSize, which crashes
 // Radix's useSize (entry.borderBoxSize[0].inlineSize). Stub it with a no-op.
@@ -129,7 +145,7 @@ describe('AIBuilderPanel realtime chat', () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByPlaceholderText('Ask about the project, or describe what to build next…'), 'How does this project work?');
+    await user.type(screen.getByRole('textbox', { name: 'Message your AI engineer' }), 'How does this project work?');
     await user.click(screen.getByRole('button', { name: 'Submit' }));
 
     expect(await screen.findByText('The answer is arriving')).toBeTruthy();
@@ -143,7 +159,7 @@ describe('AIBuilderPanel realtime chat', () => {
     const user = userEvent.setup();
     render(<MemoryRouter><AIBuilderPanel variant="page" /></MemoryRouter>);
     await user.selectOptions(screen.getByRole('combobox', { name: 'Generation mode' }), 'chat');
-    await user.type(screen.getByPlaceholderText('Ask about the project, or describe what to build next…'), 'Explain the architecture');
+    await user.type(screen.getByRole('textbox', { name: 'Message your AI engineer' }), 'Explain the architecture');
     await user.click(screen.getByRole('button', { name: 'Submit' }));
     expect(await screen.findByText('Provider unavailable')).toBeTruthy();
     expect(sendMessageMock.mock.calls[0][3].executionMode).toBe('chat');
@@ -159,6 +175,93 @@ describe('AIBuilderPanel realtime chat', () => {
     await user.click(screen.getByRole('button', { name: 'Review this project' }));
     expect((screen.getByRole('textbox', { name: 'Message your AI engineer' }) as HTMLTextAreaElement).value).toContain('Inspect the existing code');
     expect(sendMessageMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('AIBuilderPanel team builds', () => {
+  beforeEach(() => {
+    sendMessageMock.mockReset().mockResolvedValue({ mode: 'generation' });
+    projectState.messages = [];
+    projectState.files = [];
+  });
+  afterEach(cleanup);
+
+  it('shows paid build evidence, refreshes the verified preview, then sends a simple edit through the single engineer', async () => {
+    teamClientMock.eligibility.mockResolvedValue({ eligible: true, workerLimit: 2 });
+    teamClientMock.start.mockResolvedValue({ runId: 'team-1' });
+    teamClientMock.state.mockResolvedValue({
+      runId: 'team-1', status: 'completed',
+      assignments: [{ id: 'ui', role: 'ui_engineer', task: 'Build the dashboard layout.', status: 'completed', attempt: 1 }],
+      checks: [{ id: 'flutter build web', status: 'passed' }],
+      budget: { spentMicros: 125000, reservedMicros: 0 },
+      diff: [{ path: 'lib/widget.dart', action: 'created', patch: '+Widget render;' }],
+      rollback: { checkpointId: 'prior-checkpoint' },
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><AIBuilderPanel /></MemoryRouter>);
+    const mode = await screen.findByRole('combobox', { name: 'Execution mode' });
+    expect((mode as HTMLSelectElement).value).toBe('single');
+    await user.selectOptions(mode, 'team');
+    const input = screen.getByRole('textbox', { name: 'Message your AI engineer' });
+    await user.type(input, 'Build a stats and profile dashboard');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    expect(await screen.findByText('ui engineer')).toBeTruthy();
+    expect(screen.getByText('Build the dashboard layout.')).toBeTruthy();
+    expect(screen.getByText('flutter build web')).toBeTruthy();
+    expect(screen.getByText('$0.125')).toBeTruthy();
+    expect(screen.getByText('lib/widget.dart')).toBeTruthy();
+    expect(screen.getByText('prior-checkpoint')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'View rollback checkpoints' })).toBeTruthy();
+    expect(projectState.loadFiles).toHaveBeenCalledWith('project-1');
+    expect(refreshEngineerMock).toHaveBeenCalledWith('project-1');
+    expect(teamClientMock.start).toHaveBeenCalledWith('project-1', { prompt: 'Build a stats and profile dashboard', requestId: expect.any(String) }, expect.any(AbortSignal));
+    expect(sendMessageMock).not.toHaveBeenCalled();
+
+    expect((mode as HTMLSelectElement).value).toBe('single');
+    await user.type(input, 'Rename the heading');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(sendMessageMock).toHaveBeenCalledWith('project-1', 'Rename the heading', expect.any(Function), expect.objectContaining({ executionMode: 'build' }));
+  });
+
+  it('reuses the request ID when retrying a submission with an unknown result', async () => {
+    teamClientMock.eligibility.mockResolvedValue({ eligible: true });
+    teamClientMock.start.mockRejectedValue(new Error('Connection lost'));
+    const user = userEvent.setup();
+    render(<MemoryRouter><AIBuilderPanel /></MemoryRouter>);
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Execution mode' }), 'team');
+    const input = screen.getByRole('textbox', { name: 'Message your AI engineer' });
+    await user.type(input, 'Build a dashboard');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(await screen.findByText('Connection lost')).toBeTruthy();
+    expect((input as HTMLTextAreaElement).value).toBe('Build a dashboard');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(teamClientMock.start).toHaveBeenCalledTimes(2);
+    expect(teamClientMock.start.mock.calls[1][1].requestId).toBe(teamClientMock.start.mock.calls[0][1].requestId);
+    expect(sendMessageMock).not.toHaveBeenCalled();
+  });
+
+  it('rechecks team eligibility when a single engineer bootstraps the project', async () => {
+    teamClientMock.eligibility.mockResolvedValueOnce({ eligible: false }).mockResolvedValue({ eligible: true, workerLimit: 2 });
+    const user = userEvent.setup();
+    render(<MemoryRouter><AIBuilderPanel /></MemoryRouter>);
+    await waitFor(() => expect(teamClientMock.eligibility).toHaveBeenCalledOnce());
+    expect(screen.queryByRole('combobox', { name: 'Execution mode' })).toBeNull();
+    await user.type(screen.getByRole('textbox', { name: 'Message your AI engineer' }), 'Build the first screen');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(await screen.findByRole('combobox', { name: 'Execution mode' })).toBeTruthy();
+    expect(sendMessageMock).toHaveBeenCalledOnce();
+  });
+
+  it('reconnects to an admitted build after a downgrade and forwards cancellation to the team API', async () => {
+    teamClientMock.eligibility.mockResolvedValue({ eligible: false, activeRunId: 'team-1' });
+    teamClientMock.state.mockResolvedValue({ runId: 'team-1', status: 'running', assignments: [] });
+    teamClientMock.cancel.mockResolvedValue({ accepted: true });
+    const user = userEvent.setup();
+    render(<MemoryRouter><AIBuilderPanel /></MemoryRouter>);
+    await user.click(await screen.findByRole('button', { name: 'Cancel team build' }));
+    expect(teamClientMock.cancel).toHaveBeenCalledWith('project-1', 'team-1', expect.any(AbortSignal));
+    expect(screen.queryByRole('combobox', { name: 'Execution mode' })).toBeNull();
   });
 });
 
@@ -218,6 +321,17 @@ describe('AIBuilderPanel retry and wizard handoff', () => {
     });
   });
 
+  it('keeps the handoff pending until the existing conversation has loaded', async () => {
+    localStorage.setItem('ff-handoff:project-1', 'Build a habit tracker');
+    const { rerender } = render(<MemoryRouter><AIBuilderPanel handoffReady={false} /></MemoryRouter>);
+    expect(sendMessageMock).not.toHaveBeenCalled();
+    expect(localStorage.getItem('ff-handoff:project-1')).toBe('Build a habit tracker');
+    projectState.messages = [{ id: 'saved', role: 'user', content: 'An existing request' }] as never;
+    rerender(<MemoryRouter><AIBuilderPanel handoffReady /></MemoryRouter>);
+    expect(sendMessageMock).not.toHaveBeenCalled();
+    expect(localStorage.getItem('ff-handoff:project-1')).toBeNull();
+  });
+
   it('never auto-starts a handoff over an existing conversation with files', async () => {
     localStorage.setItem('ff-handoff:project-1', 'Build a habit tracker');
     projectState.messages = [{ id: 'm1', role: 'user', content: 'Build a habit tracker' }] as never;
@@ -268,7 +382,7 @@ describe('AIBuilderPanel stop, keyboard and accessibility', () => {
 
     // Idle: no stop control at all, only the submit control.
     expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
-    const textarea = screen.getByPlaceholderText('Ask about the project, or describe what to build next…');
+    const textarea = screen.getByRole('textbox', { name: 'Message your AI engineer' });
     await user.type(textarea, 'How does this project work?');
     await user.click(screen.getByRole('button', { name: 'Submit' }));
 
@@ -296,7 +410,7 @@ describe('AIBuilderPanel stop, keyboard and accessibility', () => {
     const user = userEvent.setup();
 
     render(<MemoryRouter><AIBuilderPanel variant="page" /></MemoryRouter>);
-    const textarea = screen.getByPlaceholderText('Ask about the project, or describe what to build next…') as HTMLTextAreaElement;
+    const textarea = screen.getByRole('textbox', { name: 'Message your AI engineer' }) as HTMLTextAreaElement;
 
     await user.type(textarea, 'first line{Shift>}{Enter}{/Shift}second line');
     expect(sendMessageMock).not.toHaveBeenCalled();

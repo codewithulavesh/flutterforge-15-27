@@ -90,7 +90,7 @@ vi.mock('@/stores/theme.store', () => ({
   })),
 }));
 
-vi.mock('@/components/ui/Toast', () => ({ toast: toastMock }));
+vi.mock('@/components/ui/toast-events', () => ({ toast: toastMock }));
 
 const PROJECTS: Project[] = [
   {

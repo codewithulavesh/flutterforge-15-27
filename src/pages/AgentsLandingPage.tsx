@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowRight, ArrowUpRight, Check, Code2, Github, Globe2, Monitor, Play, Plus } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Check, Code2, Github, Globe2, Monitor, Plus } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import Lenis from 'lenis';
 import { BrandLogo } from '@/components/BrandLogo';
@@ -137,10 +137,11 @@ export function AgentsLandingPage() {
       <a href="#hero" className="agents-skip">Skip to content</a>
       <header ref={headerRef} className="agents-header agents-container">
         <nav aria-label="Agents navigation">
-          <Link to="/">Home</Link>
+          <Link to="/"><BrandLogo size={24} alt="" /> <span>Home</span></Link>
           <a href="#hero" aria-current="page">Agents</a>
           <a href="#prompts">Prompts</a>
           <a href="#pricing">Plans</a>
+          <Link className="agents-header-docs" to="/docs">Docs</Link>
           <Link to={workspaceHref} aria-label={session ? 'Open studio' : 'Start building'}><ArrowUpRight aria-hidden="true" /></Link>
         </nav>
       </header>
@@ -155,31 +156,22 @@ export function AgentsLandingPage() {
       <main>
         <section id="hero" className="agents-hero agents-container">
           <p className="agents-hero-label"><BrandLogo size={22} alt="" /> FlutterForge <span>/ Agents</span></p>
-          <h1>Your next<br /><span>build partner.</span></h1>
-          <div className="agents-hero-layout">
-            <div className="agents-hero-copy">
-              <p className="agents-hero-description">Big idea. Small update.<br />An agent for every next step.</p>
-              <p className="agents-hero-note">Build, refine, and ship a Flutter app through conversation. Real source code. A local preview. Always yours.</p>
-              <div className="agents-hero-actions"><a className="agents-button agents-button-primary" href="#start">Start building <ArrowUpRight size={20} /></a><a className="agents-text-link" href="#update">Watch the films <Play size={13} fill="currentColor" /></a></div>
-            </div>
-            <div className="agents-hero-art" aria-label="Illustrative agent workflow: a brief becomes editable Flutter files">
-              <div className="agents-brief-card"><span>Your brief <ArrowUpRight size={17} /></span><p>“A habit tracker that makes<br />showing up feel good.”</p></div>
-              <div className="agents-file-card"><div><Code2 size={22} /><span>Made of real Flutter.</span></div><p><span>lib /</span> main.dart <Check size={16} /></p><p><span>screens /</span> home_screen.dart <Check size={16} /></p><p><span>theme /</span> app_theme.dart <Check size={16} /></p><a href="#workbench">Explore the workbench <ArrowUpRight size={17} /></a></div>
-              <span className="agents-art-caption">Example workflow · not a live generation</span>
-            </div>
+          <h1>Build Flutter apps<br /><span>with AI agents.</span></h1>
+          <p className="agents-hero-note">Describe an app or a change in plain language. Review the result locally and export the Flutter source.</p>
+          <div className="agents-hero-actions">
+            <a className="agents-button agents-button-primary" href="#start">Start building <ArrowUpRight size={20} aria-hidden="true" /></a>
+            <a className="agents-text-link" href="#workflow">See how it works <ArrowDown size={17} aria-hidden="true" /></a>
           </div>
-          <div className="agents-hero-foot"><span>From the first idea to the finishing touches.</span><a href="#prompts">Explore the possibilities <ArrowDown size={17} /></a></div>
+          <div className="agents-hero-foot"><Link to="/docs#getting-started">Read the quickstart <ArrowUpRight size={17} aria-hidden="true" /></Link></div>
         </section>
 
         <section id="start" className="agents-container agents-start agents-section" data-reveal>
-          <p className="agents-kicker">A good place to start</p>
-          <h2>You bring the idea.<br />Let’s build the app.</h2>
-          <p className="agents-muted">A screen, a tool, or the app you keep wishing existed.</p>
+          <h2>Start with a prompt</h2>
           <form onSubmit={event => { event.preventDefault(); submitPrompt(); }}>
             <label htmlFor="hero-prompt">Describe the app you want to build</label>
-            <div className="agents-prompt-input"><input ref={promptRef} id="hero-prompt" value={prompt} onChange={event => setPrompt(event.target.value)} maxLength={2000} placeholder="A habit tracker with weekly goals…" /><button type="submit" className="agents-button agents-button-primary" disabled={!prompt.trim()}>Build this app <ArrowUpRight size={18} /></button></div>
+            <div className="agents-prompt-input"><input ref={promptRef} id="hero-prompt" value={prompt} onChange={event => setPrompt(event.target.value)} maxLength={2000} placeholder="A habit tracker with weekly goals…" /><button type="submit" className="agents-button agents-button-primary" disabled={!prompt.trim()}>Build this app <ArrowUpRight size={18} aria-hidden="true" /></button></div>
           </form>
-          <div className="agents-examples"><span>Try an idea</span>{EXAMPLES.map(example => <button type="button" key={example.label} onClick={() => selectPrompt(example.prompt)}>{example.label}<ArrowUpRight size={14} /></button>)}</div>
+          <div className="agents-examples"><span>Try an idea</span>{EXAMPLES.map(example => <button type="button" key={example.label} onClick={() => selectPrompt(example.prompt)}>{example.label}<ArrowUpRight size={14} aria-hidden="true" /></button>)}</div>
         </section>
 
         <section id="prompts" className="agents-container agents-library-section" aria-label="Explore FlutterForge agents">
@@ -225,7 +217,7 @@ export function AgentsLandingPage() {
         <section className="agents-container agents-final-cta" data-reveal><p className="agents-kicker">Your next idea is a conversation away.</p><h2>Less someday.<br />More start.</h2><a className="agents-button agents-button-primary" href="#start">Make it happen <ArrowUpRight size={20} /></a></section>
       </main>
 
-      <footer className="agents-container agents-footer"><div className="agents-footer-main"><div><Link className="agents-brand" to="/"><BrandLogo size={28} alt="" />FlutterForge</Link><p>A local-first studio for real Flutter apps.</p><a href={REPO} target="_blank" rel="noreferrer" className="agents-text-link"><Github size={17} /> Source on GitHub <ArrowUpRight size={15} /></a></div><nav aria-label="Footer product"><h3>Product</h3><a href="#prompts">Explore agents</a><a href="#workflow">How it works</a><a href="#workbench">Workbench</a><a href="#desktop">Export</a><a href="#pricing">Pricing</a></nav><nav aria-label="Footer resources"><h3>Resources</h3><a href="#faq">FAQ</a><a href="#team">Project team</a><Link to={workspaceHref}>{session ? 'Dashboard' : 'Create account'}</Link>{!session && <><Link to="/login">Log in</Link><Link to="/forgot-password">Reset password</Link></>}</nav><nav aria-label="Legal"><h3>Legal</h3><Link to="/legal/terms">Terms of use</Link><Link to="/legal/privacy">Privacy notice</Link><Link to="/legal/permissions">Permissions</Link></nav></div><div className="agents-footer-bottom"><span>FlutterForge · OnUs Devs</span><a href="#hero">Back to top <ArrowRight size={16} /></a></div></footer>
+      <footer className="agents-container agents-footer"><div className="agents-footer-main"><div><Link className="agents-brand" to="/"><BrandLogo size={28} alt="" />FlutterForge</Link><p>A local-first studio for real Flutter apps.</p><a href={REPO} target="_blank" rel="noreferrer" className="agents-text-link"><Github size={17} /> Source on GitHub <ArrowUpRight size={15} /></a></div><nav aria-label="Footer product"><h3>Product</h3><a href="#prompts">Explore agents</a><a href="#workflow">How it works</a><a href="#workbench">Workbench</a><a href="#desktop">Export</a><a href="#pricing">Pricing</a></nav><nav aria-label="Footer resources"><h3>Resources</h3><Link to="/docs">Documentation</Link><Link to="/resources">Resource center</Link><Link to="/whats-new">What’s new</Link><a href="#faq">FAQ</a><a href="#team">Project team</a><Link to={workspaceHref}>{session ? 'Dashboard' : 'Create account'}</Link>{!session && <><Link to="/login">Log in</Link><Link to="/forgot-password">Reset password</Link></>}</nav><nav aria-label="Legal"><h3>Legal</h3><Link to="/legal/terms">Terms of use</Link><Link to="/legal/privacy">Privacy notice</Link><Link to="/legal/permissions">Permissions</Link></nav></div><div className="agents-footer-bottom"><span>FlutterForge · OnUs Devs</span><a href="#hero">Back to top <ArrowRight size={16} /></a></div></footer>
     </div>
   );
 }

@@ -4,17 +4,17 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { EngineerPreviewPanel } from './EngineerPreviewPanel';
 
-const { request, refresh, loadFiles } = vi.hoisted(() => ({ request: vi.fn(), refresh: vi.fn(), loadFiles: vi.fn() }));
+const { request, refresh, loadFiles, workspace } = vi.hoisted(() => ({ request: vi.fn(), refresh: vi.fn(), loadFiles: vi.fn(), workspace: { setActiveView: vi.fn(), editorDrafts: {} as Record<string, string> } }));
 vi.mock('@/agent/engineClient', () => ({ engineerRequest: request }));
 vi.mock('./useEngineerSession', () => ({ useEngineerSession: () => ({
   state: { status: 'completed', preview: { status: 'running', url: 'http://localhost:6000/app/v1/' } },
   events: [], refresh,
 }) }));
-vi.mock('@/stores/workspace.store', () => ({ useWorkspaceStore: () => ({ setActiveView: vi.fn() }) }));
+vi.mock('@/stores/workspace.store', () => ({ useWorkspaceStore: () => workspace }));
 vi.mock('@/stores/project.store', () => ({ useProjectStore: () => ({
   currentProject: { id: 'p', name: 'Demo' }, files: [{ path: 'lib/main.dart' }, { path: 'pubspec.yaml' }], loadFiles,
 }) }));
-beforeEach(() => { request.mockReset(); refresh.mockReset(); loadFiles.mockReset(); });
+beforeEach(() => { workspace.editorDrafts = {}; request.mockReset(); refresh.mockReset(); loadFiles.mockReset(); });
 afterEach(cleanup);
 
 it('changes device, orientation and zoom without reloading, then compiles the current source', async () => {
@@ -50,12 +50,23 @@ it('selects a widget from its instrumented frame, applies a guarded edit and ref
   await screen.findByText('Select text in the preview');
   const frame = screen.getByTitle('Running Flutter application') as HTMLIFrameElement;
   expect(frame.src).toBe(session.previewUrl);
+  const post = vi.spyOn(frame.contentWindow!, 'postMessage');
   act(() => { window.dispatchEvent(new MessageEvent('message', { origin: 'http://localhost:6000', source: frame.contentWindow,
     data: JSON.stringify({ type: 'flutterforge:widget-selected', sessionId: 's', revision: 'r1', widgetId: 'w' }) })); });
   await user.clear(screen.getByLabelText('Text content')); await user.type(screen.getByLabelText('Text content'), 'Updated');
+  expect(post).toHaveBeenLastCalledWith(JSON.stringify({ type: 'flutterforge:visual-draft', sessionId: 's', revision: 'r1', widgetId: 'w', text: 'Updated' }), 'http://localhost:6000');
+  expect(request).toHaveBeenCalledTimes(1);
   await user.click(screen.getByRole('button', { name: 'Apply text' }));
   await waitFor(() => expect(loadFiles).toHaveBeenCalledWith('p'));
   expect(request).toHaveBeenCalledWith('p', 'visual-editor/apply', { sessionId: 's', expectedRevision: 'r1', widgetId: 'w', property: 'text', value: 'Updated' }, expect.any(AbortSignal));
   expect((screen.getByTitle('Running Flutter application') as HTMLIFrameElement).src).toBe('http://localhost:6000/visual/r2/');
   expect(screen.getByLabelText('Visual edit source diff')).toHaveTextContent("Text('Updated')");
+});
+
+it('keeps the running preview available and disables compilation while source changes are unsaved', async () => {
+  workspace.editorDrafts = { 'lib/main.dart': 'void main() {}' };
+  render(<EngineerPreviewPanel />);
+  expect(screen.getByTitle('Running Flutter application')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Compile' })).toBeDisabled();
+  expect(request).not.toHaveBeenCalled();
 });

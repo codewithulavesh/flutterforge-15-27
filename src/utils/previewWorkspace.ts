@@ -3,7 +3,7 @@
  * Generation happens in the browser; the local server only compiles the files
  * it receives, so this is the real folder for "Open project folder".
  */
-const API_BASE = (typeof window !== 'undefined' && (window as any).flutterforgeDesktop?.isDesktop
+const API_BASE = (typeof window !== 'undefined' && window.flutterforgeDesktop?.isDesktop
   ? ''
   : import.meta.env.VITE_PREVIEW_API_URL || '').replace(/\/+$/, '');
 

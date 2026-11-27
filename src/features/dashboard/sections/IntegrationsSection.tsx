@@ -3,7 +3,7 @@ import { Check, CreditCard, Database, KeyRound, Lock, Plug, Unplug } from 'lucid
 import { useSupabaseStore } from '@/stores/supabase.store';
 import { useCredentialsStore, type CredentialProvider } from '@/stores/credentials.store';
 import { useCreditsStore } from '@/stores/credits.store';
-import { toast } from '@/components/ui/Toast';
+import { toast } from '@/components/ui/toast-events';
 import { planLabel } from '@/utils/profile';
 import {
   Panel,

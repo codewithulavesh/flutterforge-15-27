@@ -401,6 +401,31 @@ describe('DockerSandboxRunner (argv construction via injected exec hook)', () =>
     command: [],
   };
 
+  test('bundled visual parser receives code only on stdin inside a container without project mounts', async () => {
+    const source = JSON.stringify({ files: [{ path: 'lib/main.dart', content: "const x = 'customer data';" }] });
+    let calls = 0;
+    const runner = makeRunner(async () => okResult, { exec: async (args, context) => {
+      calls++;
+      assert.equal(args.includes('-v'), false);
+      assert.ok(args.includes('--read-only'));
+      assert.ok(args.includes('--network=none'));
+      assert.ok(args.includes('--security-opt=no-new-privileges'));
+      assert.ok(!args.join(' ').includes('customer data'));
+      const [yaml, lock, parser, data] = String(context.input).split('\n');
+      assert.match(Buffer.from(yaml, 'base64').toString(), /name: flutterforge_visual_parser/);
+      assert.match(Buffer.from(lock, 'base64').toString(), /sha256/);
+      assert.match(Buffer.from(parser, 'base64').toString(), /RecursiveAstVisitor/);
+      assert.equal(data, source);
+      assert.match(args.at(-1)!, /pub get --enforce-lockfile/);
+      return okResult;
+    } });
+    await assert.rejects(runner.run({ argv: ['dart', 'run', 'parser.dart'] }), /not allowed|denied/i);
+    assert.equal(calls, 0);
+    await runner.runVisualParser(source);
+    assert.equal(calls, 1);
+    await runner.dispose();
+  });
+
   test('docker run argv contains every hardening flag', async () => {
     let captured: string[] = [];
     const runner = makeRunner(async (argv) => {

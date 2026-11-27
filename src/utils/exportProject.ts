@@ -94,7 +94,7 @@ export function collectExportFiles(project: Project, files: ProjectFile[]): ZipF
     throw new Error('No generated files yet. Generate the app first, then export.');
   }
   collected = files
-    .filter((file) => !file.is_directory && file.content)
+    .filter((file) => !file.is_directory && typeof file.content === 'string')
     .map((file) => ({ path: file.path, content: file.content }));
 
   const hasPubspec = collected.some((f) => f.path === 'pubspec.yaml');
@@ -128,6 +128,7 @@ export function collectExportFiles(project: Project, files: ProjectFile[]): ZipF
         ? platform
         : 'web';
 
+  const htmlName = project.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   if (defaultTargets.split(',').includes('web') && !collected.some((f) => f.path === 'web/index.html')) {
     collected = [...collected, {
       path: 'web/index.html',
@@ -138,8 +139,8 @@ export function collectExportFiles(project: Project, files: ProjectFile[]): ZipF
         '  <base href="$FLUTTER_BASE_HREF">',
         '  <meta charset="UTF-8">',
         '  <meta name="viewport" content="width=device-width, initial-scale=1.0">',
-        `  <meta name="description" content="${project.name} — built with FlutterForge">`,
-        `  <title>${project.name}</title>`,
+        `  <meta name="description" content="${htmlName} — built with FlutterForge">`,
+        `  <title>${htmlName}</title>`,
         '</head>',
         '<body>',
         '  <script src="flutter_bootstrap.js" async></script>',
@@ -165,6 +166,8 @@ export function collectExportFiles(project: Project, files: ProjectFile[]): ZipF
         '',
       ].join('\n'),
     }];
+  }
+  if (!collected.some((file) => file.path === 'tool/create_platforms.ps1')) {
     collected = [...collected, {
       path: 'tool/create_platforms.ps1',
       content: [

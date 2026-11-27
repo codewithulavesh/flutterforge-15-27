@@ -16,7 +16,13 @@ test('preview gateway only forwards registered capabilities, strips credentials 
     res.setHeader('Content-Type', 'text/html');
     res.end('<html>real upstream fixture</html>');
   });
-  await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve, reject) => {
+    upstream.once('error', reject);
+    upstream.listen(0, '127.0.0.1', () => {
+      upstream.off('error', reject);
+      resolve();
+    });
+  });
   const gateway = new PreviewGateway('https://preview.example.com', 0);
   try {
     const url = await gateway.register(token, (upstream.address() as AddressInfo).port, previewPath);

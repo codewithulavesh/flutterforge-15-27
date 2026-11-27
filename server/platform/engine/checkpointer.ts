@@ -8,7 +8,7 @@
  */
 import path from 'node:path';
 import { promises as fs } from 'node:fs';
-import { MemorySaver, type BaseCheckpointSaver } from '@langchain/langgraph';
+import type { BaseCheckpointSaver } from '@langchain/langgraph';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 
 export type CheckpointerKind = 'postgres' | 'sqlite' | 'memory';

@@ -119,21 +119,50 @@ function lastAiText(messages: readonly BaseMessage[]): string {
 export function trimEngineerHistory(messages: readonly BaseMessage[], limit = 48, maxCharacters = 64_000): BaseMessage[] {
   // An assistant invocation and all of its tool responses form one atomic group.
   // Dropping individual responses can make an otherwise valid provider request fail.
-  const groups: BaseMessage[][] = [];
-  for (const message of messages) {
-    if (message._getType() === 'tool' && groups.length) groups.at(-1)!.push(message);
-    else groups.push([message]);
+  let start = messages.length;
+  let characters = 0;
+  while (start > 0) {
+    let groupStart = start - 1;
+    while (groupStart > 0 && messages[groupStart]._getType() === 'tool') groupStart--;
+    const newest = start === messages.length;
+    if (!newest && messages.length - groupStart > limit) break;
+    let groupSize = 0;
+    for (let i = groupStart; i < start; i++) {
+      groupSize += JSON.stringify(messages[i].toDict()).length;
+    }
+    if (!newest && characters + groupSize > maxCharacters) break;
+    characters += groupSize;
+    start = groupStart;
+    if (characters >= maxCharacters || messages.length - start >= limit) break;
   }
-  const size = (group: BaseMessage[]) => group.reduce((total, message) => total + JSON.stringify(message.toDict()).length, 0);
-  let characters = groups.reduce((total, group) => total + size(group), 0);
-  let count = messages.length;
-  while (groups.length > 1 && (count > limit || characters > maxCharacters)) {
-    const removed = groups.shift()!;
-    characters -= size(removed); count -= removed.length;
-  }
-  // Retain an oversized most recent batch rather than orphan tool results or
-  // silently alter source/tool arguments. The full audit history stays durable.
-  return groups.flat();
+  return messages.slice(start);
+}
+
+/** Prepare provider input only. Keep the durable messages and latest batch intact. */
+export function compactWriteHistory(history: BaseMessage[], records: EngineerStateType['toolCalls']): BaseMessage[] {
+  const lastAssistant = history.map(message => message._getType()).lastIndexOf('ai');
+  const completed = new Set(records.filter(call => call.ok && ['write_file', 'write_files'].includes(call.name)).map(call => call.id));
+  return history.map((message, index) => {
+    if (index >= lastAssistant || message._getType() !== 'ai') return message;
+    const ai = message as AIMessage;
+    let changed = false;
+    const calls = ai.tool_calls?.map(call => {
+      if (!call.id || !completed.has(call.id)) return call;
+      const compact = (file: Record<string, unknown>) => {
+        if (typeof file.content !== 'string' || file.content.length < 512) return file;
+        changed = true;
+        return { ...file, content: `[Previously written source omitted: ${file.content.length} characters. Read the file for its current contents.]` };
+      };
+      if (call.name === 'write_file') return { ...call, args: compact(call.args) };
+      if (call.name === 'write_files' && Array.isArray(call.args.files)) {
+        return { ...call, args: { ...call.args, files: call.args.files.map(compact) } };
+      }
+      return call;
+    });
+    // Construct the provider message from normalized calls so raw provider
+    // tool-call metadata cannot reintroduce the same source a second time.
+    return changed ? new AIMessage({ content: ai.content, id: ai.id, name: ai.name, tool_calls: calls }) : message;
+  });
 }
 
 /** Only consecutive identical read calls with identical output count as stalled.
@@ -149,43 +178,39 @@ function stalledRead(state: EngineerStateType): string | null {
   return text !== undefined && recent.every(call => outputs.get(call.id) === text) ? first.name : null;
 }
 
-async function readProjectContext(root: string, includeTree: boolean): Promise<{ pubspec?: string; fileTree?: string; fileCount?: number }> {
-  const pubspec = await fs.readFile(path.join(root, 'pubspec.yaml'), 'utf8').catch(() => undefined);
-  if (!includeTree) return { pubspec: pubspec ? truncate(pubspec, 3000) : undefined };
-  const lines: string[] = [];
-  let fileCount = 0;
-  const skip = new Set(['.git', '.dart_tool', 'build', 'node_modules', '.flutterforge', '.idea', '.vscode']);
-  async function walk(relative: string, depth: number): Promise<void> {
-    if (depth > 3 || lines.length > 400) return;
-    const absolute = relative === '' ? root : path.join(root, relative);
-    let entries;
-    try {
-      entries = await fs.readdir(absolute, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    entries.sort((a, b) => Number(b.isDirectory()) - Number(a.isDirectory()) || a.name.localeCompare(b.name));
+/** Rank paths locally. Source bodies are fetched through the engineer's read tools. */
+export async function readProjectContext(root: string, objective: string): Promise<{ pubspec?: string; fileTree: string }> {
+  const terms = (text: string) => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  const ignored = new Set(['the', 'and', 'with', 'for', 'add', 'app', 'file', 'dart', 'lib', 'this', 'from', 'make']);
+  const query = new Set(terms(objective).filter(term => term.length > 1 && !ignored.has(term)));
+  const request = objective.toLowerCase();
+  const candidates: Array<{ name: string; score: number }> = [];
+  const skip = new Set(['build', 'node_modules', 'Pods', 'coverage', 'dist', 'ephemeral']);
+  const dirs = [''];
+  let visited = 0;
+  for (let i = 0; i < dirs.length && i < 256 && visited < 4096; i++) {
+    const entries = await fs.readdir(path.join(root, dirs[i]), { withFileTypes: true }).catch(() => []);
+    entries.sort((a, b) => Number(b.name === 'lib') - Number(a.name === 'lib') || a.name.localeCompare(b.name));
     for (const entry of entries) {
-      if (lines.length > 400) return;
-      if (entry.name.startsWith('.') && entry.name !== '.gitignore') continue;
-      if (entry.isSymbolicLink()) continue;
-      if (entry.isDirectory() && skip.has(entry.name)) continue;
-      const child = relative === '' ? entry.name : `${relative}/${entry.name}`;
+      if (++visited > 4096) break;
+      if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue;
+      const name = path.posix.join(dirs[i], entry.name);
       if (entry.isDirectory()) {
-        lines.push(`${child}/`);
-        await walk(child, depth + 1);
-      } else {
-        fileCount += 1;
-        lines.push(child);
+        if (!skip.has(entry.name)) dirs.push(name);
+        continue;
       }
+      if (!entry.isFile()) continue;
+      const filenameTerms = new Set(terms(entry.name));
+      const pathTerms = new Set(terms(name));
+      let score = name === 'lib/main.dart' || name === 'pubspec.yaml' ? 1 : 0;
+      for (const term of query) score += filenameTerms.has(term) ? 6 : pathTerms.has(term) ? 2 : 0;
+      if (request.includes(name.toLowerCase()) || request.includes(entry.name.toLowerCase()) && entry.name.includes('.')) score += 100;
+      if (score) candidates.push({ name, score });
     }
   }
-  await walk('', 0);
-  return {
-    pubspec: pubspec ? truncate(pubspec, 3000) : undefined,
-    fileTree: lines.join('\n'),
-    fileCount,
-  };
+  candidates.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  const fileTree = candidates.slice(0, 16).map(candidate => candidate.name).join('\n');
+  return { fileTree };
 }
 
 function normalizeDecision(value: any): { approved: boolean; decisions: ApprovalDecisionEntry[]; note?: string; actor?: string } {
@@ -250,23 +275,28 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
             ? `tool-call budget exhausted (${state.usage.toolCalls}/${budget.maxToolCalls})`
             : null;
     if (budgetProblem) {
+      const changed = [...new Set(state.changedFiles.map(file => file.path))];
+      const progress = changed.length
+        ? `Recorded changes to ${changed.length} file(s): ${changed.slice(-8).join(', ')}.`
+        : 'No file changes were recorded in this run.';
+      const check = state.verification?.summary ?? 'No verification result was recorded.';
+      const summary = `${progress} Last verification: ${truncate(check, 450)}`;
       return {
         status: 'failed',
-        error: `Stopped: ${budgetProblem}. Summarize what is done and what remains.`,
+        error: `Stopped: ${budgetProblem}. ${summary}`,
         pendingInstructions: [],
-        finalSummary: lastAiText(state.messages) || `Run stopped because the ${budgetProblem}.`,
+        finalSummary: summary,
       };
     }
 
-    const projectContext = await readProjectContext(
-      state.project?.root ?? context.projectRoot,
-      state.usage.iterations === 0,
-    );
+    const projectContext = state.usage.iterations === 0
+      ? await readProjectContext(state.project?.root ?? context.projectRoot, state.objective)
+      : {};
 
     const system = new SystemMessage(
       `${ENGINEER_SYSTEM_PROMPT}\n\nExecution mode: ${state.executionMode}. ${state.executionMode === 'chat' ? 'Read-only discussion. Do not change files, execute commands, build, deploy, or request mutation approval. Use only project_overview, list_files, read_file, search_files and memory_recall.' : ''}\n\n---\n\n${buildProjectBrief(state, projectContext)}`,
     );
-    const textHistory = trimEngineerHistory(state.messages);
+    const textHistory = compactWriteHistory(trimEngineerHistory(state.messages), state.toolCalls);
     const remaining = budget.maxModelCalls - state.usage.modelCalls;
     const budgetNotice = remaining <= 4 ? [new HumanMessage(`Only ${remaining} model invocation(s) remain in this run. Prioritize the requested acceptance checks and final complete_project verification. Do not add unrequested refinements. If a blocker remains, describe it honestly; budget pressure does not justify claiming completion.`)] : [];
     const instructionMessage = instructions.length > 0
@@ -765,7 +795,12 @@ export function createEngineerGraph(deps: EngineerGraphDeps) {
 function summarizeArgs(args: Record<string, unknown>): Record<string, unknown> {
   const summary: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(args ?? {})) {
-    if (typeof value === 'string') summary[key] = truncate(value, 300);
+    if (key === 'files' && Array.isArray(value)) {
+      summary[key] = value.slice(0, 32).map(file => ({
+        path: typeof file?.path === 'string' ? truncate(file.path, 500) : undefined,
+        characters: typeof file?.content === 'string' ? file.content.length : undefined,
+      }));
+    } else if (typeof value === 'string') summary[key] = truncate(value, 300);
     else if (Array.isArray(value)) summary[key] = value.slice(0, 10).map((entry) => (typeof entry === 'string' ? truncate(entry, 120) : entry));
     else if (value && typeof value === 'object') summary[key] = safeJson(value).slice(0, 500);
     else summary[key] = value;

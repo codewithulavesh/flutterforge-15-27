@@ -1,0 +1,13 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Instrument+Serif:ital@0;1&display=swap');
+
+:root {
+  --lv-bg: #141414;
+  --lv-fg: #fafafa;
+  --lv-muted: #a3a3a3;
+  --lv-border: #262626;
+  --lv-frame: #000000;
+  --lv-raised: #171717;
+  --lv-card-green: #2a3a1a;
+  --lv-accent: #a8d946;
+  --lv-ink: #141414;
+}

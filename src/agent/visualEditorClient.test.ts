@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { selectedVisualWidget, visualEditorClient, type VisualSession } from './visualEditorClient';
+import { postVisualDraft, selectedVisualWidget, visualEditorClient, type VisualSession } from './visualEditorClient';
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('./engineClient', () => ({ engineerRequest: request }));
@@ -31,4 +31,18 @@ it('binds source edits and history operations to the selected project, session a
   expect(request).toHaveBeenLastCalledWith('p', 'visual-editor/apply', { sessionId: 'session', expectedRevision: 'revision', widgetId: 'text-1', property: 'text', value: 'Updated' }, undefined);
   await visualEditorClient.history('p', session, 'undo');
   expect(request).toHaveBeenLastCalledWith('p', 'visual-editor/undo', { sessionId: 'session', expectedRevision: 'revision' }, undefined);
+});
+
+it('posts literal drafts to the exact preview origin without invoking the engine', () => {
+  const postMessage = vi.fn();
+  const target = { postMessage } as unknown as Window;
+  const widget = session.widgets[0];
+  postVisualDraft(target, session, widget, { text: '', color: '#112233' });
+  expect(postMessage).toHaveBeenCalledWith(JSON.stringify({
+    type: 'flutterforge:visual-draft', sessionId: session.sessionId, revision: session.revision,
+    widgetId: widget.id, text: '',
+  }), 'http://localhost:6000');
+  postVisualDraft(target, session, widget, {});
+  expect(JSON.parse(postMessage.mock.lastCall![0])).not.toHaveProperty('text');
+  expect(request).not.toHaveBeenCalled();
 });

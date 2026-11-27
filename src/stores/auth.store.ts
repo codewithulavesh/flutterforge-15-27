@@ -5,20 +5,28 @@ import type { Profile } from '@/types';
 
 const supabaseConfigError = 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file.';
 
-function formatAuthError(error: { message: string; code?: string; status?: number }): string {
-  if (error.code === 'invalid_credentials' || error.message.toLowerCase().includes('invalid login credentials')) {
+function formatAuthError(error: unknown): string {
+  const e = (error && typeof error === 'object' ? error : {}) as { message?: string; code?: string; status?: number };
+  const message = typeof e.message === 'string' ? e.message : String(error);
+  if (e.code === 'invalid_credentials' || message.toLowerCase().includes('invalid login credentials')) {
     return 'The email or password is incorrect.';
   }
-  if (error.code === 'email_not_confirmed' || error.message.toLowerCase().includes('email not confirmed')) {
+  if (e.code === 'email_not_confirmed' || message.toLowerCase().includes('email not confirmed')) {
     return 'Please confirm your email address before signing in.';
   }
-  if (error.code === 'user_not_found') {
+  if (e.code === 'user_not_found') {
     return 'No account was found for this email. Sign up first.';
   }
-  if (error.status === 429) {
+  if (e.status === 429) {
     return 'Too many attempts. Please wait a moment and try again.';
   }
-  return error.message;
+  if (/token has expired|otp has expired|expired/i.test(message)) {
+    return 'This code has expired. Request a new code and try again.';
+  }
+  if (/invalid.*(token|otp)|otp.*invalid/i.test(message)) {
+    return 'That code is invalid. Check the code and try again.';
+  }
+  return message;
 }
 
 interface AuthState {
@@ -30,6 +38,8 @@ interface AuthState {
   initialized: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: string | null }>;
+  verifyEmailOtp: (email: string, token: string) => Promise<{ error: string | null }>;
+  resendEmailOtp: (email: string) => Promise<{ error: string | null }>;
   signInWithOAuth: (provider: 'google' | 'github') => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: string | null }>;
@@ -83,15 +93,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return { error: null };
   },
 
-  signInWithOAuth: async (provider) => {
+  verifyEmailOtp: async (email, token) => {
     set({ loading: true, error: null });
     if (!isSupabaseConfigured) {
       set({ loading: false, error: supabaseConfigError });
       return { error: supabaseConfigError };
     }
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: `${window.location.origin}/dashboard` },
+    const { error } = await supabase.auth.verifyOtp({
+      email: email.trim(),
+      token: token.trim(),
+      type: 'signup',
     });
     if (error) {
       const message = formatAuthError(error);
@@ -100,6 +111,52 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
     set({ loading: false });
     return { error: null };
+  },
+
+  resendEmailOtp: async (email) => {
+    set({ loading: true, error: null });
+    if (!isSupabaseConfigured) {
+      set({ loading: false, error: supabaseConfigError });
+      return { error: supabaseConfigError };
+    }
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: email.trim(),
+    });
+    if (error) {
+      const message = formatAuthError(error);
+      set({ loading: false, error: message });
+      return { error: message };
+    }
+    set({ loading: false });
+    return { error: null };
+  },
+
+  signInWithOAuth: async (provider) => {
+    set({ loading: true, error: null });
+    if (!isSupabaseConfigured) {
+      set({ loading: false, error: supabaseConfigError });
+      return { error: supabaseConfigError };
+    }
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: `${window.location.origin}/dashboard`,
+          queryParams: { prompt: 'select_account' },
+        },
+      });
+      if (error) {
+        const message = formatAuthError(error);
+        set({ loading: false, error: message });
+        return { error: message };
+      }
+      return { error: null };
+    } catch (err) {
+      const message = formatAuthError(err);
+      set({ loading: false, error: message });
+      return { error: message };
+    }
   },
 
   signOut: async () => {

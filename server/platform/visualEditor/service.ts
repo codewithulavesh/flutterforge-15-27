@@ -53,7 +53,6 @@ export class FlutterVisualEditor {
   private history: VisualChange[] = [];
   private cursor = 0;
   private busy = false;
-  private toolsReady = false;
   constructor(private readonly options: VisualEditorOptions) {}
   invalidate() { this.session = undefined; this.history = []; this.cursor = 0; }
   private async exclusive<T>(run: () => Promise<T>): Promise<T> {
@@ -97,21 +96,17 @@ export class FlutterVisualEditor {
     }
     return current;
   }
-  private async ensureTools() {
-    const root = this.controlPath('tools');
-    if (!this.toolsReady) {
-      await fs.mkdir(root, { recursive: true });
-      for (const file of ['pubspec.yaml', 'pubspec.lock', 'parser.dart']) await fs.copyFile(path.join(ASSETS, file), resolveInside(root, file));
-      await this.run(['dart', 'pub', 'get'], root); this.toolsReady = true;
-    }
-    return root;
-  }
   private async parse(files: Map<string, Buffer>): Promise<AstWidget[]> {
     const sources = [...files].filter(([name]) => name.startsWith('lib/') && name.endsWith('.dart')).map(([name, bytes]) => ({ path: name, content: bytes.toString('utf8') }));
     if (this.options.parse) return this.options.parse(sources);
-    const root = await this.ensureTools();
-    const output = await this.run(['dart', 'run', 'parser.dart'], root, JSON.stringify({ files: sources }));
-    const parsed = JSON.parse(output);
+    this.controlPath('stages');
+    const worker = this.options.sandbox;
+    if (!worker.runVisualParser) fail('VISUAL_PARSER_UNAVAILABLE', 'The isolated visual parser is unavailable.', 503);
+    const result = await worker.runVisualParser(JSON.stringify({ files: sources }), { signal: this.options.signal });
+    if (result.exitCode !== 0 || result.killed || result.timedOut || result.truncated) {
+      fail('VISUAL_PARSE_FAILED', 'Dart parser failed: ' + (result.stderr || result.stdout).slice(-6000), 422);
+    }
+    const parsed = JSON.parse(result.stdout);
     if (!Array.isArray(parsed.widgets) || parsed.errors?.length) fail('VISUAL_PARSE_FAILED', 'Dart source did not pass parser validation.', 422);
     return parsed.widgets;
   }

@@ -21,7 +21,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { Project } from '@/types';
 import { Dropdown, DropdownItem } from '@/components/ui/Dropdown';
 import { useProjectStore } from '@/stores/project.store';
-import { toast } from '@/components/ui/Toast';
+import { toast } from '@/components/ui/toast-events';
 import { downloadProjectById, formatBytes } from '@/utils/exportProject';
 import { timeAgo } from '@/utils/time';
 import { TEMPLATES } from '@/utils/constants';
@@ -109,12 +109,11 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
   const accent = `hsl(${hue} 78% 62%)`;
   const accentSoft = `hsl(${hue} 78% 65% / 0.13)`;
   const accentGlow = `hsl(${hue} 78% 65% / 0.22)`;
-  const numeral = String(index + 1).padStart(3, '0');
   const status = STATUS_LABELS[project.status] ?? { label: project.status, className: 'bg-[var(--fb-dim)]' };
 
   return (
     <>
-      <article className="group relative flex flex-col overflow-hidden rounded-[28px] border border-[var(--fb-line)] bg-[var(--fb-card)] shadow-[0_20px_48px_-18px_rgba(0,16,30,0.4)] transition-all duration-200 hover:-translate-y-1 hover:border-[var(--fb-lime)]/50 hover:shadow-[0_24px_54px_-16px_rgba(0,16,30,0.5)]">
+      <article style={{ animationDelay: `${Math.min(index, 8) * 65}ms` }} className="forge-project-card group relative flex flex-col overflow-hidden rounded-[28px] border border-[var(--fb-line)] bg-[var(--fb-card)] shadow-[0_20px_48px_-18px_rgba(0,16,30,0.4)] transition-all duration-200 hover:-translate-y-1 hover:border-[var(--fb-lime)]/50 hover:shadow-[0_24px_54px_-16px_rgba(0,16,30,0.5)]">
         {/* Cover */}
         <div
           className="relative h-24 shrink-0 overflow-hidden border-b border-[var(--fb-line)]"
@@ -132,7 +131,7 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
           <div className="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-[12px] bg-black/40 text-[var(--fb-ink)] backdrop-blur-sm border border-white/10" style={{ color: accent }}>
             <TemplateIcon size={18} />
           </div>
-          <div className="absolute right-3 top-3" onClick={(e) => e.stopPropagation()}>
+          <div className="absolute right-3 top-3 z-10" onClick={(e) => e.stopPropagation()}>
             <Dropdown
               trigger={
                 <button
@@ -185,7 +184,7 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
 
           <div className="mt-auto flex items-center justify-between border-t border-[var(--fb-line)] pt-4">
             <span className="font-mono text-[10px] text-[var(--fb-dim)]">
-              {numeral} · Updated {timeAgo(project.updated_at)}
+              Updated {timeAgo(project.updated_at)}
             </span>
             <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--fb-line)] text-[var(--fb-muted)] transition-colors group-hover:border-[var(--fb-lime)] group-hover:bg-[var(--fb-lime)] group-hover:text-[var(--fb-ink)]">
               <ArrowUpRight size={14} aria-hidden />

@@ -1,0 +1,44 @@
+.ff-auth-page.ff-auth-scene { padding: 8px; background: #f4f4f2; color-scheme: light; --auth-display: 'Instrument Serif', Georgia, serif; --auth-body: 'Geist', system-ui, sans-serif; }
+.ff-auth-scene .ff-auth-shell { min-height: calc(100dvh - 16px); border-radius: 12px; overflow: hidden; background: white; }
+.ff-auth-scene .ff-auth-left { display: flex; justify-content: center; align-items: center; padding: 85px 36px; background: #39b4e5; isolation: isolate; }
+.ff-auth-scene .ff-auth-left::before, .ff-auth-scene .ff-auth-left::after { display: none; }
+.ff-auth-scene .ff-auth-left > .auth-pixel-landscape { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.ff-auth-scene .ff-auth-brand { position: absolute; top: 26px; left: 30px; color: #122d3d; }
+.ff-auth-scene .ff-auth-brand-name { font: 600 17px var(--auth-body); }
+.ff-auth-scene .ff-auth-brand-dot { width: 16px; height: 16px; background: #fff9e7; border-radius: 4px; }
+.ff-auth-scene .ff-auth-left-main { width: 100%; max-width: 470px; padding: 36px; border-radius: 24px; background: #fff; box-shadow: 0 14px 50px #18557512; }
+.ff-auth-scene .ff-auth-eyebrow { font-size: 10px; letter-spacing: .12em; margin-bottom: 14px; }
+.ff-auth-scene .ff-auth-headline { font-family: var(--auth-display); font-weight: 400; font-size: clamp(30px,3vw,44px); letter-spacing: -.025em; }
+.ff-auth-scene .ff-auth-sub { font-size: 14px; }
+.ff-auth-scene .ff-auth-features { gap: 26px; margin-top: 32px; }
+.ff-auth-scene .ff-auth-feature-icon { background: #f7edf2; border: 0; border-radius: 8px; color: #a63e75; }
+.ff-auth-scene .ff-auth-features li:nth-child(2) .ff-auth-feature-icon { background: #efedfd; color: #7971cb; }
+.ff-auth-scene .ff-auth-features li:nth-child(3) .ff-auth-feature-icon { background: #fff1e3; color: #bc732f; }
+.ff-auth-scene .ff-auth-features li:nth-child(4) .ff-auth-feature-icon { background: #edf3e5; color: #537c35; }
+.ff-auth-scene .ff-auth-left-footer { position: absolute; bottom: 22px; left: 30px; color: #17351e; font-size: 11px; }
+.ff-auth-scene .auth-scene-control { position: absolute; right: 20px; bottom: 16px; padding: 7px 11px; background: #ffffffe6; border: 1px solid #ffffff80; color: #23452c; border-radius: 99px; font-size: 11px; }
+.ff-auth-scene .ff-auth-right { border: 0; padding: 60px 38px; }
+.ff-auth-scene .ff-auth-form-wrap { max-width: 360px; }
+.ff-auth-scene .auth-form-brand { display: flex; justify-content: center; width: fit-content; margin: 0 auto 24px; }
+.ff-auth-scene .ff-auth-form-title { font-family: var(--auth-display); font-weight: 400; font-size: 36px; text-align: center; letter-spacing: -.025em; }
+.ff-auth-scene .ff-auth-form-sub { text-align: center; font-size: 13px; margin-bottom: 30px; }
+.ff-auth-scene .ff-auth-social-btn { background: #f1f1f1; border: 1px solid transparent; border-radius: 99px; min-height: 48px; font-weight: 400; }
+.ff-auth-scene .ff-auth-input { border-radius: 99px; min-height: 48px; background: white; }
+.ff-auth-scene .ff-auth-btn-primary { border-radius: 99px; min-height: 48px; }
+.ff-auth-scene .ff-auth-input-group label { font-size: 12px; }
+.ff-auth-scene :is(a,button):focus-visible { outline: 2px solid #456b29; outline-offset: 4px; }
+@media(max-width: 900px) {
+  .ff-auth-scene .ff-auth-left { padding: 80px 22px; }
+  .ff-auth-scene .ff-auth-left-main { padding: 26px; }
+}
+@media(max-width: 767px) {
+  .ff-auth-scene .ff-auth-shell { display: flex; flex-direction: column; }
+  .ff-auth-scene .ff-auth-left { display: none; }
+  .ff-auth-scene .ff-auth-right { flex: 1; min-height: calc(100dvh - 16px); padding: 36px 24px; }
+}
+
+/* Original user artwork stays visible even without canvas support. */
+.ff-auth-scene .ff-auth-left > .auth-temple-image { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; pointer-events: none; }
+.ff-auth-scene .ff-auth-left > .auth-pixel-landscape { image-rendering: auto; }
+.ff-auth-scene .ff-auth-brand { padding: 8px 12px; background: #fffffff0; border-radius: 12px; }
+.ff-auth-scene .ff-auth-left-footer { padding: 5px 8px; border-radius: 6px; background: #ffffffe6; }

@@ -4,6 +4,7 @@ import * as React from 'react';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/utils/cn';
+import { SidebarContext, useSidebar, type SidebarCollapsible, type SidebarContextValue, type SidebarState } from './sidebar-context';
 
 /**
  * FlutterForge's sidebar primitive.
@@ -20,33 +21,6 @@ const SIDEBAR_WIDTH_MOBILE = '18rem';
 const SIDEBAR_WIDTH_ICON = '3.5rem';
 const SIDEBAR_KEYBOARD_SHORTCUT = 'b';
 const SIDEBAR_STORAGE_KEY = 'ff-sidebar-open';
-
-type SidebarState = 'expanded' | 'collapsed';
-type SidebarCollapsible = 'offcanvas' | 'icon' | 'none';
-
-type SidebarContextValue = {
-  state: SidebarState;
-  open: boolean;
-  setOpen: (open: boolean) => void;
-  openMobile: boolean;
-  setOpenMobile: (open: boolean) => void;
-  isMobile: boolean;
-  toggleSidebar: () => void;
-  collapsible: SidebarCollapsible;
-  width: string;
-  widthMobile: string;
-  widthIcon: string;
-};
-
-const SidebarContext = React.createContext<SidebarContextValue | null>(null);
-
-export function useSidebar() {
-  const context = React.useContext(SidebarContext);
-  if (!context) {
-    throw new Error('useSidebar must be used within a SidebarProvider.');
-  }
-  return context;
-}
 
 function readInitialOpen(storageKey: string, defaultOpen: boolean | undefined) {
   if (typeof window === 'undefined') return defaultOpen ?? true;

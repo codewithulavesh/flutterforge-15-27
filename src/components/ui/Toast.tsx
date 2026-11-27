@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, XCircle, Info, AlertTriangle, X } from 'lucide-react';
 import { cn } from '@/utils/cn';
-
-type ToastType = 'success' | 'error' | 'info' | 'warning';
+import { subscribeToToasts, type ToastType } from './toast-events';
 
 interface ToastItem {
   id: string;
@@ -10,25 +9,16 @@ interface ToastItem {
   message: string;
 }
 
-let toastCallback: ((type: ToastType, message: string) => void) | null = null;
-
-export function toast(type: ToastType, message: string) {
-  if (toastCallback) toastCallback(type, message);
-}
-
 export function ToastContainer() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
-  useEffect(() => {
-    toastCallback = (type, message) => {
-      const id = crypto.randomUUID();
-      setToasts((prev) => [...prev, { id, type, message }]);
-      setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 4000);
-    };
-    return () => { toastCallback = null; };
-  }, []);
+  useEffect(() => subscribeToToasts((type, message) => {
+    const id = crypto.randomUUID();
+    setToasts((prev) => [...prev, { id, type, message }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4000);
+  }), []);
 
   const icons = {
     success: <CheckCircle2 size={18} className="text-emerald-400" />,

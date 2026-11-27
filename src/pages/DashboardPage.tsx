@@ -32,7 +32,7 @@ const SECTION_LABELS: Array<{ path: string; label: string }> = [
 export function DashboardPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { projects, loadProjects, loading } = useProjectStore();
+  const { projects, loadProjects, loading, projectsLoadError } = useProjectStore();
   const { profile, signOut } = useAuthStore();
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardDescription, setWizardDescription] = useState('');
@@ -96,6 +96,7 @@ export function DashboardPage() {
 
   return (
     <div className="ff-bold ff-dash-shell h-[100dvh] overflow-hidden bg-[var(--fb-bg)]">
+      <a className="forge-skip-link" href="#dashboard-main">Skip to content</a>
       <SidebarProvider collapsible="icon" storageKey="ff-dashboard-sidebar">
         <div className="flex h-full w-full overflow-hidden bg-[var(--fb-bg)]">
           <DashboardSidebar
@@ -134,16 +135,18 @@ export function DashboardPage() {
               </div>
             </header>
 
-            <main className="ff-scrollbar flex-1 overflow-y-auto">
+            <main id="dashboard-main" tabIndex={-1} className="ff-scrollbar flex-1 overflow-y-auto">
               <div className="mx-auto max-w-[1440px] px-4 pb-16 pt-8 sm:px-8 sm:pb-16 sm:pt-10 xl:px-10">
                 <Routes>
                   <Route
                     index
                     element={
                       <ProjectsSection
+                        loadError={projectsLoadError}
+                        onRetry={loadProjects}
                         firstName={firstName}
                         loading={loading}
-                        onNewProject={openWizard}
+                        onNewProject={(brief) => openWizardWithBrief(brief ?? '')}
                         projects={projects}
                       />
                     }

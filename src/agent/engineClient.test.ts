@@ -2,6 +2,13 @@ import { describe, it, expect, vi } from 'vitest';
 import { readEngineerEvents, engineerRequest, EngineerRequestError, executeEngineer } from './engineClient';
 vi.mock('../services/supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 describe('engine transport', () => {
+  it('rejects a successful HTML response and null JSON as transport failures', async () => {
+    for (const body of ['<html>Application shell</html>', 'null']) {
+      vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status: 200 })));
+      try { await expect(engineerRequest('p', 'state')).rejects.toMatchObject({ status: 502 }); }
+      finally { vi.unstubAllGlobals(); }
+    }
+  });
   it('decodes split UTF-8 and fragmented SSE without fabricating events', async () => {
     const bytes = new TextEncoder().encode(': heartbeat\n\nid: 1\ndata: {"seq":1,"type":"token","content":"hello 🌍"}\n\nid: 2\ndata: {"seq":2,"type":"tool_end","ok":false}\n\n');
     const stream = new ReadableStream<Uint8Array>({ start(controller) { for (const byte of bytes) controller.enqueue(new Uint8Array([byte])); controller.close(); } });
