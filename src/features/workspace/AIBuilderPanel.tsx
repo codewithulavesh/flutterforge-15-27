@@ -60,10 +60,17 @@ export function AIBuilderPanel({ variant = 'panel', handoffReady = true }: { var
   }, [projectId, completedTeamRunId, loadFiles]);
 
   useEffect(() => {
-    setInput(''); setReply(''); setError(''); setAttachments([]); setImages([]); setPlan(''); setProgress(''); setBusy(false); sending.current = false;
+    try { setInput(sessionStorage.getItem(`ff-composer:${currentProject?.id}`) ?? ''); } catch { setInput(''); } setReply(''); setError(''); setAttachments([]); setImages([]); setPlan(''); setProgress(''); setBusy(false); sending.current = false;
     setTeamSelected(false); setTeamInputError('');
     // A project run outlives this view. Only an explicit Stop cancels it.
   }, [currentProject?.id]);
+  useEffect(() => {
+    if (!currentProject?.id) return;
+    const timer = setTimeout(() => {
+      try { if (input) sessionStorage.setItem(`ff-composer:${currentProject.id}`, input); else sessionStorage.removeItem(`ff-composer:${currentProject.id}`); } catch { /* Session storage may be disabled. */ }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [input, currentProject?.id]);
   const submit = async (prompt = input, extra: SendMessageOptions = {}, buildPlan = false) => {
     if (!currentProject || sending.current || team.running || team.starting || !prompt.trim()) return;
     const id = currentProject.id; const text = prompt.trim();
@@ -89,6 +96,7 @@ export function AIBuilderPanel({ variant = 'panel', handoffReady = true }: { var
       if (lastMode.current === 'build') team.refreshEligibility();
     } catch (err) {
       if (projectRef.current !== id || abort.current !== controller) return;
+      setInput(previous => previous || text);
       setError(isAbortError(err) ? 'Execution stopped. Saved project changes are preserved.' : err instanceof Error ? err.message : 'The request failed.');
     } finally {
       if (projectRef.current === id && abort.current === controller) {
@@ -146,7 +154,7 @@ export function AIBuilderPanel({ variant = 'panel', handoffReady = true }: { var
   const reportedTeamRun = team.starting ? undefined : team.run;
   return <div className={`engine-builder ${variant === 'page' ? 'engine-builder-page' : ''}`}>
 
-    <header className="forge-chat-heading"><MessagesSquare size={18} /><div><strong>Project chat</strong><small>{currentProject?.name}</small></div></header>
+    <header className="forge-chat-heading"><MessagesSquare size={18} /><div><strong>AI engineer</strong><small>Build, plan, or ask about your code</small></div></header>
     <EngineerControls projectId={currentProject?.id} />
     <div className="engine-chat-surface">
       {transcript.length ? <ChatTranscript onRegenerate={running ? undefined : prompt => void submit(prompt, { executionMode: messages.findLast(message => message.role === 'user' && message.content === prompt)?.metadata?.executionMode === 'chat' ? 'chat' : 'build' })} messages={transcript.map(message => ({ ...message, isStreaming: message.id === 'live-response' && running }))} /> : <div className="engine-welcome">
@@ -196,7 +204,7 @@ export function AIBuilderPanel({ variant = 'panel', handoffReady = true }: { var
         } catch { setError('Could not read this file.'); }
       }} />
       {mode === 'chat' && <p className="studio-context-meta" role="status">Read-only: inspect and discuss project files. Commands and changes are blocked.</p>}
-      <form className="engine-composer" onSubmit={event => { event.preventDefault(); void submitComposer(); }}>
+      <form className="engine-composer studio-prompt-composer" onSubmit={event => { event.preventDefault(); void submitComposer(); }}>
         <textarea ref={composer} aria-label="Message your AI engineer" placeholder={mode === 'plan' ? 'Describe the feature you want to plan…' : mode === 'chat' ? 'Ask a question about your app…' : 'Describe what you want to build or change…'} value={input} maxLength={32000}
           disabled={running} rows={2} onChange={event => { setInput(event.target.value); setSaved(false); team.resetDraft(); setTeamInputError(''); }}
           onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void submitComposer(); } }} />
@@ -207,15 +215,19 @@ export function AIBuilderPanel({ variant = 'panel', handoffReady = true }: { var
           {teamSelected && <span>Team builds accept text prompts.</span>}
         </div>}
         <div className="engine-composer-footer">
+          <div className="studio-composer-controls">
           <select aria-label="Generation mode" value={mode} disabled={running} onChange={event => { setMode(event.target.value as 'chat' | 'build' | 'plan'); setTeamInputError(''); }}><option value="chat">Chat · read only</option><option value="build">Build</option><option value="plan">Plan</option></select>
+          <div className="studio-composer-attachments" role="group" aria-label="Attachments">
           <button type="button" className="engine-icon-button" aria-label="Attach reference image" title="Attach reference image" disabled={running || mode === 'plan' || (mode === 'build' && teamSelected)} onClick={() => imageUpload.current?.click()}><ImagePlus size={16} /></button>
           <button type="button" className="engine-icon-button" aria-label="Add a local text file" title="Add a local text file" disabled={running} onClick={() => upload.current?.click()}><Plus size={16} /></button>
           <button type="button" className="engine-icon-button" aria-label="Attach a project file" title="Attach a project file" disabled={running || (mode === 'build' && teamSelected)} onClick={() => setShowFiles(!showFiles)}><FolderOpen size={16} /></button>
-          <button type="button" className="engine-icon-button" aria-label="Manage agent capability skills" title="Generator settings" onClick={() => setSkillsOpen(true)}><Code2 size={15} /></button>
-          <span className="engine-composer-hint">{saved ? <><Check size={12} /> Conversation updated</> : 'Shift + Enter for a new line'}</span>
+          </div>
+          <button type="button" className="engine-icon-button studio-composer-skills" aria-label="Manage agent capability skills" title="Agent configuration" onClick={() => setSkillsOpen(true)}><Code2 size={15} /><span className="agent-config-label">Skills & tools</span></button>
+          </div>
           {running ? <button type="button" className="engine-send" aria-label={team.running || team.starting ? 'Cancel team build' : 'Stop'} disabled={team.starting || team.cancelling || (team.running && !team.canCancel)} onClick={team.running ? () => void team.cancel() : stop}><Square size={14} fill="currentColor" /></button> : <button className="engine-send" type="submit" aria-label="Submit" disabled={!input.trim() || !currentProject}><ArrowUp size={18} /></button>}
         </div>
       </form>
+      <div className="studio-composer-guidance"><span className="engine-composer-hint">{saved ? <><Check size={12} /> Conversation updated</> : <>Enter to send <span aria-hidden="true">·</span> Shift + Enter for a new line</>}</span></div>
       <div className="studio-context-meta"><span>Project context · {files.filter(file => !file.is_directory).length} files</span><span title="Message length in characters">{input.length.toLocaleString()} / 32k</span></div>
     </div>
     <SkillsModal isOpen={skillsOpen} onClose={() => setSkillsOpen(false)} projectId={currentProject?.id} />

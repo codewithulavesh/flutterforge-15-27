@@ -1,0 +1,33 @@
+/* Main account navigation, scoped to avoid changing the Studio rail. */
+.ff-dashboard-sidebar {background:var(--fb-card);color:var(--fb-ink)}
+.ff-dashboard-sidebar [data-sidebar="header"] {padding:14px 16px 14px;border-bottom:1px solid var(--fb-line)}
+.ff-dashboard-sidebar .ff-dash-brand {height:42px;padding:0 2px;margin-bottom:12px;border:0;background:transparent;box-shadow:none;border-radius:0}
+.ff-dashboard-sidebar .ff-dash-brand span {color:var(--fb-ink)}
+.ff-sidebar-create {display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:40px;padding:9px 12px;border:1px solid color-mix(in srgb,var(--fb-lime) 35%,transparent);border-radius:10px;background:color-mix(in srgb,var(--fb-lime) 12%,var(--fb-card));color:var(--dash-accent-text,var(--fb-ink));font-size:13px;font-weight:600;transition:background .15s ease}
+.ff-sidebar-create:hover {background:color-mix(in srgb,var(--fb-lime) 20%,var(--fb-card))}
+.ff-dashboard-sidebar [data-sidebar="content"] {gap:6px;padding:12px 8px;scrollbar-width:thin;scrollbar-color:var(--fb-line) transparent}
+.ff-dashboard-sidebar [data-sidebar="group"] {padding:6px}
+.ff-dashboard-sidebar [data-sidebar="group-label"] {height:26px;padding-inline:10px;margin-bottom:4px;font-size:10px;letter-spacing:.09em;text-transform:uppercase;font-weight:650;color:var(--fb-dim)}
+.ff-dashboard-sidebar [data-sidebar="menu"] {gap:4px}
+.ff-dashboard-sidebar [data-sidebar="menu-item"]>a,.ff-dashboard-sidebar [data-sidebar="menu-item"]>button,.ff-dashboard-sidebar [data-sidebar="menu-item"]>[data-state]>button {min-height:40px;border-radius:9px;font-size:13px;gap:10px;color:var(--fb-muted)}
+.ff-dashboard-sidebar [aria-current="page"] {background:color-mix(in srgb,var(--fb-lime) 12%,var(--fb-card));color:var(--dash-accent-text,var(--fb-ink));box-shadow:inset 3px 0 var(--fb-lime);font-weight:600}
+.ff-dashboard-sidebar [data-sidebar="menu-sub"] {margin:5px 0 7px 18px;padding-left:12px;border-color:var(--fb-line);gap:4px}
+.ff-dashboard-sidebar [data-sidebar="menu-sub-item"] a,.ff-dashboard-sidebar [data-sidebar="menu-sub-item"] button {font-size:12px;min-height:34px;border-radius:8px}
+.ff-dashboard-sidebar [data-sidebar="menu-badge"] {padding:2px 7px;min-width:25px;height:auto;border:1px solid var(--fb-line);border-radius:6px;background:var(--fb-soft);color:var(--fb-muted);font-size:10px;font-variant-numeric:tabular-nums}
+.ff-dashboard-sidebar [data-sidebar="footer"] {padding:10px;border-top:1px solid var(--fb-line);background:var(--fb-card)}
+.ff-dashboard-sidebar .ff-dashboard-account-trigger {height:60px;border-radius:11px;border:1px solid var(--fb-line);background:var(--fb-soft);padding:10px;gap:10px}
+.ff-dashboard-sidebar .ff-dashboard-account-trigger>span>span:first-child {color:var(--fb-ink);font-size:12px}
+.ff-dashboard-sidebar .ff-dashboard-account-trigger>span>span+span {color:var(--fb-muted);font-size:11px}
+.ff-dashboard-sidebar :is(a,button):focus-visible {outline:2px solid var(--fb-lime);outline-offset:2px}
+.ff-dashboard-sidebar[data-state="collapsed"] [data-sidebar="header"] {padding-inline:8px}
+.ff-dashboard-sidebar[data-state="collapsed"] .ff-dash-brand {padding:0;justify-content:center}
+.ff-dashboard-sidebar[data-state="collapsed"] .ff-sidebar-create {padding:0;width:40px;margin-inline:auto}
+.ff-dashboard-sidebar[data-state="collapsed"] [data-sidebar="content"] {padding-inline:4px}
+.ff-dashboard-sidebar[data-state="collapsed"] [data-sidebar="group"] {padding-inline:2px}
+.ff-dashboard-sidebar[data-state="collapsed"] .ff-dashboard-account-trigger {padding:4px;border-color:transparent;background:transparent}
+.ff-dashboard-sidebar[data-mobile="true"] [data-sidebar="menu-item"] :is(a,button) {min-height:44px}
+@media(prefers-reduced-motion:reduce) {.ff-dashboard-sidebar,.ff-sidebar-create {transition:none}}
+
+.ff-dashboard-sidebar .ff-dash-brand img {width:30px;height:30px;border:0;border-radius:8px}
+.ff-dashboard-sidebar .ff-dash-brand .ffb-display {font-size:14px;line-height:1.3;letter-spacing:-.025em}
+.ff-dashboard-sidebar .ff-sidebar-create {min-height:38px;border-radius:9px;padding:8px 12px}

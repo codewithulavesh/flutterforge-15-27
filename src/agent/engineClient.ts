@@ -1,3 +1,4 @@
+import { isLocalDesktopWorkspace, writeDesktopWorkspace } from '../services/desktopWorkspace';
 import { supabase } from '../services/supabase';
 import type { AgentContext, AgentGenerationOptions, AgentGenerationResult } from './types';
 
@@ -11,7 +12,7 @@ export interface EngineerStatus {
   threadId: string; runId: string; status: string; summary?: string; error?: string;
   approval?: { id: string; reason: string; calls: Array<{ name: string; args: unknown }> };
   changedFiles: Array<{ path: string; action: 'created' | 'modified' | 'deleted' }>;
-  verification?: { passed: boolean; summary: string; sourceRevision?: string; previewUrl?: string; checkpointId?: string; steps?: Array<{ command: string; status: 'passed' | 'failed' | 'skipped' }> };
+  verification?: { productReview?: import('../../server/platform/engine/productReview').ProductReview; passed: boolean; summary: string; sourceRevision?: string; previewUrl?: string; checkpointId?: string; steps?: Array<{ command: string; status: 'passed' | 'failed' | 'skipped' }> };
   lastVerifiedCheckpoint?: { id: string; sourceRevision: string; createdAt: number } | null;
   preview?: { status: string; url: string | null; logs: string[] } | null;
   specialistReports?: Array<{ role: 'planner' | 'reviewer'; status: string; summary: string }>;
@@ -79,6 +80,20 @@ export async function executeEngineer(prompt: string, context: AgentContext, opt
   const projectId = context.projectId;
   if (!projectId) throw new Error('A persistent project ID is required.');
   options.signal?.throwIfAborted();
+  if (await isLocalDesktopWorkspace() && options.executionMode !== 'chat' && Array.isArray(context.files)) {
+    // The desktop snapshot is authoritative. Sync edits/deletions before running;
+    // expectedContent prevents overwriting a change made during this sync.
+    try {
+      const remote = await engineerRequest<{ files: Array<{ path: string; content: string }> }>(projectId, 'files');
+      const local = new Map((context.files ?? []).map(file => [file.path, file.content ?? '']));
+      const previous = new Map(remote.files.map(file => [file.path, file.content]));
+      for (const name of new Set([...local.keys(), ...previous.keys()])) {
+        const content = local.get(name) ?? null;
+        const expectedContent = previous.get(name) ?? null;
+        if (content !== expectedContent) await engineerRequest(projectId, 'edit-file', { path: name, content, expectedContent }, options.signal);
+      }
+    } catch (error) { if (!(error instanceof EngineerRequestError && error.status === 404)) throw error; }
+  }
   const run = await engineerRequest<{ runId: string }>(projectId, 'run', { prompt, executionMode: options.executionMode ?? 'build', files: options.executionMode === 'chat' ? [] : context.files ?? [], images: options.images }, options.signal);
   const streamAbort = new AbortController(); let cursor = 0;
   // Reconnect/replay by cursor. Status polling is the authoritative terminal condition.
@@ -114,6 +129,7 @@ export async function executeEngineer(prompt: string, context: AgentContext, opt
       await new Promise(resolve => setTimeout(resolve, 600));
     }
     const snapshot = await engineerRequest<{ files: Array<{ path: string; content: string }> }>(projectId, 'files');
+    if (await isLocalDesktopWorkspace()) await writeDesktopWorkspace(projectId, snapshot.files);
     const contents = new Map(snapshot.files.map(f => [f.path, f.content]));
     const files = state.changedFiles.map(f => ({ ...f, content: contents.get(f.path) ?? '', language: f.path.endsWith('.dart') ? 'dart' : 'text' }));
     for (const file of files) options.onFile?.({ ...file, node: 'engineer' });

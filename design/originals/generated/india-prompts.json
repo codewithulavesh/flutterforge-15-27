@@ -1,0 +1,13 @@
+{
+  "mode": "built-in image_gen",
+  "reference": "https://www.sarvam.ai/",
+  "scenes": {
+    "agents-india": "A pair of precise robotic hands assembling small mobile interface tiles on a sandstone workbench in a contemporary Indian design atelier, subtle carved jali window at the right.",
+    "docs-india": "An open technical sketchbook with fine abstract app diagrams beside a brass drafting compass on a sandstone desk, a quiet Indian courtyard arch behind.",
+    "resources-india": "A beautifully arranged stepped sandstone cabinet of colorful abstract interface components and reusable blocks, inspired by Indian stepwell geometry.",
+    "releases-india": "A rising sequence of terracotta and lavender architectural steps holding successive translucent app screens, inspired by the geometry of an Indian stepwell.",
+    "support-india": "A welcoming Indian design workshop repair bench with a mobile device, brass precision tools and a ceramic desk lamp, softly lit through a carved jali.",
+    "products-india": "A phone tablet and desktop display with abstract lavender app interfaces on terracotta plinths within a modern Indian sandstone pavilion.",
+    "courtyard-india": "A wide contemporary Indian courtyard with sandstone colonnades, quiet water and a small flowering tree, geometric jali shadows, a contemplative creative studio setting."
+  }
+}

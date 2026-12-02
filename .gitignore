@@ -61,3 +61,10 @@ coverage/
 
 # Keep intentionally recorded validation logs available for review
 !docs/evidence/**/*.log
+
+# Generated desktop staging (no server code)
+.desktop-app/
+
+# Hosted engine secrets and desktop staging
+deploy/hosted.env
+.desktop-app/

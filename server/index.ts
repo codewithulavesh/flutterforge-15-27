@@ -249,6 +249,15 @@ function routeProjectId(pathname: string): string | null {
 }
 
 async function handleRequest(req: IncomingMessage, res: ServerResponse) {
+  // Hosted deployments expose only the authenticated platform API and health.
+  // Apply before legacy booking, terminal and credentials handlers.
+  if (process.env.FLUTTERFORGE_HOSTED_ENGINE === '1') {
+    const hostedPath = new URL(req.url || '/', 'http://localhost').pathname;
+    if (hostedPath !== '/health' && !hostedPath.startsWith('/api/platform/')) {
+      sendJson(res, 404, { error: 'Not found.' });
+      return;
+    }
+  }
   const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
   // A response whose client vanished (or whose request socket was destroyed
   // after a 413/timeout) must never crash the process as an unhandled error.

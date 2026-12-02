@@ -5,6 +5,8 @@ interface FlutterForgeDesktopBridge {
   isDesktop: true;
   platform: string;
   arch: string;
+  checkUpdates: () => Promise<{ version: string; url: string } | null>;
+  openUpdate: () => Promise<boolean>;
   getInfo: () => Promise<{
     isDesktop: boolean;
     platform: string;

@@ -1,0 +1,117 @@
+/* Shared Indian palette for authentication, dashboard and studio. */
+.ff-auth-page.ff-auth-scene {
+  --auth-bg: var(--india-paper); --auth-panel: var(--india-surface);
+  --auth-ink: var(--india-ink); --auth-text: #514d60;
+  --auth-muted: var(--india-muted); --auth-line: var(--india-line);
+  --auth-accent: var(--india-indigo); --auth-accent-dark: var(--india-ink);
+  background: var(--auth-bg);
+}
+.ff-auth-page.ff-auth-scene .ff-auth-left { background: #f4d4b9; }
+.ff-auth-page.ff-auth-scene .ff-auth-left-main { background: #fffdf9f5; box-shadow: 0 14px 50px #51427616; }
+.ff-auth-page.ff-auth-scene .ff-auth-brand,
+.ff-auth-page.ff-auth-scene .ff-auth-left-footer,
+.ff-auth-page.ff-auth-scene .auth-scene-control { color: var(--india-ink); background: #fffdf9ed; }
+.ff-auth-page.ff-auth-scene .ff-auth-brand-dot { background: var(--india-saffron); }
+.ff-auth-page.ff-auth-scene .ff-auth-feature-icon { color: var(--india-indigo); background: var(--india-lavender); }
+.ff-auth-page.ff-auth-scene .ff-auth-social-btn { background: #f0ebf5; color: var(--india-ink); }
+.ff-auth-page.ff-auth-scene .ff-auth-input { background: var(--india-surface); color: var(--india-ink); border-color: var(--india-line); }
+.ff-auth-page.ff-auth-scene .ff-auth-input::placeholder { color: #716979; }
+.ff-auth-page.ff-auth-scene .ff-auth-input:focus { border-color: var(--india-indigo); box-shadow: 0 0 0 3px #51427625; }
+.ff-auth-page.ff-auth-scene :is(a,button):focus-visible { outline-color: var(--india-indigo); }
+.ff-auth-page.ff-auth-scene .ff-auth-btn-primary:hover:not(:disabled) { background: var(--india-indigo); }
+.ff-auth-page.ff-auth-scene input:-webkit-autofill { -webkit-text-fill-color: var(--india-ink); box-shadow: 0 0 0 1000px #f0ebf5 inset; }
+.ff-dash-shell.ff-dash-shell {
+  --lv-bg: var(--india-night); --lv-raised: var(--india-night-surface);
+  --lv-frame: var(--india-night); --lv-fg: var(--india-night-text);
+  --lv-muted: var(--india-night-muted); --lv-accent: var(--india-saffron);
+  --lv-ink: var(--india-ink); --fb-bg: var(--india-night);
+  --fb-card: var(--india-night-surface); --fb-elevated: var(--india-night-raised);
+  --fb-line: var(--india-night-line); --fb-soft: var(--india-night-raised);
+  --fb-ink: var(--india-night-text); --fb-muted: var(--india-night-muted);
+  --fb-dim: #b3a8c2; --fb-lime: var(--india-saffron); --dash-accent-text: var(--india-saffron);
+}
+[data-theme='light'] .ff-dash-shell.ff-dash-shell {
+  --lv-bg: var(--india-paper); --lv-raised: var(--india-surface); --lv-frame: var(--india-surface);
+  --lv-fg: var(--india-ink); --lv-muted: var(--india-muted);
+  --fb-bg: var(--india-paper); --fb-card: var(--india-surface); --fb-elevated: #f0ebf5;
+  --fb-line: var(--india-line); --fb-soft: var(--india-lavender); --fb-ink: var(--india-ink);
+  --fb-muted: var(--india-muted); --fb-dim: #716979; --dash-accent-text: var(--india-indigo);
+}
+.ff-dash-shell.ff-dash-shell aside[data-variant], .ff-dash-shell.ff-dash-shell aside[role='dialog'] {
+  --nav-bg: var(--india-night); --nav-line: var(--india-night-line); --nav-line-strong: #756781;
+  --nav-ink: var(--india-night-text); --nav-muted: var(--india-night-muted); --nav-faint: #b3a8c2;
+  --nav-lime: var(--india-saffron);
+  background: var(--nav-bg) !important;
+}
+[data-theme='light'] .ff-dash-shell.ff-dash-shell aside[data-variant],
+[data-theme='light'] .ff-dash-shell.ff-dash-shell aside[role='dialog'] {
+  --nav-bg: var(--india-surface); --nav-line: var(--india-line); --nav-line-strong: #a99abd;
+  --nav-ink: var(--india-ink); --nav-muted: var(--india-muted); --nav-faint: #716979; --nav-lime: var(--india-indigo);
+}
+.ff-dash-shell.ff-dash-shell .forge-launch { background: var(--india-night-surface); color: var(--india-night-text); }
+.ff-dash-shell.ff-dash-shell .forge-launch::before { background: radial-gradient(ellipse at 25% 35%,#efad7320,transparent 45%),radial-gradient(ellipse at 75% 65%,#a99abd25,transparent 45%); }
+.ff-dash-shell.ff-dash-shell .forge-launch > p:first-child,
+.ff-dash-shell.ff-dash-shell .forge-launch-description { color: var(--india-night-muted); }
+.ff-dash-shell.ff-dash-shell .forge-starters button { background: var(--india-night); color: var(--india-night-text); border-color: var(--india-night-line); }
+.ff-dash-shell.ff-dash-shell .forge-brief:focus-within { outline-color: var(--india-indigo); box-shadow: 0 0 0 4px #a99abd30; }
+.ff-workspace-studio.workspace-shell {
+  --site-paper: var(--india-paper); --site-paper-deep: #f0ebf5; --site-white: var(--india-surface);
+  --site-ink: var(--india-ink); --site-muted: var(--india-muted); --site-line: var(--india-line);
+  --site-accent: var(--india-indigo); --site-accent-hover: #40335e; --site-accent-soft: var(--india-lavender);
+  --site-indigo: var(--india-indigo); --site-night: var(--india-night);
+  --studio-canvas: var(--india-night); --studio-surface: var(--india-night-surface);
+  --studio-raised: var(--india-night-raised); --studio-line: var(--india-night-line);
+  --studio-text: var(--india-night-text); --studio-muted: var(--india-night-muted);
+  --studio-accent: var(--india-saffron); --studio-accent-ink: var(--india-ink);
+}
+[data-theme='light'] .ff-workspace-studio.workspace-shell {
+  --studio-canvas: var(--india-paper); --studio-surface: var(--india-surface);
+  --studio-raised: #f0ebf5; --studio-line: var(--india-line); --studio-text: var(--india-ink);
+  --studio-muted: var(--india-muted); --studio-accent: var(--india-indigo); --studio-accent-ink: #fff;
+}
+@media(max-width:767px) {
+  .ff-auth-page.ff-auth-scene .ff-auth-right { background: linear-gradient(160deg,#f4d4b955,#e8e3f355 35%,#fffdf9 70%); }
+}
+.ff-workspace-studio.workspace-shell { --lv-accent: var(--india-saffron); --lv-ink: var(--india-ink); }
+.ff-workspace-studio.workspace-shell .engine-preview-canvas:has(.engine-preview-empty) { background: radial-gradient(ellipse at top right,#efad7330,transparent 60%),var(--studio-canvas); }
+.ff-dash-shell.ff-dash-shell .forge-launch h1 { color: var(--india-night-text); background: none; -webkit-text-fill-color: currentColor; }
+.ff-dash-shell.ff-dash-shell .forge-launch h1 em { color: var(--india-saffron); }
+
+/* Studio hierarchy: tools in the rail, layout in the toolbar, status once. */
+.workspace-shell .workspace-panel-heading { min-height: 38px; }
+.workspace-shell .forge-chat-heading { padding: 12px 16px; }
+.studio-connection-actions { display:flex; align-items:center; gap:12px; margin-left:auto; font-size:12px; }
+.studio-connection-actions > button { padding:6px 10px; border:1px solid var(--studio-line); border-radius:8px; color:var(--studio-text); }
+.studio-connection-actions details { position:relative; }
+.studio-connection-actions summary { cursor:pointer; color:var(--studio-muted); }
+.studio-connection-actions details[open] { position:absolute; z-index:50; right:16px; top:100%; width:min(380px,calc(100vw - 32px)); padding:16px; background:var(--studio-raised); border:1px solid var(--studio-line); border-radius:12px; box-shadow:0 12px 30px #0003; }
+.studio-connection-actions p { margin-top:10px; overflow-wrap:anywhere; }
+.workspace-shell .workspace-workflow { position:relative; }
+.workspace-shell .engine-preview-toolbar { flex-wrap:wrap; gap:6px; }
+.workspace-shell .engine-preview-toolbar button:disabled { opacity:.4; cursor:not-allowed; }
+.workspace-shell .workspace-chat-page { display:flex; }
+@media(max-width:639px) {
+ .workspace-shell .workspace-sidebar nav { scrollbar-width:thin; }
+ .workspace-shell .workspace-sidebar nav button { min-width:54px; min-height:48px; flex-direction:column; gap:4px; }
+ .workspace-shell .workspace-sidebar nav button span { display:block; font-size:9px; }
+ .workspace-shell .studio-dart-count { display:none; }
+ .workspace-shell .engine-preview-devices button span { display:none; }
+ .workspace-shell .workspace-workflow { flex-wrap:wrap; }
+}
+
+.studio-repeat-note { color:var(--studio-muted); font-size:11px; margin-top:8px; }
+.workspace-shell .workspace-chat-panel { min-width:0; }
+.workspace-shell .engine-preview-toolbar .studio-compile { margin-left:auto; }
+.workspace-shell .engine-console { border-bottom:1px solid var(--studio-line); }
+
+.product-review-summary {border:1px solid var(--studio-line);border-radius:12px;padding:14px;margin-block:12px;font-size:12px;line-height:1.55;background:var(--studio-surface)}
+.product-review-summary header {display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.product-review-summary header span,.product-review-summary p,.product-review-summary dd {color:var(--studio-muted)}
+.product-review-summary dl {margin:10px 0}
+.product-review-summary dl>div {display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid var(--studio-line)}
+.product-review-summary dd {text-align:right}
+.product-review-summary ul {list-style:disc;padding-left:18px}
+.product-review-summary details {margin-top:10px}
+.product-review-summary summary {cursor:pointer}
+.product-review-summary code {overflow-wrap:anywhere}
+@media(max-width:639px) {.product-review-summary dl>div {display:block}.product-review-summary dd {text-align:left}}

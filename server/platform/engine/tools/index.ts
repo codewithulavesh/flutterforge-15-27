@@ -18,6 +18,9 @@ import { previewTools } from './preview.js';
 import { browserTools } from './browser.js';
 import { databaseTools } from './database.js';
 import { memoryTools } from './memory.js';
+import { productTools } from './product.js';
+import { mcpTools } from './mcp.js';
+import type { Database } from '../../storage/database.js';
 
 export class EngineerToolRegistry {
   private readonly specs = new Map<string, EngineerToolSpec>();
@@ -72,7 +75,7 @@ export class EngineerToolRegistry {
   }
 }
 
-export function createEngineerToolRegistry(): EngineerToolRegistry {
+export function createEngineerToolRegistry(db?: Database): EngineerToolRegistry {
   return new EngineerToolRegistry([
     ...filesystemTools(),
     writeFilesTool,
@@ -84,6 +87,7 @@ export function createEngineerToolRegistry(): EngineerToolRegistry {
     ...browserTools,
     ...databaseTools,
     ...memoryTools,
+    ...(db ? [...mcpTools(db), ...productTools(db)] : []),
   ]);
 }
 

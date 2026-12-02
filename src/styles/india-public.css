@@ -1,0 +1,139 @@
+/* Sarvam-inspired public identity. Scoped to marketing and help routes. */
+.lv-page.lv-page, .public-help.public-help, .ff-agents.ff-agents {
+  --lv-bg: var(--india-paper); --lv-fg: var(--india-ink); --lv-muted: var(--india-muted);
+  --lv-border: var(--india-line); --lv-frame: var(--india-surface); --lv-raised: #f2eee8;
+  --lv-card-green: var(--india-lavender); --lv-accent: var(--india-saffron); --lv-ink: var(--india-ink);
+  color-scheme: light;
+}
+.lv-page .lv-frame, .lv-page .lv-corner { display: none; }
+.lv-page .lv-header { top: 0; left: 0; right: 0; width: 100%; height: 84px; transform: none; border-radius: 0; background: #faf8f3ed; box-shadow: none; border-bottom: 1px solid #ded8d080; padding-inline: max(24px, calc((100% - 1120px)/2)); backdrop-filter: blur(16px); }
+.lv-page .lv-header::before, .lv-page .lv-header::after { display: none; }
+.lv-page .lv-nav a, .lv-page .lv-signin { color: var(--lv-fg); }
+.lv-page .lv-nav a:hover, .lv-page .lv-signin:hover { background: #e8e3f3; color: #292737; }
+.lv-page .lv-header-cta { min-width: 138px; height: 44px; background: #292737; border-radius: 999px; }
+.lv-page .lv-header-cta::before { display: none; }
+.lv-page .lv-header-cta > span:first-child { color: #fff; background: transparent; margin: 0; padding: 0 8px 0 20px; }
+.lv-page .lv-header-cta .lv-ref-cta-icon { color: #fff; width: 32px; flex-basis: 32px; }
+.lv-page .lv-hero-bg { inset: 0; height: 100%; border-radius: 0; transform: none; background: radial-gradient(ellipse 85% 30% at 50% 6%, #ed985d 0%, #f3bc9270 70%, transparent 100%), radial-gradient(ellipse 95% 40% at 50% 30%, #c9c9ed 0%, #e7e6f180 65%, transparent 100%), #faf8f3; }
+.lv-page .lv-hero-copy { padding-top: 140px; }
+.lv-page .lv-hero h1 { font-family: var(--forge-editorial); font-size: clamp(46px, 6.4vw, 82px); font-weight: 400; letter-spacing: -.045em; line-height: 1.08; }
+.lv-page .lv-hero h1 em { color: #514276; }
+.lv-page .forge-hero-description { color: #514d60; max-width: 540px; }
+.india-hero-intro { color: #514276; }
+.india-flourish { width: 128px; height: 38px; margin: 0 auto 14px; color: #975028; }
+.india-hero-intro p { font-size: 12px; text-transform: uppercase; letter-spacing: .15em; }
+.lv-page .pl3-box { border: 1px solid #c9c2d1; border-radius: 20px; box-shadow: 0 12px 40px #51427612; }
+.lv-page .pl3-box:focus-within { border-color: #514276; box-shadow: 0 0 0 3px #51427620; }
+.lv-page .pl3-box textarea { resize: none; min-height: 82px; }
+.lv-page .pl3-submit { background: var(--india-indigo); color: #fff; border-radius: 999px; height: 42px; }
+.lv-page .pl3-chip { border-radius: 999px; background: #faf8f3c9; color: #514d60; }
+.lv-page .pl3-chip::before { color: #a35a30; }
+.lv-page .pl3-chip:hover { background: #e8e3f3; border-color: #8d7da9; }
+.lv-page .lv-hero-dashboard { margin-top: 64px; }
+.lv-page .lv-logo-word span { color: #736a7b; }
+.lv-page .lv-logo-track img, .lv-page .lv-testimonial-logos img { filter: none; }
+.lv-page :is(.lv-statement,.lv-testimonials h2,.lv-how h2,.lv-pricing h2,.lv-faq h2,.lv-footer-cta h2) { font-family: var(--forge-editorial); font-weight: 400; letter-spacing: -.035em; }
+.lv-page .lv-card { border: 1px solid #ded8d0; border-radius: 22px; }
+.lv-page .lv-card-lime { background: #f4d4b9; }
+.lv-page .lv-card-lime p { color: #5f4e43; }
+.lv-page .lv-card-green { background: #e8e3f3; }
+.lv-page .lv-rings i { border-color: #9e8cb8; }
+.lv-page .lv-testimonials { border-color: #ded8d0; background: #f0ebf5; }
+.lv-page :is(.lv-quote blockquote,.lv-how-intro p,.lv-steps p) { color: #666173; }
+.lv-page .lv-step-line { background: #ded8d0; }
+.lv-page .lv-solid-btn, .lv-page .lv-price-cta.is-light { background: #292737; color: #fff; border-radius: 999px; }
+.lv-page .lv-outline-btn { background: #fff; color: #292737; border-radius: 999px; }
+.lv-page .lv-price-card { background: #fffdf9; }
+.lv-page .lv-popular { color: #292737; }
+.lv-page .lv-faq-item { box-shadow: none; border: 1px solid #ded8d0; }
+.lv-page .lv-footer-cta { border: 1px solid #ded8d0; box-shadow: none; }
+.lv-page .lv-footer-cta-bg { background: linear-gradient(90deg,#faf3e8 20%,#faf3e8e0 45%,#faf3e833), url('/assets/landing/courtyard-india.webp') right center / cover; }
+.lv-page .lv-footer-cta-inner { text-align: left; max-width: 680px; }
+.lv-page .lv-footer-cta h2 { margin-left: 0; }
+.lv-page .lv-footer-base { background: #ebe6f2; }
+.lv-page.lv-products .lv-hero { padding-bottom: 280px; }
+.lv-page.lv-products .lv-hero-bg { background: linear-gradient(180deg,#faf8f3 35%,#faf8f300 78%), url('/assets/landing/products-india.webp') right bottom / auto 620px no-repeat, #faf8f3; }
+.lv-page.lv-products .lv-hero .lv-outline-btn { color: #292737; }
+.public-help .help-bar { background: #faf8f3f2; }
+.public-help .help-bar nav a { color: #666173; }
+.public-help .help-bar nav a.active { color: #514276; background: #e8e3f3; }
+.public-help .help-hero { background: linear-gradient(90deg,#faf3e8 20%,#faf3e8ed 45%,#faf3e800 80%), var(--help-art, none) right center / cover; }
+.public-help .help-hero h1 { font: 400 clamp(40px,6vw,68px)/1.08 var(--forge-editorial); letter-spacing: -.04em; max-width: 16ch; }
+.public-help .help-hero p { color: #666173; max-width: 45ch; }
+.public-help :is(.help-kicker,.help-inline,.help-directory a > svg) { color: #83502f; }
+.public-help.public-help[data-route='/docs'] { --help-art: url('/assets/landing/docs-india.webp'); }
+.public-help.public-help[data-route='/resources'] { --help-art: url('/assets/landing/resources-india.webp'); }
+.public-help.public-help[data-route='/support'] { --help-art: url('/assets/landing/support-india.webp'); }
+.public-help.public-help[data-route='/whats-new'] { --help-art: url('/assets/landing/releases-india.webp'); }
+.ff-agents.ff-agents { --agents-display: var(--forge-editorial); --fb-line: #ded8d0; --fb-muted: #666173; --fb-card: #fffdf9; --fb-ink: #292737; --fb-bg: #efad73; --fb-lime: #efad73; }
+.ff-agents :is(h1,h2,.ffb-display) { text-transform: none; font-weight: 400; }
+.ff-agents .agents-header a { text-transform: none; font-family: var(--forge-body); font-weight: 500; }
+.ff-agents .agents-hero { background: linear-gradient(90deg,#faf3e8 10%,#faf3e8ed 43%,#faf3e800 82%), url('/assets/landing/agents-india.webp') right center / cover; color: #292737; }
+.ff-agents .agents-hero h1 { font: 400 clamp(38px,4.7vw,64px)/1.08 var(--forge-editorial); }
+.ff-agents .agents-hero p { color: #666173; }
+.ff-agents .agents-dock { background: #faf8f3f2; }
+.ff-agents .agents-preview-canvas { background: #e8e3f3; }
+.ff-agents .agents-final-cta { background: linear-gradient(110deg,#514276,#292737); }
+@media(max-width: 1024px) { .lv-page .lv-nav[data-open] { background: #faf8f3; border: 1px solid #ded8d0; } }
+@media(max-width: 640px) {
+  .lv-page .lv-header { height: 72px; padding-inline: 20px; }
+  .lv-page .lv-hero-copy { padding-top: 112px; }
+  .lv-page .lv-hero h1 { font-size: clamp(43px,11vw,62px); }
+  .india-hero-intro p { font-size: 10px; letter-spacing: .1em; }
+  .lv-page .lv-footer-cta-inner { padding-bottom: 220px; }
+  .lv-page .lv-footer-cta-bg { background: linear-gradient(180deg,#faf3e8 45%,#faf3e800 80%),url('/assets/landing/courtyard-india.webp') right bottom / auto 300px no-repeat,#faf3e8; }
+  .lv-page.lv-products .lv-hero { padding-bottom: 230px; }
+  .lv-page.lv-products .lv-hero-bg { background-size: 100% 100%,auto 360px; }
+  .public-help.public-help[data-route] .help-hero, .ff-agents.ff-agents .agents-hero { padding-bottom: 220px; background-image: linear-gradient(180deg,#faf3e8 40%,#faf3e800 75%),var(--help-art); background-size: 100% 100%,auto 270px; background-position: center,right bottom; background-repeat: no-repeat; background-color: #faf3e8; }
+  .ff-agents.ff-agents .agents-hero { --help-art: url('/assets/landing/agents-india.webp'); }
+  .public-help.public-help[data-route^='/legal'] .help-hero { padding-bottom: 40px; }
+}
+
+/* Explicit foreground/background pairs for controls and dark preview surfaces. */
+.lv-page .lv-brand, .lv-page .lv-menu-toggle { color: var(--lv-ink); }
+.lv-page .lv-hero-copy, .lv-page .lv-hero h1 { color: var(--lv-ink); }
+.lv-page .pl3-box { background: #fffdf9; color: var(--lv-ink); }
+.lv-page .pl3-box textarea { color: var(--lv-ink); }
+.lv-page .pl3-box textarea::placeholder { color: #716979; opacity: 1; }
+.lv-page .pl3-icon-btn { color: #514276; background: #f2eef7; }
+.lv-page .pl3-submit { color: #fff; background: #292737; }
+.lv-page .lv-footer-cta input { color: #292737; background: #fffdf9; }
+.lv-page .lv-footer-cta input::placeholder { color: #716979; }
+.lv-page .lv-footer-cta button { color: #fff; background: #292737; }
+.lv-page .lv-build-status { color: #fffdf9; background: #292737; }
+.lv-page .lv-build-status em { background: #514276; color: #fff0df; }
+.lv-page .lv-step-icon { background: #efad73; color: #292737; }
+.lv-page .lv-price-cta:not(.is-light) { color: #292737; background: #e8e3f3; }
+.lv-page .lv-footer-nav h3, .lv-page .lv-copyright { color: #666173; }
+.public-help .help-kicker, .public-help .help-inline,
+.public-help .help-toc a:hover, .public-help [role='status'] { color: #83502f; }
+.public-help :focus-visible { outline-color: #514276; }
+
+/* Audit corrections: light surfaces must not inherit dark-panel foregrounds. */
+.ff-agents .agents-hero h1 span { color: var(--india-indigo); }
+.ff-agents .agents-start { background: var(--india-night); color: var(--india-night-text); }
+.ff-agents .agents-start .agents-kicker { color: var(--india-saffron); }
+.ff-agents .agents-preview-progress, .ff-agents .agents-preview-app > p span { background: var(--india-lavender); }
+.ff-agents .agents-preview-progress i { background: #a99abd; }
+.ff-agents .agents-preview-app { --fb-muted: var(--india-muted); }
+.ff-agents .agents-category-copy { background: linear-gradient(transparent, #201d2bf2 36%); }
+.ff-agents .agents-ribbons i { background: linear-gradient(100deg,#292737 7%,#9787ae 28%,#fffdf9 32%,#9787ae 38%,#292737 58%,#efad73 80%,#292737 98%); }
+.public-help .help-feature ol li::marker { color: #83502f; }
+.public-help .help-directory a:hover { background: var(--india-lavender); }
+.public-help .help-directory a > svg:last-child { color: var(--india-indigo); }
+.public-help .help-menu { color: var(--india-ink); background: var(--india-surface); }
+.public-help .help-legal-note { color: var(--india-muted); }
+.public-help.public-help[data-route^='/legal'] .help-hero,
+.public-help.public-help:not([data-route='/docs']):not([data-route='/resources']):not([data-route='/support']):not([data-route='/whats-new']) .help-hero { background: linear-gradient(120deg,#f4d4b9,#e8e3f3); }
+.lv-page :is(.lv-ref-cta,.lv-solid-btn,.lv-outline-btn,.lv-price-cta):focus-visible { outline: 3px solid var(--india-indigo); outline-offset: 4px; }
+@media(max-width: 640px) {
+  .public-help.public-help:not([data-route='/docs']):not([data-route='/resources']):not([data-route='/support']):not([data-route='/whats-new']) .help-hero { padding-bottom: 40px; }
+  .ff-agents .agents-dock { gap: 8px; padding-inline: 12px; }
+  .ff-agents .agents-dock .agents-dock-cta { padding-inline: 12px; }
+  .lv-page .lv-footer-cta h2 { overflow-wrap: anywhere; }
+}
+.public-help form :is(input,textarea) { background: var(--india-surface); color: var(--india-ink); border-color: var(--india-line); }
+.public-help form :is(input,textarea)::placeholder { color: var(--india-muted); opacity: 1; }
+.public-help form :is(input,textarea):focus { border-color: var(--india-indigo); box-shadow: 0 0 0 3px #51427620; }
+.public-help .help-contact a, .public-help .help-contact > svg { color: var(--india-indigo); }
+.public-help summary::after { color: var(--india-indigo); }

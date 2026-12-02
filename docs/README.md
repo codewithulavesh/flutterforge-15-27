@@ -10,6 +10,9 @@
 | [Autonomous engine audit](AUTONOMOUS_ENGINE_AUDIT.md) | Earlier engineering audit |
 | [Repository maintenance](REPOSITORY_MAINTENANCE.md) | Source organization, cleanup boundaries and generated-file policy |
 | [Project map](architecture/project-tree.html) | Preserved interactive repository snapshot; not an automatically updated inventory |
+| [Current public identity](design/PUBLIC_IDENTITY.md) | Current theme, artwork, and product-design workflow |
+| [Agents, skills, and MCP](MCP.md) | Custom capabilities, external tools, and the MCP bridge |
+| [Project reports](reports/) | Final report and retained editing backups |
 | [Public site design](DESIGN.md) | Editorial direction, design tokens, and app brief entry points |
 | [Validation evidence](evidence/) | Actual command logs and captured artifacts retained for review |
 | [Historical setup reference](reference/legacy-setup.md) | Previous README, preserved for operational details; contains older architecture descriptions |

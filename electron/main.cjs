@@ -2,22 +2,37 @@
 
 const { app, BrowserWindow, Menu, dialog, ipcMain, safeStorage, session, shell } = require('electron');
 const { spawn } = require('node:child_process');
-const { existsSync, readFileSync, writeFileSync } = require('node:fs');
+const { existsSync, readFileSync, writeFileSync, appendFileSync, mkdirSync, statSync, renameSync } = require('node:fs');
 const path = require('node:path');
 const { captureScreens } = require('./qa.cjs');
+const { isTrustedUrl } = require('./trusted-url.cjs');
 
 app.setName('FlutterForge');
+
+function desktopLog(event, detail = '') {
+  try {
+    const directory = app.getPath('logs');
+    mkdirSync(directory, { recursive: true });
+    const file = path.join(directory, 'desktop-startup.log');
+    if (existsSync(file) && statSync(file).size > 1024 * 1024) renameSync(file, `${file}.previous`);
+    appendFileSync(file, `${new Date().toISOString()} ${event} ${detail}\n`, { mode: 0o600 });
+  } catch { /* Diagnostics must not prevent startup. */ }
+}
+app.on('child-process-gone', (_event, details) => desktopLog('child-process-gone', `${details.type}: ${details.reason} (${details.exitCode})`));
+app.on('quit', (_event, code) => desktopLog('quit', String(code)));
+
 
 const isMac = process.platform === 'darwin';
 const isWindows = process.platform === 'win32';
 const DEV_URL = process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173';
-const isDev = !app.isPackaged || process.env.FLUTTERFORGE_DEV === '1';
+const isDev = !app.isPackaged;
 
 let mainWindow = null;
 let serverProcess = null;
 let serverUrl = null;
 let ownsServer = false;
 let quitting = false;
+let cloudGateway = null;
 
 /** Resolve the harness server entry, preferring the unpacked copy in a build. */
 function serverEntry() {
@@ -102,8 +117,7 @@ function writeVault(vault) {
     writeFileSync(vaultPath(), safeStorage.encryptString(payload), { mode: 0o600 });
     return 'os-encrypted';
   }
-  writeFileSync(vaultPath(), payload, { mode: 0o600 });
-  return 'plaintext-file';
+  throw new Error('OS credential encryption is unavailable. Unlock your keychain before saving API keys.');
 }
 
 function vaultStatus() {
@@ -182,6 +196,7 @@ function startServer({ port = 8787 } = {}) {
       env: {
         ...process.env,
         ELECTRON_RUN_AS_NODE: '1',
+        ...(isMac ? { PATH: [...new Set([...(process.env.PATH || '/usr/bin:/bin:/usr/sbin:/sbin').split(':'), '/opt/homebrew/bin', '/usr/local/bin', '/Applications/Docker.app/Contents/Resources/bin'])].join(':') } : {}),
         PORT: String(port),
         HOST: '127.0.0.1',
         FLUTTERFORGE_WEB_DIR: webDir(),
@@ -201,12 +216,13 @@ function startServer({ port = 8787 } = {}) {
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
+      child.kill('SIGTERM');
       reject(new Error(`Harness server did not start within 30s.\n${stdout}\n${stderr}`.slice(-2000)));
     }, 30_000);
 
     child.stdout.on('data', (chunk) => {
       const text = chunk.toString();
-      stdout += text;
+      stdout = (stdout + text).slice(-8000);
       const match = stdout.match(/flutterforge server: (http:\/\/\S+)/);
       if (match && !settled) {
         settled = true;
@@ -227,7 +243,7 @@ function startServer({ port = 8787 } = {}) {
       reject(error);
     });
     child.on('exit', (code) => {
-      serverProcess = null;
+      if (serverProcess === child) serverProcess = null;
       if (!settled) {
         settled = true;
         clearTimeout(timer);
@@ -271,18 +287,8 @@ async function ensureServer() {
     }
     return startServer({ port: 8787 });
   }
-  // Packaged: keep a stable origin so localStorage (Supabase session,
-  // preferences) survives relaunches. Fall back through a small port range.
-  for (let port = 17878; port < 17888; port += 1) {
-    try {
-      return await startServer({ port });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (!/EADDRINUSE|exited \(code 1\)/i.test(message)) throw error;
-    }
-  }
-  // Last resort: ephemeral port (session persistence may reset for this run).
-  return startServer({ port: 0 });
+  // A stable loopback origin preserves desktop sessions across relaunches.
+  return startServer({ port: 17878 });
 }
 
 function sendMenuAction(action) {
@@ -383,6 +389,7 @@ function buildMenu() {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
+    icon: path.join(isDev ? path.join(app.getAppPath(), 'public') : webDir(), 'app-logo.png'),
     width: 1440,
     height: 920,
     minWidth: 1040,
@@ -402,7 +409,11 @@ function createWindow() {
     },
   });
 
-  mainWindow.once('ready-to-show', () => mainWindow.show());
+  mainWindow.once('ready-to-show', () => { mainWindow.show(); desktopLog('window-ready'); });
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    desktopLog('renderer-exit', `${details.reason} (${details.exitCode})`);
+    if (!quitting) dialog.showErrorBox('FlutterForge window stopped', 'The workspace renderer stopped. Quit and reopen FlutterForge. Your saved project files are preserved.');
+  });
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -413,8 +424,8 @@ function createWindow() {
   });
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    const allowed = [serverUrl, DEV_URL].filter(Boolean);
-    if (!allowed.some((base) => url.startsWith(base))) {
+    const allowed = [serverUrl, ...(isDev ? [DEV_URL] : [])];
+    if (!isTrustedUrl(url, allowed)) {
       event.preventDefault();
       if (/^https?:/i.test(url)) shell.openExternal(url);
     }
@@ -424,13 +435,15 @@ function createWindow() {
     callback(false);
   });
 
-  const target = isDev ? DEV_URL : serverUrl;
+  const target = isDev ? DEV_URL : serverUrl ? `${serverUrl}/dashboard` : null;
   if (!target) throw new Error('No renderer URL resolved.');
   mainWindow.loadURL(target).catch((error) => {
+    desktopLog('renderer-load-failed', error.code || 'unknown');
+    dialog.showErrorBox('FlutterForge could not load', 'The local workspace could not load. Quit and reopen the app. Startup diagnostics are in the application logs folder.');
     console.error('[desktop] failed to load renderer:', error);
   });
 
-  if (process.env.FLUTTERFORGE_SMOKE === '1') {
+  if (process.env.FLUTTERFORGE_SMOKE === '1' && process.argv.includes('--flutterforge-smoke-test')) {
     mainWindow.webContents.once('did-finish-load', () => {
       runSmokeTest(mainWindow).catch((error) => {
         console.error('[smoke] failed:', error);
@@ -494,7 +507,7 @@ function registerIpc() {
     version: app.getVersion(),
     isDev,
     serverUrl,
-    engine: 'deepseek-harness',
+    engine: 'local',
   }));
 
   ipcMain.handle('desktop:pick-folder', async () => {
@@ -516,13 +529,21 @@ function registerIpc() {
   };
   const isTrustedRenderer = (event) => {
     const frameUrl = event.senderFrame?.url || '';
-    try {
-      const frameOrigin = new URL(frameUrl).origin;
-      return [serverUrl, DEV_URL].filter(Boolean).some((base) => new URL(base).origin === frameOrigin);
-    } catch {
-      return false;
-    }
+    return isTrustedUrl(frameUrl, [serverUrl, ...(isDev ? [DEV_URL] : [])]);
   };
+
+  const checkUpdates = require('./updates.cjs').createUpdateChecker({ current: app.getVersion(), platform: process.platform, arch: process.arch });
+  ipcMain.handle('desktop:check-updates', event => {
+    if (!isTrustedRenderer(event)) return null;
+    return checkUpdates();
+  });
+  ipcMain.handle('desktop:open-update', async event => {
+    if (!isTrustedRenderer(event)) return false;
+    const update = await checkUpdates();
+    if (!update) return false;
+    await shell.openExternal(update.url);
+    return true;
+  });
 
   ipcMain.handle('desktop:open-path', async (event, target) => {
     if (!isTrustedRenderer(event)) return { ok: false, error: 'Untrusted renderer.' };
@@ -608,6 +629,7 @@ function registerIpc() {
 }
 
 function stopServer() {
+  if (cloudGateway) { void cloudGateway.close(); cloudGateway = null; }
   if (!serverProcess || !ownsServer) return;
   quitting = true;
   const child = serverProcess;
@@ -622,16 +644,21 @@ function stopServer() {
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
+  desktopLog('second-instance-handoff');
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (mainWindow) {
+    if (mainWindow && !mainWindow.isDestroyed()) {
       if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
       mainWindow.focus();
+    } else if (app.isReady() && serverUrl) {
+      createWindow();
     }
   });
 
   app.whenReady().then(async () => {
+    desktopLog('starting', `${app.getVersion()} ${process.arch}`);
     app.setAboutPanelOptions({
       applicationName: 'FlutterForge',
       applicationVersion: app.getVersion(),
@@ -647,7 +674,7 @@ if (!gotLock) {
     } catch (error) {
       dialog.showErrorBox(
         'FlutterForge could not start',
-        `${error instanceof Error ? error.message : String(error)}\n\nMake sure DeepSeek Harness is installed (or set DSH_BIN) and port 8787 is free.`,
+        `${error instanceof Error ? error.message : String(error)}\n\nCheck that port 17878 is available and the bundled engine files are present. Docker is required for Flutter generation.`,
       );
       app.quit();
     }

@@ -100,7 +100,7 @@ export function PromptLauncher3({
 
           <div className="pl3-toolbar">
             <div className="pl3-tools-left">
-              <input ref={fileRef} type="file" className="lv-sr-only" onChange={handleFile} tabIndex={-1} />
+              <input ref={fileRef} type="file" hidden onChange={handleFile} tabIndex={-1} />
               <button type="button" className="pl3-icon-btn" aria-label="Attach a file" onClick={() => fileRef.current?.click()}>
                 <Paperclip size={16} aria-hidden="true" />
               </button>

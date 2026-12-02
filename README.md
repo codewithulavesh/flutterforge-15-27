@@ -44,7 +44,8 @@ The frontend starts on Vite's available development port; the server defaults to
 | `supabase/` | Database migrations and hosted functions |
 | `deploy/` | Self-hosting configuration and operator instructions |
 | `preview-infra/` | Separate preview-service infrastructure |
-| `docs/` | Architecture, delivery inventory and retained validation evidence |
+| `docs/` | Architecture, guides, reports, and retained validation evidence |
+| `design/` | Original artwork and generation prompts; runtime assets live in `public/` |
 | `.flutterforge/` | Ignored local project data, databases, checkpoints and worker caches |
 
 Keep tool configuration and Docker Compose entry points at the root. Keep generated output out of source control. Tests that exercise frontend components remain beside their implementations.

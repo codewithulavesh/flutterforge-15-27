@@ -1,5 +1,7 @@
-import { SKILL_DEFINITIONS, type FlutterSkill } from '../../server/platform/engine/skillCatalog';
-export { SKILL_DEFINITIONS, type FlutterSkill, type SkillCategory } from '../../server/platform/engine/skillCatalog';
+import { SKILL_DEFINITIONS } from './publicSkillCatalog';
+import type { FlutterSkill } from '../../server/platform/engine/skillCatalog';
+export { SKILL_DEFINITIONS } from './publicSkillCatalog';
+export type { FlutterSkill, SkillCategory } from '../../server/platform/engine/skillCatalog';
 
 export class SkillRegistry {
   private static activeSkillIds: Set<string> = new Set(

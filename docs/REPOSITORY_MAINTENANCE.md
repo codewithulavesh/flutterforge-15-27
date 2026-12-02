@@ -19,3 +19,12 @@ Never use a broad `git clean -fdx` here: ignored files include credentials and p
 - Validation logs remain under `docs/evidence/`; they are intentional review artifacts, not temporary build logs.
 
 Before adding a top-level directory, identify its owner and lifecycle. Keep generated files ignored and document commands that recreate them. Avoid moving application modules for appearance alone: import paths, test discovery and packaging must remain valid.
+
+## Supporting-file locations
+
+- `docs/design/PUBLIC_IDENTITY.md` contains the current identity and design workflow; `docs/DESIGN.md` retains the earlier public-site reference.
+- `docs/MCP.md` documents agent capabilities and MCP setup.
+- `docs/reports/` holds the final project report; `docs/reports/backups/` preserves its editing checkpoints.
+- `docs/evidence/2026-11-29-design/premium-audit.json` retains the design audit. Paths inside audit records are relative to the repository root.
+- `design/originals/` contains source artwork, including `generated/` with generation prompts. Optimized application assets stay in `public/`. Original artwork is excluded from Docker build contexts.
+- `release/` contains packaged desktop applications and is preserved by routine cleanup.

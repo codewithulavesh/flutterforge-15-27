@@ -161,7 +161,7 @@ export const browserTools: EngineerToolSpec[] = [
       if (!base64) throw new Error('Chrome returned an empty screenshot.');
       const safe = String(input?.name ?? `screenshot-${Date.now()}`).replace(/[^A-Za-z0-9._-]+/g, '-');
       const file = await context.artifacts.write(`${safe}.png`, Buffer.from(base64, 'base64'), 'image/png');
-      return { content: `Screenshot saved: ${file}\nInspect it before claiming the UI is correct.`, data: { path: file } };
+      return { content: `Screenshot saved: ${file}\nCaptured artifact only; this tool does not return image pixels to the model. Do not claim visual inspection from this path alone.`, data: { path: file } };
     },
   },
 ];

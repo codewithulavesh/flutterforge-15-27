@@ -1,18 +1,16 @@
-import { useLandingMenu } from './useLandingMenu';
+import Navbar2 from '@/components/ui/navbar2';
+import { BrandLogo } from '@/components/BrandLogo';
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowDownRight,
   ArrowRight,
   CalendarCheck,
   Check,
   ChevronDown,
   Mail,
-  Menu,
   Rocket,
   Star,
   Users,
-  X,
 } from 'lucide-react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import Lenis from 'lenis';
@@ -23,7 +21,7 @@ import { PromptLauncher3 } from '@/components/landing/PromptLauncher3';
 import './lime-landing.css';
 
 const ASSETS = '/landing-v2/';
-const STUDIO_IMAGE = '/assets/landing/flutterforge-studio-campus.png';
+const STUDIO_IMAGE = '/assets/landing/studio-current.webp';
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 const LOGOS = [
@@ -249,14 +247,12 @@ export function LimeLandingPage() {
   const [heroIdea, setHeroIdea] = useState('');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [activeReview, setActiveReview] = useState(0);
-  const { menuOpen, setMenuOpen, navigation, trigger } = useLandingMenu();
   const ideaRef = useRef<HTMLInputElement>(null);
   const stepsRef = useRef<HTMLOListElement>(null);
   const { scrollYProgress } = useScroll({ target: stepsRef, offset: ['start 70%', 'end 40%'] });
   const progressHeight = useTransform(scrollYProgress, [0, 1], ['0%', '100%']);
   const workspace = session ? '/dashboard' : '/signup';
   const action = session ? 'Open studio' : 'Get Started';
-  const headerAction = session ? 'Open studio' : 'Try for free';
 
   useEffect(() => {
     const title = document.title;
@@ -303,50 +299,24 @@ export function LimeLandingPage() {
         </svg>
       ))}
 
-      <header className="lv-header" id="lv-top">
-        <div className="lv-header-inner">
-          <Link className="lv-brand" to="/" aria-label="FlutterForge home">
-            <span className="lv-brand-dot" aria-hidden="true" />
-            <span>FlutterForge</span>
-          </Link>
-          <nav ref={navigation} id="landing-navigation" onClick={() => setMenuOpen(false)} className="lv-nav" aria-label="Landing navigation" data-open={menuOpen || undefined}>
-            <Link to="/products">Products</Link>
-            <Link to="/resources">Resources</Link>
-            <Link className="lv-nav-extra" to="/agents">Agents</Link>
-            <a href="#pricing-title">Pricing</a>
-            <a className="lv-nav-extra" href="#lv-questions">Questions</a>
-          </nav>
-          <nav className="lv-quick-nav" aria-label="Quick navigation">
-            <Link className="lv-quick-extra" to="/agents">Agents</Link>
-            <Link className="lv-signin" to="/login">Sign in</Link>
-            <Link className="lv-ref-cta lv-header-cta" to={workspace}>
-              <span>{headerAction}</span>
-              <span className="lv-ref-cta-icon"><ArrowDownRight size={17} aria-hidden="true" /></span>
-            </Link>
-          </nav>
-          <button
-            type="button"
-            ref={trigger} aria-controls="landing-navigation" className="lv-menu-toggle"
-            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(value => !value)}
-          >
-            {menuOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
-          </button>
-        </div>
-      </header>
+      <Navbar2 />
 
       <main id="lv-main">
         <section id="header-section" className="lv-hero" aria-labelledby="lv-title">
           <div className="lv-hero-bg" aria-hidden="true" />
           <div className="lv-hero-copy">
             <Reveal>
-              <p className="forge-eyebrow"><span aria-hidden="true" /> YOUR NEXT IDEA STARTS HERE</p>
+              <div className="india-hero-intro">
+                <svg className="india-flourish" viewBox="0 0 160 40" fill="none" aria-hidden="true">
+                  <path d="M8 34h144M80 32C60 30 42 17 45 8c12 0 25 11 35 24Zm0 0C100 30 118 17 115 8c-12 0-25 11-35 24ZM80 30C70 19 73 7 80 3c7 4 10 16 0 27ZM58 30C39 31 25 24 23 16c15-2 28 5 35 14Zm44 0c19 1 33-6 35-14-15-2-28 5-35 14Z" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+                <p>A new chapter for India’s builders</p>
+              </div>
               <h1 id="lv-title">
-                <span>Build Flutter Apps</span>
-                <span>Ship with <em>Confidence</em></span>
+                <span>Describe your app.</span>
+                <span>Build it in <em>Flutter.</em></span>
               </h1>
-              <p className="forge-hero-description">Your ideas, brought to life. Create, refine, and preview your Flutter app in one workspace.</p>
+              <p className="forge-hero-description">Generate editable Dart code, try your app in a local preview, and export the project when you’re ready.</p>
               <PromptLauncher3
                 value={heroIdea}
                 onChange={setHeroIdea}
@@ -359,9 +329,11 @@ export function LimeLandingPage() {
           <Reveal className="lv-hero-dashboard" delay={80}>
             <img
               src={STUDIO_IMAGE}
+              srcSet={`/assets/landing/studio-current-800.webp 800w, ${STUDIO_IMAGE} 1280w`}
+              sizes="(max-width: 1040px) 100vw, 1000px"
               alt="FlutterForge Studio with project chat and the app preview workspace"
-              width="2048"
-              height="1173"
+              width="1280"
+              height="720"
               loading="eager"
               decoding="async"
             />
@@ -586,8 +558,7 @@ export function LimeLandingPage() {
         <div className="lv-footer-base">
           <div className="lv-footer-top">
             <Link className="lv-brand lv-footer-brand" to="/" aria-label="FlutterForge home">
-              <span className="lv-brand-dot" aria-hidden="true" />
-              <span>FlutterForge</span>
+              <BrandLogo size={60} variant="wordmark" alt="" />
             </Link>
             <nav className="lv-footer-nav" aria-label="Footer navigation">
               <div>

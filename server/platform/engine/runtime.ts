@@ -1,6 +1,7 @@
 import { specTables, getSpec, saveSpec, saveSpecInput, milestoneInput, claimMilestone, finishMilestone, type MilestoneClaim } from './productSpec.js';
 import type { z } from 'zod';
 import { loadGeneratorSettings, projectSkillContext } from './generatorSettings.js';
+import { capabilityContext } from '../connectors/agentCapabilities.js';
 import { listProjectConnectorContext } from '../connectors/projectConnectors.js';
 import type { ExecutionMode } from './executionMode.js';
 import { generateProjectPlan, type PlanInput } from './plan.js';
@@ -62,7 +63,7 @@ export class EngineerRuntime {
   private constructor(private readonly options: RuntimeOptions) {
     this.admission = new EngineAdmission(options.db, options.admissionLimits ?? admissionLimits());
     this.events = new EngineEventBus(options.db);
-    this.registry = options.registry ?? createEngineerToolRegistry();
+    this.registry = options.registry ?? createEngineerToolRegistry(options.db);
   }
   static async create(options: RuntimeOptions) {
     const self = new EngineerRuntime(options);
@@ -80,7 +81,7 @@ export class EngineerRuntime {
     if (!options.model && !config) throw new ValidationError('Configure a server-side model API key before starting the engineer.');
     const pool = config ? new ServerKeyPool(config.apiKeys ?? [config.apiKey]) : undefined;
     const model = options.model ?? createEngineerModel(config!, self.registry.langchainTools(), pool);
-    self.planModel = options.planModel ?? options.specialistModel ?? (config && !options.model ? createEngineerModel(config, [], pool, 2600) : undefined);
+    self.planModel = options.planModel ?? options.specialistModel ?? (config && !options.model ? createEngineerModel(config, [], pool, 4096) : undefined);
     self.graph = createEngineerGraph({ registry: self.registry, model, checkpointer: self.saver,
       contextFor: id => { const context = self.contexts.get(id); if (!context) throw new Error('No active execution context.'); return context; } });
     return self;
@@ -166,7 +167,7 @@ export class EngineerRuntime {
     try {
       const [settings, connectors] = await Promise.all([
         loadGeneratorSettings(this.options.db, identity.tenantId, identity.projectId),
-        listProjectConnectorContext(this.options.db, identity),
+        Promise.all([listProjectConnectorContext(this.options.db, identity), capabilityContext(this.options.db, identity)]).then(parts => parts.flat()),
       ]);
       const root = path.join(this.options.dataDir, 'engine', 'projects', this.threadId(identity));
       const before = await this.getSpec(identity);
@@ -220,7 +221,7 @@ export class EngineerRuntime {
     const productContext = savedSpec.spec && !milestone ? [
       'Saved product specification (respect later user updates): ' + JSON.stringify({
         title: savedSpec.spec.title, objective: savedSpec.spec.objective, screens: savedSpec.spec.screens,
-        designSystem: savedSpec.spec.designSystem, acceptanceChecks: savedSpec.spec.acceptanceChecks,
+        designBrief: savedSpec.spec.designBrief, designSystem: savedSpec.spec.designSystem, acceptanceChecks: savedSpec.spec.acceptanceChecks,
       }),
     ] : [];
     return this.launch(identity, async context => {
@@ -251,7 +252,7 @@ export class EngineerRuntime {
         startedAt: Date.now(), budget, usage: new Overwrite(emptyUsage), changedFiles: new Overwrite([]), diagnostics: new Overwrite([]),
         toolCalls: new Overwrite([]), verification: null, verificationRequired: executionMode === 'build', verifyAttempts: 0,
         pendingToolCalls: [], approvedToolCallIds: [], deniedToolCallIds: [], pendingInstructions: [], status: 'reasoning', error: null, finalSummary: '', cancellationRequested: false, approvalRequest: null,
-        memoryContext: new Overwrite([...(await context.memory.list(identity.projectId)).map(m => m.content), ...await listProjectConnectorContext(this.options.db, identity), projectSkillContext(settings.skills), ...productContext, ...continuation]) };
+        memoryContext: new Overwrite([...(await context.memory.list(identity.projectId)).map(m => m.content), ...await Promise.all([listProjectConnectorContext(this.options.db, identity), capabilityContext(this.options.db, identity)]).then(parts => parts.flat()), projectSkillContext(settings.skills), ...productContext, ...continuation]) };
     }, false, milestone, budget.maxWallMs);
   }
   async build(identity: RuntimeIdentity) {

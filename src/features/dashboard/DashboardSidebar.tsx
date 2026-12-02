@@ -1,5 +1,6 @@
+import './dashboard-sidebar.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
   ChevronDown,
@@ -14,6 +15,7 @@ import {
   Megaphone,
   Moon,
   Plug,
+  Plus,
   Rocket,
   Settings2,
   Sparkles,
@@ -62,6 +64,7 @@ export function DashboardSidebar({
   onNewProject: () => void;
 }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { profile, signOut } = useAuthStore();
   const { wallet, refresh } = useCreditsStore();
@@ -70,9 +73,7 @@ export function DashboardSidebar({
 
   const collapsed = !isMobile && state === 'collapsed';
   const isDark = theme === 'dark';
-  const isMac =
-    typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
-  const shortcutLabel = isMac ? 'Cmd B' : 'Ctrl B';
+
 
   const [userOpen, setUserOpen] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(true);
@@ -158,7 +159,7 @@ export function DashboardSidebar({
     collapsed ? { 'aria-label': label, title: label } : {};
 
   return (
-    <Sidebar className="border-[var(--fb-line)]">
+    <Sidebar className="ff-dashboard-sidebar border-[var(--fb-line)]">
       <SidebarHeader className="relative px-3 pb-3 pt-4">
         {isMobile && (
           <button
@@ -187,6 +188,7 @@ export function DashboardSidebar({
             </span>
           )}
         </div>
+        <button type="button" className="ff-sidebar-create" onClick={openNewProject} aria-label="Create new project" title="Create new project"><Plus size={17} aria-hidden="true" />{!collapsed && <span>New project</span>}</button>
       </SidebarHeader>
 
       <SidebarContent>
@@ -197,7 +199,7 @@ export function DashboardSidebar({
               <SidebarMenuItem>
                 <Collapsible onOpenChange={setProjectsOpen} open={projectsOpen}>
                   <CollapsibleTrigger asChild>
-                    <SidebarMenuButton {...collapsedLabel('Projects')} type="button">
+                    <SidebarMenuButton {...collapsedLabel('Projects')} type="button" onClick={event => { if (collapsed) { event.preventDefault(); navigate('/dashboard'); } }}>
                       <NavIcon icon={LayoutGrid} />
                       <span>Projects</span>
                       {!collapsed && (
@@ -276,6 +278,7 @@ export function DashboardSidebar({
                   <CollapsibleTrigger asChild>
                     <SidebarMenuButton
                       {...collapsedLabel('Settings')}
+                      onClick={event => { if (collapsed) { event.preventDefault(); navigate('/dashboard/settings'); } }}
                       isActive={active.settings}
                       type="button"
                     >
@@ -350,7 +353,7 @@ export function DashboardSidebar({
                   <NavIcon icon={Gauge} />
                   <span>Usage &amp; credits</span>
                   {!collapsed && (
-                    <SidebarMenuBadge>{credits != null ? credits.toLocaleString() : '—'}</SidebarMenuBadge>
+                    <SidebarMenuBadge title={credits != null ? `${credits.toLocaleString()} credits available` : 'Credits unavailable'}>{credits != null ? credits.toLocaleString() : '—'}</SidebarMenuBadge>
                   )}
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -414,7 +417,6 @@ export function DashboardSidebar({
                 >
                   <NavIcon icon={Keyboard} />
                   <span>Keyboard shortcuts</span>
-                  {!collapsed && <SidebarMenuBadge>{shortcutLabel}</SidebarMenuBadge>}
                 </SidebarMenuButton>
               </SidebarMenuItem>
 
@@ -457,7 +459,7 @@ export function DashboardSidebar({
             aria-haspopup="menu"
             aria-label={collapsed ? 'Account menu' : undefined}
             className={cn(
-              'flex h-14 w-full items-center gap-3 rounded-2xl px-2.5 text-left outline-none transition-all hover:bg-white/10 border border-transparent hover:border-[rgba(250,250,250,0.1)] focus-visible:ring-2 focus-visible:ring-[var(--fb-lime)]/30',
+              'ff-dashboard-account-trigger flex h-14 w-full items-center gap-3 rounded-2xl px-2.5 text-left outline-none transition-all hover:bg-white/10 border border-transparent hover:border-[rgba(250,250,250,0.1)] focus-visible:ring-2 focus-visible:ring-[var(--fb-lime)]/30',
               userOpen && 'bg-white/10 border-[rgba(250,250,250,0.15)]',
               collapsed && 'justify-center px-0',
             )}

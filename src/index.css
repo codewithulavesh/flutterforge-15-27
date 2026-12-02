@@ -2434,25 +2434,6 @@
   font-family: var(--lv-body), sans-serif;
 }
 
-.ff-dash-shell aside[data-variant]::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 10px;
-  background: #000;
-  pointer-events: none;
-  opacity: 0.9;
-}
-
-.ff-dash-shell aside[data-variant] [data-sidebar="header"],
-.ff-dash-shell aside[role="dialog"] [data-sidebar="header"] { padding-left: 3px; }
-
-.ff-dash-shell aside .ff-dash-brand {
-  border: 1px solid var(--nav-line) !important;
-  background: rgba(255, 255, 255, 0.03) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  border-radius: 16px !important;
-}
 .ff-dash-shell aside [data-sidebar="header"] .ffb-display {
   color: var(--nav-ink) !important;
   font-family: var(--lv-body), sans-serif !important;
@@ -2618,7 +2599,6 @@
   background: #e7e8df;
   opacity: 1;
 }
-[data-theme='light'] .ff-dash-shell aside .ff-dash-brand,
 [data-theme='light'] .ff-dash-shell aside [data-sidebar="footer"] button:first-child {
   border-color: var(--nav-line) !important;
   background: rgba(255, 255, 255, 0.72) !important;

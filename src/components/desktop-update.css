@@ -1,0 +1,5 @@
+.desktop-update { position: fixed; right: 20px; bottom: 20px; z-index: 90; max-width: calc(100vw - 40px); }
+.desktop-update button { background: #d8f36a; color: #17200a; border: 1px solid #789329; border-radius: 12px; padding: 12px 18px; font: inherit; font-weight: 650; cursor: pointer; box-shadow: 0 4px 18px #0003; }
+.desktop-update button:focus-visible { outline: 3px solid #678b00; outline-offset: 3px; }
+.desktop-update button:disabled { cursor: wait; opacity: .7; }
+.desktop-update p { background: #fff; color: #991b1b; padding: 8px; border-radius: 6px; font-size: 13px; max-width: 300px; }

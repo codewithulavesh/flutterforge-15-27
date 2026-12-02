@@ -2,14 +2,7 @@ import { useEffect, useState } from 'react';
 import { engineerRequest } from '@/agent/engineClient';
 import { useEngineerSession } from './useEngineerSession';
 
-interface ProductSpec {
-  title: string;
-  objective: string;
-  screens: string[];
-  designSystem: { palette: string; typography: string; spacing: string; components: string };
-  acceptanceChecks: string[];
-  milestones: Array<{ title: string; deliverable: string; acceptanceChecks: string[] }>;
-}
+import type { ProductSpec } from '../../../server/platform/engine/productSpec';
 interface Snapshot {
   spec: ProductSpec | null;
   revision: number;
@@ -25,11 +18,13 @@ export function ProductPlan({ projectId }: { projectId: string }) {
   const { state, refresh } = useEngineerSession(projectId);
   const active = state && ['reasoning','executing','verifying','building','paused','awaiting_approval'].includes(state.status);
   useEffect(() => {
+    // Keep the revision paired with the edited draft; never silently rebase it.
+    if (dirty) return;
     const abort = new AbortController();
     engineerRequest<Snapshot>(projectId, 'spec', undefined, abort.signal).then(value => {
       if (abort.signal.aborted) return;
       setSnapshot(value);
-      if (!dirty) setDraft(value.spec);
+      setDraft(value.spec); setError('');
     }).catch(reason => { if (!abort.signal.aborted) setError(reason.message); });
     return () => abort.abort();
   }, [projectId, state?.status, dirty]);
@@ -56,6 +51,18 @@ export function ProductPlan({ projectId }: { projectId: string }) {
     <label>Product name<input value={draft.title} disabled={!!active || busy} onChange={e => edit({...draft,title:e.target.value})}/></label>
     <label>Objective<textarea value={draft.objective} disabled={!!active || busy} onChange={e => edit({...draft,objective:e.target.value})}/></label>
     <label>Screens · one per line<textarea value={draft.screens.join('\n')} disabled={!!active || busy} onChange={e => edit({...draft,screens:e.target.value.split('\n')})}/></label>
+    <h4>Product design brief</h4>
+    <p className="product-brief-help">Define who this serves, the journey that must work, and the visual decisions the engineer should preserve.</p>
+    {draft.designBrief ? <div className="product-design-brief">
+      {([
+        ['audience', 'Audience and context'], ['visualDirection', 'Visual direction and rationale'],
+        ['contentStrategy', 'Content and sample data'], ['responsiveBehavior', 'Phone and desktop behavior'], ['accessibility', 'Accessibility expectations'],
+      ] as const).map(([key,label]) => <label key={key}>{label}<textarea maxLength={500} value={draft.designBrief![key]} disabled={!!active || busy} onChange={event => edit({ ...draft, designBrief: { ...draft.designBrief!, [key]: event.target.value } })} /></label>)}
+      {([
+        ['primaryJourney', 'Primary journey · one step per line'], ['states', 'Loading, empty, error and success states'],
+        ['assumptions', 'Assumptions to validate · one per line'], ['nonGoals', 'Out of scope · one per line'],
+      ] as const).map(([key,label]) => <label key={key}>{label}<textarea value={draft.designBrief![key].join('\n')} disabled={!!active || busy} onChange={event => edit({ ...draft, designBrief: { ...draft.designBrief!, [key]: event.target.value.split('\n').filter(line => line.trim()) } })} /></label>)}
+    </div> : <button disabled={!!active || busy} onClick={() => edit({ ...draft, designBrief: { audience: '', primaryJourney: [], visualDirection: '', contentStrategy: '', responsiveBehavior: '', accessibility: '', states: [], assumptions: [], nonGoals: [] } })}>Define design brief</button>}
     <h4>Design system</h4>
     {Object.entries(draft.designSystem).map(([key,value]) => <label key={key}>{key}<textarea value={value} disabled={!!active || busy} onChange={e => edit({...draft,designSystem:{...draft.designSystem,[key]:e.target.value}})}/></label>)}
     <label>Acceptance checks · one per line<textarea value={draft.acceptanceChecks.join('\n')} disabled={!!active || busy} onChange={e => edit({...draft,acceptanceChecks:e.target.value.split('\n')})}/></label>

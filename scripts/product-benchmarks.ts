@@ -83,7 +83,7 @@ try {
     try {
       const check = await worker.runner.run({ argv: ['flutter', '--version', '--machine'], timeoutMs: 120000 });
       await saveJson('worker-preflight.json', check);
-      if (check.exitCode !== 0 || check.killed || check.timedOut) throw new Error('Preflight: isolated Flutter SDK cannot execute. No provider calls were made.');
+      if (check.exitCode !== 0 || check.killed || check.timedOut) throw new Error('Preflight: isolated Flutter SDK cannot execute. ' + redact((check.stderr || check.stdout).trim()).slice(0, 1200) + ' Check that Docker can see and write the host workspace as its non-root owner. No provider calls were made.');
       manifest.sandbox = { image, imageId: imageInfo.stdout.trim(), sdk: check.stdout.trim() };
     } finally { await worker.runner.dispose?.(); }
     db = await Database.open({ file: path.join(root, 'control.sqlite') });

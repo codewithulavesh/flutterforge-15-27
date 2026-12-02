@@ -13,8 +13,8 @@
   --site-indigo: #072e33;
   --site-line: #e3e1d9;
   --site-line-strong: #cfccc1;
-  --site-display: 'Geist', system-ui, sans-serif;
-  --site-serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --site-display: var(--forge-body);
+  --site-serif: var(--forge-editorial);
   --site-saffron: #d9932e;
   --site-saffron-soft: #fbf1df;
   --site-night: #060d10;
@@ -59,7 +59,7 @@
   background: var(--studio-canvas);
   -webkit-font-smoothing: antialiased;
 }
-[data-theme='light'] .ff-workspace-studio {
+[data-theme='light'] .ff-workspace-studio.workspace-shell {
   color-scheme: light;
   --studio-canvas: var(--site-paper);
   --studio-surface: var(--site-white);

@@ -70,7 +70,7 @@ export function AuthLayout({
 
         <main className="ff-auth-right">
           <div key={activeTab} className="ff-auth-form-wrap">
-            <Link to="/" className="auth-form-brand" aria-label="Back to home"><BrandLogo size={44} alt="" /></Link>
+            <Link to="/" className="auth-form-brand" aria-label="Back to home"><BrandLogo size={72} variant="wordmark" alt="" /></Link>
             {children}
           </div>
         </main>

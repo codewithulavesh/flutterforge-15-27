@@ -7,7 +7,7 @@ const maxImageBytes = 2 * 1024 * 1024;
 export const maxImageUrlLength = 4 * Math.ceil(maxImageBytes / 3) + 32;
 const pngHeader = Buffer.from('89504e470d0a1a0a', 'hex');
 
-export function validateInputImages(images: readonly string[]) {
+export function validateInputImages(images: unknown): asserts images is readonly string[] {
   if (!Array.isArray(images) || images.length > 3) throw new ValidationError('Attach up to three images per request.');
   for (const image of images) {
     if (typeof image !== 'string' || image.length > maxImageUrlLength) throw new ValidationError('Each image must be at most 2 MiB.');
@@ -48,8 +48,9 @@ export function runImages(dataDir: string, threadId: string, runId: string) {
       if (!current) {
         const bundle = JSON.parse(await readFile(target, 'utf8'));
         if (bundle.runId !== runId) throw new Error('Image attachments for this run are unavailable.');
-        validateInputImages(bundle.images);
-        current = bundle.images;
+        const images: unknown = bundle.images;
+        validateInputImages(images);
+        current = images;
       }
       return current;
     },

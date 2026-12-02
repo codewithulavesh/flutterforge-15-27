@@ -84,6 +84,7 @@ export interface EngineerDiagnostic {
 }
 
 export interface EngineerVerification {
+  productReview?: import('./productReview.js').ProductReview;
   /** SHA-256 of source inputs and dependency lockfiles at verification time. */
   sourceRevision?: string;
   previewUrl?: string;

@@ -142,6 +142,10 @@ export function loadPlatformConfig(env: Env = process.env): PlatformConfig {
   const logLevel = readEnum(env, 'FLUTTERFORGE_LOG_LEVEL', nodeEnv === 'production' ? 'info' : 'debug', ['trace', 'debug', 'info', 'warn', 'error', 'fatal'] as const, issues);
   const authMode = readEnum(env, 'FLUTTERFORGE_AUTH_MODE', 'local', ['local', 'jwt'] as const, issues);
 
+  if (env.FLUTTERFORGE_HOSTED_ENGINE === '1' && authMode !== 'jwt') {
+    issues.push({ variable: 'FLUTTERFORGE_AUTH_MODE', message: 'hosted engines require jwt authentication' });
+  }
+
   const hs256Secret = readString(env, 'FLUTTERFORGE_JWT_SECRET');
   const publicKeyPem = readString(env, 'FLUTTERFORGE_JWT_PUBLIC_KEY')?.replaceAll('\\n', '\n');
   if (authMode === 'jwt') {

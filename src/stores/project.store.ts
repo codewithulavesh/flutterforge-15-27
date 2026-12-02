@@ -1,3 +1,4 @@
+import { isLocalDesktopWorkspace, readDesktopWorkspace, writeDesktopWorkspace } from '@/services/desktopWorkspace';
 import { executeEngineer, engineerRequest, EngineerRequestError } from '@/agent/engineClient';
 import { create } from 'zustand';
 import { supabase } from '@/services/supabase';
@@ -360,8 +361,19 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   loadFiles: async (projectId) => {
+    if (await isLocalDesktopWorkspace()) {
+      try {
+        const files = await readDesktopWorkspace(projectId);
+        if (files !== null) {
+          const now = new Date().toISOString();
+          if (get().currentProject?.id === projectId) set({ files: files.map(file => ({ ...file, id: `local-desktop-${file.path}`, project_id: projectId, is_directory: false, file_type: file.path.split('.').pop() ?? null, created_at: now, updated_at: now })) });
+          return;
+        }
+      } catch (error) { set({ error: error instanceof Error ? error.message : 'Local workspace unavailable.' }); return; }
+    }
     try {
       const snapshot = await engineerRequest<{ files: Array<{ path: string; content: string }> }>(projectId, 'files');
+      if (await isLocalDesktopWorkspace()) await writeDesktopWorkspace(projectId, snapshot.files);
       if (get().currentProject?.id !== projectId) return;
       const now = new Date().toISOString();
       set({ files: snapshot.files.map(file => ({ id: `local-engine-${file.path}`, project_id: projectId, ...file,
@@ -381,6 +393,13 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   saveFile: async (projectId, path, content) => {
+    if (await isLocalDesktopWorkspace()) {
+      const files = get().files.filter(f => f.project_id === projectId && !f.is_directory).map(f => ({ path: f.path, content: f.path === path ? content : f.content }));
+      if (!files.some(f => f.path === path)) files.push({ path, content });
+      await writeDesktopWorkspace(projectId, files);
+      set(state => ({ files: state.files.map(f => f.project_id === projectId && f.path === path ? { ...f, content } : f) }));
+      return true;
+    }
     const expected = get().files.find(file => file.path === path && file.project_id === projectId)?.content ?? null;
     let engineSaved = false;
     try { await engineerRequest(projectId, 'edit-file', { path, content, expectedContent: expected }); engineSaved = true; }
@@ -416,6 +435,15 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   createFile: async (projectId, path, content, isDirectory = false) => {
+    if (await isLocalDesktopWorkspace()) {
+      if (isDirectory) throw new Error('Create a file inside the folder to persist it.');
+      const now = new Date().toISOString();
+      const file: ProjectFile = { id: `local-desktop-${path}`, project_id: projectId, path, content, is_directory: false, file_type: path.split('.').pop() ?? null, created_at: now, updated_at: now };
+      const files = [...get().files.filter(f => f.path !== path), file];
+      await writeDesktopWorkspace(projectId, files.filter(f => !f.is_directory));
+      set({ files });
+      return true;
+    }
     let engineSaved = false;
     try {
       if (isDirectory) {
@@ -456,6 +484,12 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   deleteFile: async (projectId, path) => {
+    if (await isLocalDesktopWorkspace()) {
+      const files = get().files.filter(f => f.path !== path);
+      await writeDesktopWorkspace(projectId, files.filter(f => !f.is_directory));
+      set({ files });
+      return true;
+    }
     let engineSaved = false;
     const existing = get().files.find(file => file.project_id === projectId && file.path === path);
     try { await engineerRequest(projectId, 'edit-file', { path, content: null, expectedContent: existing?.content ?? null }); engineSaved = true; }
@@ -476,6 +510,13 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   renameFile: async (projectId, oldPath, newPath) => {
+    if (await isLocalDesktopWorkspace()) {
+      if (get().files.some(f => f.path === newPath)) throw new Error('Destination already exists.');
+      const files = get().files.map(f => f.path === oldPath ? { ...f, path: newPath } : f);
+      await writeDesktopWorkspace(projectId, files.filter(f => !f.is_directory));
+      set({ files });
+      return;
+    }
     const existing = get().files.find(file => file.project_id === projectId && file.path === oldPath);
     let engineSaved = false;
     try { await engineerRequest(projectId, 'edit-file', { path: oldPath, content: null, expectedContent: existing?.content ?? null, destination: newPath }); engineSaved = true; }
@@ -550,7 +591,13 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         const { error } = await supabase.from('ai_messages').insert({ conversation_id: conversation.id, role, content: text, changed_files: changes, metadata: { executionMode: opts?.executionMode ?? 'build' } });
         if (error) onProgress?.('Message is visible locally; conversation sync failed.');
       };
-      await addMessage('user', content);
+      // A failed transport leaves the unanswered user turn in history. Retrying
+      // the same turn must not create another identical message.
+      const previous = get().messages.at(-1);
+      if (previous?.role !== 'user' || previous.content !== content ||
+          previous.metadata?.executionMode !== (opts?.executionMode ?? 'build')) {
+        await addMessage('user', content);
+      }
       const request = opts?.attachedFiles?.length ? `${content}\n\nFocus on these project files: ${opts.attachedFiles.join(', ')}` : content;
       const result = await executeEngineer(request, {
         projectId, projectName: project.name,

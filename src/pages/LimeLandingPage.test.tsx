@@ -74,14 +74,14 @@ describe('Homepage', () => {
 
   it('uses the reference dashboard preview and logo marquee in the hero', () => {
     renderPage();
-    expect(screen.getByRole('img', { name: 'FlutterForge Studio with project chat and the app preview workspace' })).toHaveAttribute('src', '/assets/landing/flutterforge-studio-campus.png');
+    expect(screen.getByRole('img', { name: 'FlutterForge Studio with project chat and the app preview workspace' })).toHaveAttribute('src', '/assets/landing/studio-current.webp');
     const marquee = screen.getByLabelText('Trusted by builders');
     const accessibleList = within(marquee).getByRole('list');
     expect(within(accessibleList).getByText('Acme Corp')).toBeVisible();
     expect(screen.queryByRole('img', { name: /FlutterForge workspace/ })).not.toBeInTheDocument();
   });
 
-  it.each(['Landing navigation', 'Quick navigation'])('opens the Agents page from %s', async (navigation) => {
+  it.each(['Landing navigation'])('opens the Agents page from %s', async (navigation) => {
     vi.stubGlobal('IntersectionObserver', class {
       constructor(private callback: (entries: { isIntersecting: boolean }[]) => void) {}
       observe(target: Element) {

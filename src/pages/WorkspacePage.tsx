@@ -77,7 +77,7 @@ export function WorkspacePage() {
         {!fullChat && <div className="workspace-content">
           {split && <div className="workspace-compact-hint">Preview is available in its own view on this screen.<button onClick={() => setActiveView('preview')}>Open preview</button></div>}
           <div className="workspace-panel-heading">
-            <div><span className="workspace-breadcrumb">{currentProject.name}</span><span>/</span><strong>{activeView === 'code' ? 'Editor' : activeView.charAt(0).toUpperCase() + activeView.slice(1)}</strong></div>
+            <div><strong>{activeView === 'code' ? 'Editor' : activeView.charAt(0).toUpperCase() + activeView.slice(1)}</strong></div>
             {code && <div><button aria-label="Toggle file explorer" title="Toggle file explorer" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(!explorerOpen)}><PanelLeft size={16} /></button><button aria-label="Toggle terminal panel" title="Toggle terminal panel" aria-pressed={bottomPanelOpen} onClick={() => setBottomPanelOpen(!bottomPanelOpen)}><Terminal size={16} /></button></div>}
           </div>
           <div className="workspace-view">

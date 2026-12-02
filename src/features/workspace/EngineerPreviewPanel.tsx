@@ -40,7 +40,7 @@ export function EngineerPreviewPanel() {
   }
   const url = visual.session?.previewUrl || (state?.preview?.status === 'running' ? state.preview.url : null);
   useEffect(() => { setLoaded(false); }, [url, reload]);
-  const editsBlocked = running || waiting || dirty;
+  const editsBlocked = running || waiting || dirty || Boolean(sessionError) || dartCount === 0;
   const latest = events.filter(event => event.runId === state?.runId && ['progress', 'tool_start', 'status'].includes(event.type)).at(-1);
   const activity = latest?.tool ? `Running ${latest.tool.replaceAll('_', ' ')}` : latest?.message || 'Starting execution…';
   useEffect(() => { setError(''); }, [currentProject?.id, state?.runId]);
@@ -80,8 +80,8 @@ export function EngineerPreviewPanel() {
       </div> : <div className="engine-preview-empty">
         <div className="engine-preview-emblem">{running ? <Loader2 className="animate-spin" size={27} /> : <Code2 size={29} strokeWidth={1.4} />}</div>
 
-        <h2>{waiting ? 'Execution needs your attention' : running ? 'Preparing your preview' : state?.status === 'failed' ? 'Build needs attention' : 'Preview your Flutter app'}</h2>
-        <p>{waiting ? 'Review the pending execution in AI Chat.' : running ? 'The preview will open when the build passes.' : dirty ? 'Save your editor changes before compiling.' : state ? 'Compile the current source to open an interactive preview.' : 'Describe your app in AI Chat to generate your first preview.'}</p>
+        <h2>{waiting ? 'Execution needs your attention' : running ? 'Preparing your preview' : state?.status === 'failed' ? 'Build needs attention' : dartCount === 0 ? 'Your app starts here' : 'Preview your Flutter app'}</h2>
+        <p>{waiting ? 'Review the pending execution in AI Chat.' : running ? 'The preview will open when the build passes.' : dirty ? 'Save your editor changes before compiling.' : dartCount > 0 ? 'Compile the current source to open an interactive preview.' : 'Describe your app in AI Chat to generate your first preview.'}</p>
         <div className="engine-preview-empty-actions">
           {canBuild && <button onClick={() => void compile()}>Build current project</button>}
           <button onClick={() => setActiveView('ai-builder')}>{waiting ? 'Review execution' : 'Open AI Chat'}</button>
@@ -91,7 +91,7 @@ export function EngineerPreviewPanel() {
     {visual.open && <VisualEditorInspector session={visual.session} selected={visual.selected} busy={visual.busy} blocked={editsBlocked} error={visual.error} conflicted={visual.conflicted} onDraft={visual.draft} onApply={visual.apply} onHistory={visual.history} onReload={visual.start} onClose={visual.close} onOpenSource={openFile} />}
     {checkpointsOpen && currentProject && <EngineCheckpointHistory key={currentProject.id} projectId={currentProject.id} disabled={editsBlocked || visual.busy} onClose={() => setCheckpointsOpen(false)} onRestored={async () => { visual.close(); await loadFiles(currentProject.id); await refresh(); setReload(value => value + 1); }} />}
     </div>
-    {(error || sessionError || state?.error) && <div className="engine-preview-error" role="alert"><AlertCircle size={15} /><span>{error || sessionError || state?.error}</span></div>}
-    <footer className="engine-preview-footer">{visual.session ? 'Visual editing preview' : !running && !waiting && !dirty && !sessionError && state?.status !== 'failed' && url && state?.verification?.passed && state.verification.previewUrl === url ? <><CheckCircle2 size={13} /> Verified build</> : <>{running ? 'Build in progress' : state?.status === 'failed' ? 'Build failed' : url ? 'Preview from an earlier build' : 'Awaiting build'}</>}{url && <a className="studio-revision-link" href={url} target="_blank" rel="noreferrer" aria-label="Open preview in new tab">{currentProject?.name} · {revision}<ArrowUpRight size={13} /></a>}</footer>
+    {(error || state?.error) && <div className="engine-preview-error" role="alert"><AlertCircle size={15} /><span>{error || state?.error}</span></div>}
+    <footer className="engine-preview-footer">{visual.session ? 'Visual editing preview' : !running && !waiting && !dirty && !sessionError && state?.status !== 'failed' && url && state?.verification?.passed && state.verification.previewUrl === url ? <><CheckCircle2 size={13} /> Verified build</> : <>{running ? 'Build in progress' : state?.status === 'failed' ? 'Build failed' : url ? 'Preview from an earlier build' : sessionError ? 'Engine offline · source preserved' : 'Awaiting build'}</>}{url && <a className="studio-revision-link" href={url} target="_blank" rel="noreferrer" aria-label="Open preview in new tab">{currentProject?.name} · {revision}<ArrowUpRight size={13} /></a>}</footer>
   </section>;
 }

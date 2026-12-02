@@ -22,7 +22,7 @@ html.lenis:has(.ff-agents) { scroll-behavior: auto; }
   --fb-cyan: #a1cbd4;
   --fb-orange: #dfeac6;
   --agents-display: 'Lime Panchang', sans-serif;
-  --agents-body: 'Geist', sans-serif;
+  --agents-body: var(--forge-body);
   --agents-gutter: clamp(20px, 4.167vw, 80px);
   --agents-radius: clamp(28px, 3.5vw, 50px);
   min-height: 100dvh;
@@ -360,4 +360,35 @@ html.lenis:has(.ff-agents) { scroll-behavior: auto; }
 .agents-preview-app { color-scheme: light; --fb-muted: #415848; }
 @media (max-width: 540px) {
   .ff-agents .agents-hero h1 { font-size: clamp(27px, 7vw, 36px); }
+}
+
+.ff-agents .agents-hero {
+  background: linear-gradient(90deg, #141a13 16%, #141a13ed 50%, #141a1366),
+    url('/assets/landing/agents.webp') right center / cover;
+  border: 1px solid var(--lv-border);
+}
+.ff-agents .agents-hero h1 {
+  max-width: 22ch;
+  font: 650 clamp(30px, 4vw, 52px)/1.05 var(--forge-body);
+  text-transform: none;
+  letter-spacing: -.045em;
+}
+.ff-agents .agents-hero h1 span {
+  font: italic 400 1.05em var(--forge-editorial);
+}
+.agents-start { margin-top: clamp(16px, 2vw, 32px); }
+@media (max-width: 640px) {
+  .ff-agents .agents-hero {
+    background-image: linear-gradient(90deg, #141a13f7, #141a13de), url('/assets/landing/agents.webp');
+  }
+}
+
+@media (max-width: 640px) {
+  .ff-agents .agents-hero {
+    padding-bottom: 220px;
+    background-image: linear-gradient(180deg, #141a13 45%, #141a1300 75%), url("/assets/landing/agents.webp");
+    background-size: 100% 100%, auto 240px;
+    background-position: center, right bottom;
+    background-repeat: no-repeat;
+  }
 }

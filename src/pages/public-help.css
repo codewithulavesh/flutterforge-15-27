@@ -5,7 +5,7 @@
   min-height: 100dvh;
   background: var(--lv-bg);
   color: var(--lv-fg);
-  font-family: 'Geist', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--forge-body);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -58,14 +58,7 @@
   letter-spacing: -0.03em;
   white-space: nowrap;
 }
-.public-help .help-brand::before {
-  content: '';
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
-  border-radius: 50%;
-  background: var(--lv-accent);
-}
+
 .help-bar nav {
   display: flex;
   align-items: center;
@@ -416,4 +409,31 @@
   .help-bar nav { display: none; order: 3; }
   .help-bar nav[data-open='true'] { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); padding-block: 8px; }
   .help-hero h1 { font-size: clamp(30px, 8vw, 48px); overflow-wrap: anywhere; }
+}
+
+/* Each public route owns a distinct editorial illustration. */
+.help-hero {
+  background: linear-gradient(90deg, #141a13 22%, #141a13eb 52%, #141a1340),
+    var(--help-art, none) right 52% / cover;
+}
+.help-hero p { max-width: 52ch; color: #d3dbcf; }
+.help-hero h1 { text-wrap: balance; }
+@media (max-width: 640px) {
+  .help-hero { background-image: linear-gradient(90deg, #141a13f7, #141a13d9), var(--help-art, none); }
+}
+
+.public-help[data-route="/resources"] { --help-art: url("/assets/landing/resources.webp"); }
+.public-help[data-route="/docs"] { --help-art: url("/assets/landing/docs.webp"); }
+.public-help[data-route="/support"] { --help-art: url("/assets/landing/support.webp"); }
+.public-help[data-route="/whats-new"] { --help-art: url("/assets/landing/releases.webp"); }
+
+@media (max-width: 640px) {
+  .public-help[data-route] .help-hero {
+    padding-bottom: 200px;
+    background-image: linear-gradient(180deg, #141a13 45%, #141a1300 75%), var(--help-art, none);
+    background-size: 100% 100%, auto 220px;
+    background-position: center, right bottom;
+    background-repeat: no-repeat;
+  }
+  .public-help[data-route^="/legal"] .help-hero { padding-bottom: 40px; }
 }

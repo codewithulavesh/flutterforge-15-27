@@ -174,6 +174,11 @@ export interface DockerRunArgvInput {
   owner?: { uid: number; gid: number };
 }
 
+/** Preserve a non-root file owner even when its directory group is root (macOS /tmp). */
+export function nonRootWorkspaceOwner(owner: { uid: number; gid: number }) {
+  return { uid: owner.uid > 0 ? owner.uid : 1000, gid: owner.gid > 0 ? owner.gid : 1000 };
+}
+
 /** Pure argv builder, exported for tests and audits. Returns argv *including* the leading `docker`. */
 export function buildDockerRunArgv(input: DockerRunArgvInput): string[] {
   const argv: string[] = ['docker', 'run', '--rm'];
@@ -283,7 +288,7 @@ export class DockerSandboxRunner implements SandboxRunner {
       workdir: this.workdir,
       mount: this.mount,
       rootReal: this.workspaceRoot,
-      owner: (() => { const { uid, gid } = statSync(this.workspaceRoot); return uid > 0 && gid > 0 ? { uid, gid } : { uid: 1000, gid: 1000 }; })(),
+      owner: nonRootWorkspaceOwner(statSync(this.workspaceRoot)),
       containerCwd,
       cmdArgv: decision.argv,
       env: decision.env,

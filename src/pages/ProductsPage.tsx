@@ -1,8 +1,9 @@
+import Navbar2 from '@/components/ui/navbar2';
+import { BrandLogo } from '@/components/BrandLogo';
 import { usePageReveal } from '@/hooks/usePageReveal';
-import { useLandingMenu } from './useLandingMenu';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDownRight, ArrowRight, Check, Code2, Eye, Layers, Menu, Sparkles, Wand2, X, Zap } from 'lucide-react';
+import { ArrowRight, Check, Code2, Eye, Layers, Sparkles, Wand2, Zap } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
@@ -27,9 +28,7 @@ export function ProductsPage() {
   const revealRef = usePageReveal();
   const session = useAuthStore(s => s.session);
   const reduced = useReducedMotion() ?? false;
-  const { menuOpen, setMenuOpen, navigation, trigger } = useLandingMenu();
   const workspace = session ? '/dashboard' : '/signup';
-  const action = session ? 'Open studio' : 'Try for free';
 
   useEffect(() => {
     const prev = document.title;
@@ -45,7 +44,7 @@ export function ProductsPage() {
   }, [reduced]);
 
   return (
-    <div ref={revealRef} className="lv-page" data-reduced-motion={reduced || undefined}>
+    <div ref={revealRef} className="lv-page lv-products" data-reduced-motion={reduced || undefined}>
       <a className="lv-skip" href="#lv-main">Skip to main content</a>
       <div className="lv-frame lv-frame--top" aria-hidden="true" />
       <div className="lv-frame lv-frame--bottom" aria-hidden="true" />
@@ -56,34 +55,15 @@ export function ProductsPage() {
           <path d="M5.50871e-06 0C-0.00788227 37.3001 8.99616 50.0116 50 50H5.50871e-06V0Z" fill="currentColor" />
         </svg>
       ))}
-      <header className="lv-header">
-        <div className="lv-header-inner">
-          <Link className="lv-brand" to="/" aria-label="FlutterForge home"><span className="lv-brand-dot" aria-hidden="true" /><span>FlutterForge</span></Link>
-          <nav ref={navigation} id="landing-navigation" onClick={() => setMenuOpen(false)} className="lv-nav" aria-label="Landing navigation" data-open={menuOpen || undefined}>
-            <Link to="/products">Products</Link>
-            <Link to="/resources">Resources</Link>
-            <Link className="lv-nav-extra" to="/agents">Agents</Link>
-            <Link to="/#pricing-title">Pricing</Link>
-            <Link className="lv-nav-extra" to="/#lv-questions">Questions</Link>
-          </nav>
-          <nav className="lv-quick-nav" aria-label="Quick navigation">
-            <Link className="lv-quick-extra" to="/agents">Agents</Link>
-            <Link className="lv-signin" to="/login">Sign in</Link>
-            <Link className="lv-ref-cta lv-header-cta" to={workspace}><span>{action}</span><span className="lv-ref-cta-icon"><ArrowDownRight size={17} aria-hidden="true" /></span></Link>
-          </nav>
-          <button type="button" ref={trigger} aria-controls="landing-navigation" className="lv-menu-toggle" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen(v => !v)}>
-            {menuOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
-          </button>
-        </div>
-      </header>
+      <Navbar2 />
 
       <main id="lv-main">
-        <section className="lv-hero" aria-labelledby="products-title" style={{ minHeight: 'auto', paddingBottom: 80 }}>
+        <section className="lv-hero" aria-labelledby="products-title" style={{ minHeight: 'auto' }}>
           <div className="lv-hero-bg" aria-hidden="true" />
           <div className="lv-hero-copy">
-            <p style={{ fontSize: 14, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', color: 'rgba(20,20,20,.55)', marginBottom: 16 }}>Products</p>
-            <h1 id="products-title"><span>Everything you need</span><span>to build <em>Flutter apps</em></span></h1>
-            <p style={{ maxWidth: 640, margin: '24px auto 0', fontSize: 18, lineHeight: 1.6, color: 'rgba(20,20,20,.72)' }}>
+            <p style={{ fontSize: 14, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--lv-muted)', marginBottom: 16 }}>Products</p>
+            <h1 id="products-title"><span>A workspace for</span><span>your <em>Flutter app.</em></span></h1>
+            <p style={{ maxWidth: 640, margin: '24px auto 0', fontSize: 18, lineHeight: 1.6, color: 'var(--lv-muted)' }}>
               FlutterForge combines AI generation, live preview, and clean code export in one workspace built for speed.
             </p>
             <div style={{ marginTop: 32, display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -95,12 +75,12 @@ export function ProductsPage() {
 
         <section className="lv-features" aria-labelledby="products-grid-title">
           <div style={{ maxWidth: 1120, margin: '0 auto' }}>
-            <h2 id="products-grid-title" style={{ textAlign: 'center', fontSize: 'clamp(28px,4vw,44px)', fontWeight: 600, letterSpacing: '-0.03em', marginBottom: 48, color: '#fafafa' }}>Built for the way you ship</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20 }}>
+            <h2 id="products-grid-title" style={{ textAlign: 'center', fontSize: 'clamp(28px,4vw,44px)', fontWeight: 600, letterSpacing: '-0.03em', marginBottom: 48, color: 'var(--lv-fg)' }}>Built for the way you ship</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 20 }}>
               {PRODUCTS.map(p => (
                 <article key={p.title} className="lv-card lv-card-green" style={{ minHeight: 0 }}>
                   <div className="lv-card-copy">
-                    <p.icon size={28} aria-hidden="true" style={{ marginBottom: 16, color: 'var(--lv-accent)' }} />
+                    <p.icon size={28} aria-hidden="true" style={{ marginBottom: 16, color: 'var(--india-indigo)' }} />
                     <h3>{p.title}</h3>
                     <p>{p.body}</p>
                   </div>
@@ -117,10 +97,10 @@ export function ProductsPage() {
               <h2 id="capabilities-title">Everything included</h2>
               <p>The tools you need to go from idea to a real Flutter app.</p>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 12 }}>
               {CAPABILITIES.map(c => (
                 <div key={c} className="lv-faq-item" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 20px' }}>
-                  <Check size={18} aria-hidden="true" style={{ color: 'var(--lv-accent)', flexShrink: 0 }} />
+                  <Check size={18} aria-hidden="true" style={{ color: 'var(--india-indigo)', flexShrink: 0 }} />
                   <span style={{ fontSize: 15, fontWeight: 500 }}>{c}</span>
                 </div>
               ))}
@@ -139,7 +119,7 @@ export function ProductsPage() {
         </div>
         <div className="lv-footer-base">
           <div className="lv-footer-top">
-            <Link className="lv-brand lv-footer-brand" to="/" aria-label="FlutterForge home"><span className="lv-brand-dot" aria-hidden="true" /><span>FlutterForge</span></Link>
+            <Link className="lv-brand lv-footer-brand" to="/" aria-label="FlutterForge home"><BrandLogo size={60} variant="wordmark" alt="" /></Link>
             <nav className="lv-footer-nav" aria-label="Footer navigation">
               <div><h3>Menu</h3><Link to="/products">Products</Link><Link to="/resources">Resources</Link><Link to="/agents">Agents</Link></div>
               <div><h3>Company</h3><Link to="/agents">Help</Link><Link to="/legal/terms">Terms</Link><Link to="/legal/privacy">Security</Link></div>

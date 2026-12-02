@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   SlidersHorizontal,
@@ -12,7 +13,6 @@ import {
   MoreHorizontal,
   Package,
   Play,
-  MessageSquare,
   CheckCircle2,
   AlertCircle,
   Settings as SettingsIcon,
@@ -40,7 +40,7 @@ import { downloadProjectZip, formatBytes } from '@/utils/exportProject';
 import { SIDEBAR_SECTIONS } from '@/utils/constants';
 import { cn } from '@/utils/cn';
 
-const PRIMARY_NAV_ITEMS = new Set(['dashboard', 'ai-builder', 'preview', 'files', 'code', 'terminal', 'generator']);
+const PRIMARY_NAV_ITEMS = new Set(['dashboard', 'ai-builder', 'preview', 'files', 'code', 'terminal', 'generator', 'revisions', 'dependencies', 'settings', 'export']);
 const NAV_ICONS: Record<string, LucideIcon> = {
   LayoutGrid,
   SlidersHorizontal,
@@ -65,13 +65,14 @@ export function WorkspaceToolbar() {
   const navigate = useNavigate();
   const { currentProject, files } = useProjectStore();
   const { activeView, setActiveView, setCommandPaletteOpen, layoutMode, setLayoutMode, setBottomPanelTab } = useWorkspaceStore();
-  const { build, canBuild, running, waiting, dirty, state, error } = useProjectBuild();
+  const { build, canBuild, running, waiting, dirty, state, error, refresh } = useProjectBuild();
+  const [reconnecting, setReconnecting] = useState(false);
   const preview = state?.preview?.status === 'running' ? state.preview.url : null;
   const verified = preview && state?.verification?.passed && state.verification.previewUrl === preview;
   const status = waiting ? 'Execution needs your review'
     : running ? 'Project execution in progress'
     : dirty ? 'Unsaved source changes'
-    : error ? 'Build status unavailable'
+    : error ? 'Engine disconnected'
     : state?.status === 'failed' ? 'The latest build failed'
     : verified ? 'Verified preview ready'
     : preview ? 'Earlier preview available'
@@ -146,7 +147,7 @@ export function WorkspaceToolbar() {
         {/* ── Center: primary nav ───────────────────────────── */}
         <div className="flex items-center order-last w-full sm:order-none sm:w-auto sm:contents">
           <div className="workspace-mode-switch" role="group" aria-label="Workspace layout">
-            {([{ id: 'build', label: 'Build', Icon: Eye }, { id: 'code', label: 'Code', Icon: Code2 }, { id: 'split', label: 'Split', Icon: Columns3 }, { id: 'focus', label: 'Focus', Icon: Maximize2 }] as const).map(({ id, label, Icon }) => <button key={id} aria-pressed={selectedLayout === id} onClick={() => setLayoutMode(id)} title={`${label} layout`}><Icon size={15} /><span>{label}</span></button>)}
+            {([{ id: 'build', label: 'Preview', Icon: Eye }, { id: 'code', label: 'Code', Icon: Code2 }, { id: 'split', label: 'Split', Icon: Columns3 }, { id: 'focus', label: 'Focus', Icon: Maximize2 }] as const).map(({ id, label, Icon }) => <button key={id} aria-pressed={selectedLayout === id} onClick={() => setLayoutMode(id)} title={`${label} layout`}><Icon size={15} /><span>{label}</span></button>)}
           </div>
 
           {/* More dropdown - outside scroll container to avoid clipping */}
@@ -227,12 +228,8 @@ export function WorkspaceToolbar() {
           <span>{status}</span>
           {state?.status === 'failed' && !running && <button className="workspace-workflow-details" type="button" onClick={() => { setLayoutMode('build'); setBottomPanelTab('build'); }}>View output</button>}
         </div>
-        <nav className="workspace-workflow-actions" aria-label="Project workflow">
-          <button aria-current={activeView === 'ai-builder' ? 'page' : undefined} onClick={() => setActiveView('ai-builder')}><MessageSquare size={14} /> AI Chat</button>
-          <button aria-current={activeView === 'preview' ? 'page' : undefined} onClick={() => setLayoutMode('build')}><Eye size={14} /> Preview</button>
-          <button aria-current={activeView === 'terminal' ? 'page' : undefined} onClick={() => setActiveView('terminal')}><TerminalSquare size={14} /> Terminal</button>
-          <button aria-current={activeView === 'export' ? 'page' : undefined} onClick={() => setActiveView('export')}><Download size={14} /> Export</button>
-        </nav>
+        {error && <div className="studio-connection-actions"><button disabled={reconnecting} onClick={async () => { setReconnecting(true); try { await refresh(); } finally { setReconnecting(false); } }}>{reconnecting ? 'Checking…' : 'Retry connection'}</button><details><summary>Connection help</summary><p>{error}</p><p>Your project files remain available. Reconnect the local engine to generate or compile.</p></details></div>}
+
       </div>
     </header>
   );

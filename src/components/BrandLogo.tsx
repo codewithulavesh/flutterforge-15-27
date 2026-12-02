@@ -1,26 +1,26 @@
 import { cn } from '@/utils/cn';
 
-/**
- * The single source of truth for the FlutterForge mark.
- * The source asset is 512x512 and is also the Electron app icon.
- */
+/** Shared Indian-inspired brand: compact icon or original horizontal lockup. */
 export function BrandLogo({
   size = 32,
   className,
   alt = 'FlutterForge',
+  variant = 'icon',
 }: {
   size?: number;
   className?: string;
   alt?: string;
+  variant?: 'icon' | 'wordmark';
 }) {
+  const wordmark = variant === 'wordmark';
   return (
     <img
-      src="/app-logo.png"
-      width={size}
+      src={wordmark ? '/brand-wordmark.png' : size <= 48 ? '/brand-mark.png' : '/app-logo.png'}
+      width={wordmark ? size * 3 : size}
       height={size}
       alt={alt}
       draggable={false}
-      className={cn('rounded-[22%] object-cover shrink-0 select-none', className)}
+      className={cn('object-contain shrink-0 select-none', wordmark ? 'bg-transparent' : 'rounded-[22%]', className)}
     />
   );
 }

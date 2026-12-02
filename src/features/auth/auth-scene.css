@@ -1,4 +1,4 @@
-.ff-auth-page.ff-auth-scene { padding: 8px; background: #f4f4f2; color-scheme: light; --auth-display: 'Instrument Serif', Georgia, serif; --auth-body: 'Geist', system-ui, sans-serif; }
+.ff-auth-page.ff-auth-scene { padding: 8px; background: #f4f4f2; color-scheme: light; --auth-display: var(--forge-editorial); --auth-body: var(--forge-body); }
 .ff-auth-scene .ff-auth-shell { min-height: calc(100dvh - 16px); border-radius: 12px; overflow: hidden; background: white; }
 .ff-auth-scene .ff-auth-left { display: flex; justify-content: center; align-items: center; padding: 85px 36px; background: #39b4e5; isolation: isolate; }
 .ff-auth-scene .ff-auth-left::before, .ff-auth-scene .ff-auth-left::after { display: none; }

@@ -1,4 +1,5 @@
 import type { ToolContext, EngineerVerification } from './types.js';
+import { reviewProduct } from './productReview.js';
 import { redact, truncate } from './util.js';
 import { sourceRevision } from './sourceRevision.js';
 import { findStarterScaffold, findProductBlockers } from './productQuality.js';
@@ -47,5 +48,7 @@ export async function verifyWorkspace(context: Pick<ToolContext, 'projectRoot' |
   if (revision !== await sourceRevision(context.projectRoot)) {
     return { passed: false, steps, summary: 'Source changed during verification. Re-run verification on the current revision.', errorCount: 1, warningCount: 0, diagnostics: [], evidence, at: Date.now() };
   }
-  return { passed: true, sourceRevision: revision, steps, summary: `Dependency resolution, analyzer, tests and web build passed.${notes.length ? ` Analyzer reported ${notes.length} informational notices.` : ''}`, errorCount: 0, warningCount: 0, diagnostics: [], evidence, at: Date.now() };
+  const productReview = await reviewProduct(context.projectRoot, { passed: true, sourceRevision: revision });
+  evidence.push(await context.artifacts.write(`product-review-${Date.now()}.json`, Buffer.from(JSON.stringify(productReview, null, 2)), 'application/json'));
+  return { passed: true, productReview, sourceRevision: revision, steps, summary: `Dependency resolution, analyzer, tests and web build passed.${notes.length ? ` Analyzer reported ${notes.length} informational notices.` : ''}`, errorCount: 0, warningCount: 0, diagnostics: [], evidence, at: Date.now() };
 }

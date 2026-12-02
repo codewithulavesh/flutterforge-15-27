@@ -1,5 +1,7 @@
 import { saveSpecInput, milestoneInput } from './engine/productSpec.js';
 import { maxImageUrlLength } from './engine/inputImages.js';
+import { loadCapabilities, saveCapabilities } from './connectors/agentCapabilities.js';
+import { discoverMcp } from './connectors/mcpClient.js';
 import { connectorMutation, listProjectConnectors, updateProjectConnector } from './connectors/projectConnectors.js';
 import { loadGeneratorSettings, saveGeneratorSettings } from './engine/generatorSettings.js';
 import { planInput } from './engine/plan.js';
@@ -1735,3 +1737,21 @@ function observe(route: string, method: string | undefined, status: number, star
     /* never fail a request because metrics degraded */
   }
 }
+
+for (const method of ['GET', 'POST'] as const) {
+  add(method, '/api/platform/engine/projects/:projectId/capabilities', async ({ res, params, principal, platform, body }) => {
+    if (!params.projectId || params.projectId.length > 128) throw new ValidationError('Invalid projectId.');
+    requirePermission(principal, method === 'GET' ? 'project:read' : 'project:write', params.projectId);
+    const scope = { tenantId: principal.tenantId, projectId: params.projectId };
+    sendJson(res, 200, method === 'GET' ? await loadCapabilities(platform.db, scope) : await saveCapabilities(platform.db, scope, body));
+  });
+}
+add('POST', '/api/platform/engine/projects/:projectId/mcp-test', async ({ res, params, principal, platform, body }) => {
+  if (!params.projectId || params.projectId.length > 128) throw new ValidationError('Invalid projectId.');
+  requirePermission(principal, 'project:write', params.projectId);
+  if (!expensiveRouteBucket.consume(principal.userId).allowed) throw new RateLimitError(60000);
+  const settings = await loadCapabilities(platform.db, { tenantId: principal.tenantId, projectId: params.projectId });
+  const server = settings.servers.find(server => server.id === (body as { serverId?: string })?.serverId);
+  if (!server) throw new ValidationError('Save the MCP connection before testing it.');
+  sendJson(res, 200, await discoverMcp(server));
+});

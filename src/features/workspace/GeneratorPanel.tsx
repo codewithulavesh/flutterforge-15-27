@@ -1,3 +1,4 @@
+import { AgentCapabilities } from './AgentCapabilities';
 import { ProductPlan } from './ProductPlan';
 import { useEffect, useRef, useState } from 'react';
 import { Blocks, SlidersHorizontal } from 'lucide-react';
@@ -67,8 +68,12 @@ export function GeneratorPanel({ projectId }: { projectId: string }) {
     <TabsList className="generator-tabs" aria-label="Generator configuration">
       <TabsTrigger value="product">Product</TabsTrigger>
       <TabsTrigger value="skills"><SlidersHorizontal size={15} />Skills</TabsTrigger>
-      <TabsTrigger value="connectors"><Blocks size={15} />Connectors</TabsTrigger>
+      <TabsTrigger value="custom">Custom skills</TabsTrigger>
+      <TabsTrigger value="mcp">MCP</TabsTrigger>
+      <TabsTrigger value="connectors"><Blocks size={15} />Sources</TabsTrigger>
     </TabsList>
+    <TabsContent value="custom"><AgentCapabilities projectId={projectId} section="skills" /></TabsContent>
+    <TabsContent value="mcp"><AgentCapabilities projectId={projectId} section="mcp" /></TabsContent>
     <TabsContent value="product"><ProductPlan key={projectId} projectId={projectId}/></TabsContent>
     <TabsContent value="skills"><ExecutionPreferences projectId={projectId} /></TabsContent>
     <TabsContent value="connectors"><ProjectConnectors projectId={projectId} /></TabsContent>

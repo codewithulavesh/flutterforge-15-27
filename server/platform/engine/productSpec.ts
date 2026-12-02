@@ -6,8 +6,20 @@ import { maxImageUrlLength } from './inputImages.js';
 const title = z.string().trim().min(1).max(120);
 const description = z.string().trim().min(1).max(500);
 const checks = z.array(description).min(1).max(8);
+export const designBriefSchema = z.object({
+  audience: description,
+  primaryJourney: z.array(description).min(1).max(8),
+  visualDirection: description,
+  contentStrategy: description,
+  responsiveBehavior: description,
+  accessibility: description,
+  states: z.array(description).min(1).max(8),
+  assumptions: z.array(description).max(8),
+  nonGoals: z.array(description).max(8),
+}).strict();
 export const productSpecSchema = z.object({
   title, objective: z.string().trim().min(1).max(1200),
+  designBrief: designBriefSchema.optional(),
   screens: z.array(description).min(1).max(12),
   designSystem: z.object({ palette: description, typography: description, spacing: description, components: description }).strict(),
   acceptanceChecks: checks,

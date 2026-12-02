@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-const SCENE = '/assets/auth/pixel-temple.png';
+const SCENE = '/assets/landing/courtyard-india.webp';
 
 /** Reconstruct the supplied artwork from a responsive field of fine, colored strands. */
 export function PixelLandscape() {
@@ -70,16 +70,17 @@ export function PixelLandscape() {
       if (!paused && !reduced.matches && desktop.matches && !document.hidden && particles.length) frame = requestAnimationFrame(tick);
     };
     const resize = () => {
+      if (desktop.matches && !reduced.matches && !paused && !source.src) source.src = SCENE;
       const bounds = element.getBoundingClientRect();
       width = Math.max(1, bounds.width); height = Math.max(1, bounds.height);
       const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
       element.width = Math.round(width * ratio); element.height = Math.round(height * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       particles.length = 0;
-      if (source.naturalWidth) {
+      if (desktop.matches && !reduced.matches && !paused && source.naturalWidth) {
         const sample = document.createElement('canvas');
         // Bound the particle count while preserving the architectural silhouette.
-        const spacing = Math.max(4, Math.sqrt(width * height / 18000));
+        const spacing = Math.max(4, Math.sqrt(width * height / 4000));
         const cols = Math.ceil(width / spacing), rows = Math.ceil(height / spacing);
         sample.width = cols; sample.height = rows;
         const pixels = sample.getContext('2d', { willReadFrequently: true });
@@ -100,20 +101,20 @@ export function PixelLandscape() {
       sync();
     };
     source.onload = () => { if (!disposed) resize(); };
-    source.src = SCENE;
+
     const observer = new ResizeObserver(resize);
     observer.observe(element);
-    reduced.addEventListener('change', sync); desktop.addEventListener('change', sync);
+    reduced.addEventListener('change', resize); desktop.addEventListener('change', resize);
     document.addEventListener('visibilitychange', sync);
     return () => {
       disposed = true; source.onload = null;
       panel?.removeEventListener('pointermove', move); panel?.removeEventListener('pointerleave', leave); observer.disconnect(); cancelAnimationFrame(frame);
-      reduced.removeEventListener('change', sync); desktop.removeEventListener('change', sync);
+      reduced.removeEventListener('change', resize); desktop.removeEventListener('change', resize);
       document.removeEventListener('visibilitychange', sync);
     };
   }, [paused]);
   return <>
-    <img src={SCENE} className="auth-temple-image" alt="" aria-hidden="true" />
+    <img loading="lazy" decoding="async" src={SCENE} className="auth-temple-image" alt="" aria-hidden="true" />
     <canvas ref={canvas} className="auth-pixel-landscape" aria-hidden="true" />
     <button type="button" className="auth-scene-control" aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? 'Play scenery' : 'Pause scenery'}</button>
   </>;

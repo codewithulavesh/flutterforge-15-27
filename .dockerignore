@@ -38,3 +38,10 @@ supabase
 
 # Self-hosted operator credentials
 deploy/selfhost.env
+
+# Original artwork is not required by the runtime image
+design/
+
+# Hosted engine secrets and desktop staging
+deploy/hosted.env
+.desktop-app/

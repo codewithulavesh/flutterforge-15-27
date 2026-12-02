@@ -1,3 +1,4 @@
+import { groupRetryMessages } from './groupRetryMessages';
 import { useEffect, useRef, useState } from 'react';
 import { MessageAction, MessageActions } from '@/components/ai-elements/message';
 import { ArrowDown, Check, Copy, RotateCcw } from 'lucide-react';
@@ -91,7 +92,7 @@ export function ChatTranscript({ messages, onScrollToBottom, onRegenerate }: Cha
       tabIndex={0}
     >
       <div className="chat-transcript-inner">
-        {messages.map((message) => (
+        {groupRetryMessages(messages).map((message) => (
           <ChatMessage
             key={message.id}
             role={message.role}
@@ -100,6 +101,7 @@ export function ChatTranscript({ messages, onScrollToBottom, onRegenerate }: Cha
             stopped={message.stopped}
             timestamp={message.timestamp}
           >
+            {message.repeatCount > 1 && <p className="studio-repeat-note">Same request sent {message.repeatCount} times · grouped for readability</p>}
             {message.role === 'assistant' && !message.isStreaming && (
               <MessageActions className="studio-message-actions">
                 <MessageAction
@@ -113,7 +115,7 @@ export function ChatTranscript({ messages, onScrollToBottom, onRegenerate }: Cha
                     <Copy size={14} />
                   )}
                 </MessageAction>
-                {onRegenerate && lastUser && message === messages.at(-1) && (
+                {onRegenerate && lastUser && message.id === messages.at(-1)?.id && (
                   <MessageAction
                     label="Retry last request"
                     tooltip="Retry last request"

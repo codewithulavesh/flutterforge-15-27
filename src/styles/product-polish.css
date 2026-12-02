@@ -1,6 +1,6 @@
 /* Shared typography and motion. Route styles are scoped below deliberately. */
 :root {
-  --forge-font: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --forge-font: var(--forge-body);
   --forge-ease: cubic-bezier(.22, 1, .36, 1);
 }
 body { font-family: var(--forge-font); -webkit-font-smoothing: antialiased; }

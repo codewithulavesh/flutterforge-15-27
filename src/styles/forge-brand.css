@@ -1,13 +1,27 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Instrument+Serif:ital@0;1&display=swap');
-
 :root {
-  --lv-bg: #141414;
+  --india-paper: #faf8f3;
+  --india-surface: #fffdf9;
+  --india-ink: #292737;
+  --india-muted: #666173;
+  --india-line: #ded8d0;
+  --india-lavender: #e8e3f3;
+  --india-indigo: #514276;
+  --india-saffron: #efad73;
+  --india-night: #201d2b;
+  --india-night-surface: #2c273a;
+  --india-night-raised: #383147;
+  --india-night-line: #51485f;
+  --india-night-text: #faf6ef;
+  --india-night-muted: #c4bbd0;
+  --forge-body: 'Lime Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --forge-editorial: 'Iowan Old Style', Georgia, serif;
+  --lv-bg: #141814;
   --lv-fg: #fafafa;
-  --lv-muted: #a3a3a3;
-  --lv-border: #262626;
+  --lv-muted: #acb5aa;
+  --lv-border: #333b32;
   --lv-frame: #000000;
-  --lv-raised: #171717;
+  --lv-raised: #1b201b;
   --lv-card-green: #2a3a1a;
   --lv-accent: #a8d946;
-  --lv-ink: #141414;
+  --lv-ink: #141814;
 }

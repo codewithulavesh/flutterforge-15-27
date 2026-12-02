@@ -1,3 +1,4 @@
+import { ProductReviewSummary } from './ProductReviewSummary';
 import { useState } from 'react';
 import { CheckCircle2, ChevronDown, Circle, Pause, Play, ShieldCheck, Square, Terminal, WifiOff } from 'lucide-react';
 import { engineerRequest } from '@/agent/engineClient';
@@ -7,11 +8,11 @@ export function EngineerControls({ projectId }: { projectId?: string }) {
   const session = useEngineerSession(projectId);
   const { state, events } = session;
   const [actionError, setError] = useState('');
-  const error = actionError || session.error;
+  const error = actionError;
   const [instruction, setInstruction] = useState('');
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  if (!projectId) return null;
+  if (!projectId || (!state && !actionError)) return null;
   const terminal = !state || ['idle', 'completed', 'failed', 'cancelled'].includes(state.status);
   const act = async (operation: string, body: unknown = {}): Promise<boolean> => {
     setBusy(true); setError('');
@@ -52,6 +53,7 @@ export function EngineerControls({ projectId }: { projectId?: string }) {
       </details>)}
     </div>}
     {expanded && <div className="engine-detail">
+      {state?.verification?.productReview && <ProductReviewSummary review={state.verification.productReview} />}
       {state?.verification?.steps && <ul className="studio-checks" aria-label="Flutter verification steps">
         {state.verification.steps.map(step => <li key={step.command}><code>{step.command}</code><span data-result={step.status}>{step.status}</span></li>)}
       </ul>}

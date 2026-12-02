@@ -5,8 +5,8 @@
   overflow: clip;
   background: var(--lv-bg);
   color: var(--lv-fg);
-  font-family: 'Geist', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  font-synthesis: none;
+  font-family: var(--forge-body);
+  font-synthesis: weight;
   text-rendering: optimizeLegibility;
 }
 
@@ -116,9 +116,9 @@
   position: absolute; z-index: -1;
   inset: 10px 10px auto;
   height: calc(100% - 20px);
-  background: url('/landing-v2/ff-bg.jpg') center top / cover no-repeat;
+  background: url('/assets/landing/home-atmosphere.webp') center / cover no-repeat;
   border-radius: 0 0 32px 32px;
-  filter: brightness(1.25) saturate(0.95);
+  filter: none;
   transform: scale(1.05);
   transform-origin: top center;
 }
@@ -133,7 +133,7 @@
 }
 .lv-hero h1 span { display: block; }
 .lv-hero h1 em {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: var(--forge-editorial);
   font-style: italic; font-weight: 400; color: var(--lv-accent);
   letter-spacing: -0.035em;
 }
@@ -317,7 +317,7 @@
 /* Footer */
 .lv-footer { margin-top: 96px; }
 .lv-footer-cta { position: relative; z-index: 1; overflow: hidden; max-width: 1024px; margin: 0 auto; border-radius: 24px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); }
-.lv-footer-cta-bg { position: absolute; inset: -20%; background: url('/landing-v2/ff-bg.jpg') center / 150% no-repeat; filter: brightness(1.5) blur(8px); transform: scale(1.25); }
+.lv-footer-cta-bg { position: absolute; inset: 0; background: linear-gradient(#e5efbf55, #e5efbf55), url('/assets/landing/launch-workshop.webp') center / cover no-repeat; }
 .lv-footer-cta-inner { position: relative; z-index: 1; padding: 96px 48px; text-align: center; color: #141414; }
 .lv-footer-cta h2 { max-width: 640px; margin: 0 auto 56px; font-size: clamp(38px, 5vw, 60px); font-weight: 500; line-height: 1.05; letter-spacing: -0.055em; }
 .lv-footer-cta form { display: flex; align-items: center; gap: 6px; max-width: 500px; margin: 0 auto; padding: 6px; border-radius: 12px; background: var(--lv-bg); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.2); }
@@ -422,4 +422,16 @@
   .lv-menu-toggle { width: 44px; height: 44px; }
   .lv-nav[data-open] { max-height: calc(100dvh - 90px); overflow-y: auto; overscroll-behavior: contain; }
   .lv-nav[data-open] a { min-height: 44px; }
+}
+
+/* Products owns its artwork instead of inheriting the homepage background. */
+.lv-products .lv-hero-bg { background-image: linear-gradient(#e7efc455, #e7efc455), url("/assets/landing/products-platforms.webp"); background-position: center bottom; }
+
+.lv-products .lv-hero { padding-bottom: 300px; }
+.lv-products .lv-hero-bg { background-color: #e4edbd; background-image: linear-gradient(180deg, #e4edbd 42%, #e4edbd00 75%), url("/assets/landing/products-platforms.webp"); background-size: 100% 100%, auto 520px; background-repeat: no-repeat; background-position: center, right bottom; }
+.lv-products .lv-hero-copy { position: relative; z-index: 1; }
+.lv-products .lv-hero .lv-outline-btn { color: #fafafa; }
+@media (max-width: 640px) {
+  .lv-products .lv-hero { padding-bottom: 240px; }
+  .lv-products .lv-hero-bg { background-size: 100% 100%, auto 300px; }
 }
