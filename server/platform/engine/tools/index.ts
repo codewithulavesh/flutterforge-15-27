@@ -1,3 +1,4 @@
+import { trajectoryTools } from './trajectory.js';
 /**
  * The single unified tool registry.
  *
@@ -10,6 +11,8 @@ import { DynamicStructuredTool } from '@langchain/core/tools';
 import type { StructuredToolInterface } from '@langchain/core/tools';
 import type { EngineerToolSpec, RiskLevel, ToolApprovalVerdict, ToolContext, ToolOutcome } from '../types.js';
 import { filesystemTools } from './filesystem.js';
+import { reviseMessageTool } from './reviseMessage.js';
+import { startAppTool } from './startApp.js';
 import { writeFilesTool } from './batchFiles.js';
 import { commandTool, flutterTools } from './execution.js';
 import { verifyTools } from './verify.js';
@@ -59,7 +62,9 @@ export class EngineerToolRegistry {
 
   async invoke(name: string, args: Record<string, unknown>, context: ToolContext): Promise<ToolOutcome> {
     const spec = this.require(name);
-    return spec.invoke(args, context);
+    if (context.cancelled()) throw new Error('Execution was cancelled before tool invocation.');
+    const parsed = spec.schema.parse(args);
+    return spec.invoke(parsed, context);
   }
 
   /** LangChain tools for model binding. Execution is performed by the graph. */
@@ -79,6 +84,8 @@ export function createEngineerToolRegistry(db?: Database): EngineerToolRegistry 
   return new EngineerToolRegistry([
     ...filesystemTools(),
     writeFilesTool,
+    startAppTool,
+    reviseMessageTool,
     commandTool,
     ...flutterTools,
     ...verifyTools,
@@ -87,7 +94,7 @@ export function createEngineerToolRegistry(db?: Database): EngineerToolRegistry 
     ...browserTools,
     ...databaseTools,
     ...memoryTools,
-    ...(db ? [...mcpTools(db), ...productTools(db)] : []),
+    ...(db ? [...mcpTools(db), ...productTools(db), ...trajectoryTools(db)] : []),
   ]);
 }
 

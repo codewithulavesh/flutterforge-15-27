@@ -320,3 +320,25 @@ test('retains verification evidence when a final integration fails', (t) => {
   assert.deepEqual(scheduler.get('alpha', 'run-1')?.integrationResult, evidence);
   assert.equal(scheduler.listActiveScopes().length, 0);
 });
+
+test('recovery retains verified revision and rollback checkpoint after a fenced commit starts', t => {
+  const f = fixture(t);
+  const scheduler = f.open();
+  schedule(scheduler);
+  for (const workerId of ['first', 'second']) {
+    const task = claim(scheduler, 'alpha', 'run-1', workerId)!;
+    assert.ok(scheduler.complete({ ...task, result: [] }));
+  }
+  const integration = scheduler.claimIntegration({ tenantId: 'alpha', runId: 'run-1', workerId: 'publish' })!;
+  const intent = { baseRevision: 'rev-7', verifiedRevision: 'rev-8', checkpointId: 'checkpoint-7' };
+  assert.equal(scheduler.beginIntegrationCommit(integration.attemptId, 'publish', { ...intent, baseRevision: 'obsolete' }), false);
+  assert.ok(scheduler.beginIntegrationCommit(integration.attemptId, 'publish', intent));
+  f.close(scheduler);
+  f.advance(101);
+  const recovered = f.open();
+  recovered.recoverExpired();
+  const run = recovered.get('alpha', 'run-1')!;
+  assert.equal(run.status, 'failed');
+  assert.deepEqual({ ...run.integrationAttempts[0].intent }, intent);
+  assert.equal(recovered.claimIntegration({ tenantId: 'alpha', runId: 'run-1', workerId: 'other' }), null);
+});

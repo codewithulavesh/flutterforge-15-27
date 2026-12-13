@@ -41,3 +41,13 @@ describe('engine transport', () => {
   });
 
 });
+
+
+it('explains stale backend request schemas without silently dropping model preferences', async () => {
+  const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: { message: '[{"code":"unrecognized_keys","keys":["reasoningEffort"]}]' } }), { status: 400 }));
+  vi.stubGlobal('fetch', fetchMock);
+  try {
+    await expect(engineerRequest('p', 'run', { prompt: 'Build', reasoningEffort: 'high' })).rejects.toThrow('Restart the backend');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  } finally { vi.unstubAllGlobals(); }
+});

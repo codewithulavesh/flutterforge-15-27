@@ -1,0 +1,125 @@
+{
+  "description": "Agentic pilot subset: two tasks per tier",
+  "tasks": [
+    {
+      "id": "B001",
+      "tier": "basic",
+      "family": "counter",
+      "title": "TapCounter: count events with a single tap",
+      "appName": "TapCounter",
+      "prompt": "Build a Flutter application called TapCounter that helps a user count events with a single tap. The primary screen shows the current count with a large numeric label and provides buttons to increment and decrement it.",
+      "entity": "Session",
+      "sampleValue": "Morning run",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Count"
+      ],
+      "requirements": [
+        "start at zero",
+        "increment by one",
+        "decrement by one",
+        "never display a negative count"
+      ]
+    },
+    {
+      "id": "B009",
+      "tier": "basic",
+      "family": "todo",
+      "title": "ChoreBoard: share household chores between flatmates",
+      "appName": "ChoreBoard",
+      "prompt": "Build a Flutter application called ChoreBoard that helps a user share household chores between flatmates. A chore can be assigned to a flatmate and the assignee is shown in the list row.",
+      "entity": "Chore",
+      "sampleValue": "Clean the kitchen",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Chore"
+      ],
+      "requirements": [
+        "add a chore",
+        "assign a flatmate",
+        "show the assignee",
+        "filter chores by assignee"
+      ]
+    },
+    {
+      "id": "I001",
+      "tier": "intermediate",
+      "family": "auth",
+      "title": "CampusLogin: sign students in to a campus app",
+      "appName": "CampusLogin",
+      "prompt": "Build a Flutter application called CampusLogin that helps a user sign students in to a campus app. A registered user signs in with an email and password, an invalid password shows an error and the signed in state survives a reload.",
+      "entity": "Account",
+      "sampleValue": "asha@campus.edu",
+      "primaryAction": "Sign in",
+      "visibleTerms": [
+        "Sign in"
+      ],
+      "requirements": [
+        "register an account",
+        "sign in with valid credentials",
+        "reject an invalid password",
+        "persist the signed in session"
+      ]
+    },
+    {
+      "id": "I009",
+      "tier": "intermediate",
+      "family": "api",
+      "title": "WeatherNow: show a weather forecast from an API",
+      "appName": "WeatherNow",
+      "prompt": "Build a Flutter application called WeatherNow that helps a user show a weather forecast from an API. The app requests a forecast from a REST endpoint, shows a loading indicator and reports a network failure without crashing.",
+      "entity": "Forecast",
+      "sampleValue": "Belagavi",
+      "primaryAction": "Load",
+      "visibleTerms": [
+        "Forecast"
+      ],
+      "requirements": [
+        "request a forecast",
+        "show a loading state",
+        "render the response",
+        "handle a network error"
+      ]
+    },
+    {
+      "id": "A001",
+      "tier": "advanced",
+      "family": "workflow",
+      "title": "SlotBooking: book service appointments with conflict detection",
+      "appName": "SlotBooking",
+      "prompt": "Build a Flutter application called SlotBooking that helps a user book service appointments with conflict detection. A slot cannot be booked twice for the same service and a conflicting request is rejected with an explanation.",
+      "entity": "Booking",
+      "sampleValue": "Haircut at 10:00",
+      "primaryAction": "Book",
+      "visibleTerms": [
+        "Booking"
+      ],
+      "requirements": [
+        "list services",
+        "book an available slot",
+        "reject a conflicting slot",
+        "cancel an own booking"
+      ]
+    },
+    {
+      "id": "A017",
+      "tier": "advanced",
+      "family": "security",
+      "title": "RoleGate: enforce role based access control",
+      "appName": "RoleGate",
+      "prompt": "Build a Flutter application called RoleGate that helps a user enforce role based access control. Administration actions are refused for a non administrative role and the refusal is displayed.",
+      "entity": "RoleUser",
+      "sampleValue": "admin",
+      "primaryAction": "Sign in",
+      "visibleTerms": [
+        "Role"
+      ],
+      "requirements": [
+        "sign in as admin",
+        "sign in as user",
+        "refuse admin actions",
+        "show the refusal message"
+      ]
+    }
+  ]
+}

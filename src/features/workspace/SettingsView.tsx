@@ -40,6 +40,7 @@ export function SettingsView() {
   const [themeMode, setThemeMode] = useState(currentProject?.theme_mode ?? 'light');
   const [platform, setPlatform] = useState(currentProject?.platform ?? 'web');
   const [keyDrafts, setKeyDrafts] = useState<Record<CredentialProvider, string>>({ openrouter: '', deepseek: '' });
+  const [saving, setSaving] = useState(false);
   const [sbRef, setSbRef] = useState('');
   const [sbPat, setSbPat] = useState('');
   const { connected, connecting, lastError, projectName, projectRef, save: connectSupabase, disconnect: disconnectSupabase } = useSupabaseStore();
@@ -78,8 +79,12 @@ export function SettingsView() {
   }
 
   async function handleSave() {
+    if (saving) return;
+    if (!name.trim()) { toast('error', 'Enter a project name.'); return; }
+    setSaving(true);
+    try {
     const saved = await updateProject(currentProject!.id, {
-      name,
+      name: name.trim(),
       description,
       flutter_version: flutterVersion,
       state_management: stateManagement,
@@ -88,6 +93,8 @@ export function SettingsView() {
     });
     if (saved) toast('success', 'Settings saved');
     else toast('error', useProjectStore.getState().error ?? 'Could not save settings.');
+    } catch (error) { toast('error', error instanceof Error ? error.message : 'Could not save settings.'); }
+    finally { setSaving(false); }
   }
 
   return (
@@ -99,10 +106,10 @@ export function SettingsView() {
         </div>
 
         <div className="space-y-4">
-          <Input label="Project Name" value={name} onChange={(e) => setName(e.target.value)} />
+          <Input label="Project Name" maxLength={120} required value={name} onChange={(e) => setName(e.target.value)} />
           <div>
-            <label className="block text-sm font-medium text-[var(--ff-text-muted)] mb-1.5">Description</label>
-            <textarea
+            <label htmlFor="project-description" className="block text-sm font-medium text-[var(--ff-text-muted)] mb-1.5">Description</label>
+            <textarea id="project-description"
               className="ff-input w-full px-3 py-2 text-sm resize-none"
               rows={3}
               value={description}
@@ -112,32 +119,32 @@ export function SettingsView() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-[var(--ff-text-muted)] mb-1.5">Flutter Version</label>
-              <select className="ff-input w-full px-3 py-2.5 text-sm" value={flutterVersion} onChange={(e) => setFlutterVersion(e.target.value)}>
-                <option value="3.24.0">3.24.0 (Stable)</option>
+              <label htmlFor="setting-flutterVersion" className="block text-sm font-medium text-[var(--ff-text-muted)] mb-1.5">Flutter Version</label>
+              <select id="setting-flutterVersion" className="ff-input w-full px-3 py-2.5 text-sm" value={flutterVersion} onChange={(e) => setFlutterVersion(e.target.value)}>
+                <option value="3.24.0">3.24.0</option>
                 <option value="3.22.0">3.22.0</option>
                 <option value="3.19.0">3.19.0</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-[var(--ff-text-muted)] mb-1.5">State Management</label>
-              <select className="ff-input w-full px-3 py-2.5 text-sm" value={stateManagement} onChange={(e) => setStateManagement(e.target.value)}>
+              <label htmlFor="setting-stateManagement" className="block text-sm font-medium text-[var(--ff-text-muted)] mb-1.5">State Management</label>
+              <select id="setting-stateManagement" className="ff-input w-full px-3 py-2.5 text-sm" value={stateManagement} onChange={(e) => setStateManagement(e.target.value)}>
                 <option value="provider">Provider</option>
                 <option value="riverpod">Riverpod</option>
                 <option value="bloc">Bloc</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-[var(--ff-text-muted)] mb-1.5">Theme Mode</label>
-              <select className="ff-input w-full px-3 py-2.5 text-sm" value={themeMode} onChange={(e) => setThemeMode(e.target.value)}>
+              <label htmlFor="setting-themeMode" className="block text-sm font-medium text-[var(--ff-text-muted)] mb-1.5">Theme Mode</label>
+              <select id="setting-themeMode" className="ff-input w-full px-3 py-2.5 text-sm" value={themeMode} onChange={(e) => setThemeMode(e.target.value)}>
                 <option value="light">Light</option>
                 <option value="dark">Dark</option>
                 <option value="system">System</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-[var(--ff-text-muted)] mb-1.5">Platform</label>
-              <select className="ff-input w-full px-3 py-2.5 text-sm" value={platform} onChange={(e) => setPlatform(e.target.value)}>
+              <label htmlFor="setting-platform" className="block text-sm font-medium text-[var(--ff-text-muted)] mb-1.5">Platform</label>
+              <select id="setting-platform" className="ff-input w-full px-3 py-2.5 text-sm" value={platform} onChange={(e) => setPlatform(e.target.value)}>
                 <option value="web">Web</option>
                 <option value="mobile">Mobile (iOS + Android)</option>
                 <option value="desktop">Desktop (macOS + Windows)</option>
@@ -249,7 +256,7 @@ export function SettingsView() {
             <Badge variant="info" className="shrink-0">{currentProject.template}</Badge>
           </div>
 
-          <Button icon={<Save size={14} />} onClick={handleSave}>Save Settings</Button>
+          <Button icon={<Save size={14} />} disabled={saving || !name.trim()} onClick={handleSave}>{saving ? 'Saving…' : 'Save Settings'}</Button>
 
           <div className="ff-card p-4 space-y-4">
             <div className="flex items-center justify-between gap-2">

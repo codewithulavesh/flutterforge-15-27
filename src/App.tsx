@@ -59,7 +59,7 @@ export default function App() {
       meta.setAttribute('name', 'theme-color');
       document.head.appendChild(meta);
     }
-    meta.setAttribute('content', theme === 'dark' ? '#0a0a0b' : '#FBFADD');
+    meta.setAttribute('content', theme === 'dark' ? '#201d2b' : '#faf8f3');
   }, [theme]);
 
   useEffect(() => {

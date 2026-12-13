@@ -46,19 +46,31 @@ export function WorkspacePage() {
   const [sidebarCollapsed, setSidebarCollapsed] = usePanelPreference('ff-workspace-sidebar-collapsed', 1);
   const [explorerOpen, setExplorerOpen] = useState(true);
   const [settledProjectId, setSettledProjectId] = useState<string>();
+  const [loadError, setLoadError] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const loadSeq = useRef(0);
   useKeyboardShortcuts();
   useEffect(() => {
     if (!projectId) return;
     const seq = ++loadSeq.current;
-    setSettledProjectId(undefined);
+    setSettledProjectId(undefined); setLoadError('');
     void usePreviewStore.getState().checkProjectStatus(projectId).catch(() => {});
     Promise.resolve(loadProject(projectId)).then(() => {
       if (loadSeq.current === seq) setSettledProjectId(projectId);
+    }).catch(error => {
+      if (loadSeq.current === seq) {
+        setSettledProjectId(projectId);
+        setLoadError(error instanceof Error ? error.message : 'The project could not be loaded.');
+      }
     });
     return () => { loadSeq.current = seq + 1; clearCurrent(); };
-  }, [projectId, loadProject, clearCurrent]);
+  }, [projectId, loadProject, clearCurrent, loadAttempt]);
 
+  if (loadError) return <div className="workspace-load-error" role="alert">
+    <h1>Could not open your project</h1><p>{loadError}</p>
+    <button type="button" onClick={() => setLoadAttempt(attempt => attempt + 1)}>Try again</button>
+    <a href="/dashboard">Back to projects</a>
+  </div>;
   if (!currentProject || currentProject.id !== projectId) {
     if (!projectId || settledProjectId !== projectId) return <FullPageSpinner label="Loading project..." />;
     return <Navigate to="/dashboard" replace />;
@@ -77,7 +89,7 @@ export function WorkspacePage() {
         {!fullChat && <div className="workspace-content">
           {split && <div className="workspace-compact-hint">Preview is available in its own view on this screen.<button onClick={() => setActiveView('preview')}>Open preview</button></div>}
           <div className="workspace-panel-heading">
-            <div><strong>{activeView === 'code' ? 'Editor' : activeView.charAt(0).toUpperCase() + activeView.slice(1)}</strong></div>
+            <div><strong>{({ code: 'Code editor', files: 'Project files', preview: 'App preview', dependencies: 'Packages', versions: 'Versions', revisions: 'History', generation: 'Generation studio', generator: 'Agent setup', settings: 'Project settings', export: 'Export project', terminal: 'Terminal' } as Record<string, string>)[activeView] ?? 'Workspace'}</strong></div>
             {code && <div><button aria-label="Toggle file explorer" title="Toggle file explorer" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(!explorerOpen)}><PanelLeft size={16} /></button><button aria-label="Toggle terminal panel" title="Toggle terminal panel" aria-pressed={bottomPanelOpen} onClick={() => setBottomPanelOpen(!bottomPanelOpen)}><Terminal size={16} /></button></div>}
           </div>
           <div className="workspace-view">

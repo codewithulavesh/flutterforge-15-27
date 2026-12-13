@@ -20,4 +20,19 @@ describe('engine collaboration controls', () => {
     await user.type(input, 'Keep the existing screen'); await user.click(screen.getByRole('button', { name: /^Send$/ }));
     expect((await screen.findByRole('alert')).textContent).toContain('Network unavailable'); expect((input as HTMLInputElement).value).toBe('Keep the existing screen');
   });
+  it('resumes a paused run with the review direction', async () => {
+    request.mockImplementation(async () => ({ ...approval, status: 'paused', approval: null }));
+    render(<EngineerControls projectId="paused-project" />); const user = userEvent.setup();
+    await user.type(await screen.findByRole('textbox', { name: 'Additional instructions' }), 'Preserve checkout');
+    await user.click(screen.getByRole('button', { name: 'Resume with your direction' }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith('paused-project', 'resume', { instruction: 'Preserve checkout' }));
+    expect(await screen.findByText('Decision sent. Resuming from the saved state.')).toBeTruthy();
+  });
+  it('includes review feedback with the exact approval decision', async () => {
+    render(<EngineerControls projectId="review-project" />); const user = userEvent.setup();
+    await user.type(await screen.findByRole('textbox', { name: 'Additional instructions' }), 'Keep the backup');
+    await user.click(screen.getByRole('button', { name: 'Approve & continue' }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith('review-project', 'resume', { approvalId: 'approval-1', approved: true, instruction: 'Keep the backup' }));
+  });
+
 });

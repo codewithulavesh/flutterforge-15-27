@@ -1,0 +1,47 @@
+[
+  {
+    "name": "contrast",
+    "command": [
+      "node",
+      "--import",
+      "tsx/esm",
+      "research/study/contrast.ts"
+    ],
+    "exit_code": 0,
+    "seconds": 6.7563230991363525
+  },
+  {
+    "name": "audit",
+    "command": [
+      "node",
+      "--import",
+      "tsx/esm",
+      "research/study/audit.ts"
+    ],
+    "exit_code": 0,
+    "seconds": 1.158257007598877
+  },
+  {
+    "name": "lexical_sensitivity",
+    "command": [
+      "node",
+      "--import",
+      "tsx/esm",
+      "research/study/lexical_sensitivity.ts"
+    ],
+    "exit_code": 0,
+    "seconds": 0.8068549633026123
+  },
+  {
+    "name": "export",
+    "command": [
+      "./node_modules/.bin/vitest",
+      "run",
+      "--config",
+      "research/study/vitest.config.ts",
+      "research/study/export.test.ts"
+    ],
+    "exit_code": 1,
+    "seconds": 3.8132898807525635
+  }
+]

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "suite": "FlutterForgeBench",
+  "lane": "agentic",
+  "startedAt": "2026-12-12T17:26:37.399Z",
+  "gitCommit": "ref: refs/heads/main",
+  "node": "v26.3.0",
+  "platform": "darwin-arm64",
+  "model": {
+    "provider": "openai-compatible",
+    "model": "qwen3.5:4b",
+    "baseUrl": "http://127.0.0.1:11434/v1",
+    "fallbacks": [],
+    "reasoningEffort": "none",
+    "credentialConfigured": true
+  },
+  "budget": {
+    "maxWallMs": 360000,
+    "maxModelCalls": 20,
+    "maxToolCalls": 40
+  },
+  "taskIds": [
+    "B001"
+  ],
+  "command": [
+    "--tasks",
+    "research/bench/tasks.json",
+    "--out",
+    "research/agent_runs/smoke_b001",
+    "--only",
+    "B001",
+    "--max-wall-ms",
+    "360000",
+    "--max-model-calls",
+    "20",
+    "--max-tool-calls",
+    "40"
+  ]
+}

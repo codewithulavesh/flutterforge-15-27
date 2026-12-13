@@ -1,0 +1,35 @@
+{
+  "sourceRevision": "30584a6f04277a0a87827d908b41cb22485fa39bd313ae746018c29bf2ae682f",
+  "createdAt": 1797096556582,
+  "compilation": "passed",
+  "blockers": [],
+  "designSignals": [
+    {
+      "file": "lib/app/theme.dart",
+      "message": "Theme file does not set useMaterial3: true."
+    },
+    {
+      "file": "lib/app/theme.dart",
+      "message": "Consider using ColorScheme.fromSeed instead of raw 0xff007BFF."
+    },
+    {
+      "file": "lib/app/theme.dart",
+      "message": "Consider using ColorScheme.fromSeed instead of raw 0xfffaf8f3."
+    },
+    {
+      "message": "No Semantics() usage found. Screen-reader-tested apps are a production requirement."
+    }
+  ],
+  "testFiles": [
+    "test/widget_test.dart"
+  ],
+  "behavior": "requires_review",
+  "visual": "requires_review",
+  "integrations": "requires_review",
+  "nextActions": [
+    "Exercise the primary journey and failure paths; test-file presence alone is not acceptance evidence.",
+    "Inspect the advisory design signals; source patterns do not measure visual quality.",
+    "Inspect phone and desktop previews for hierarchy, spacing, clipping, focus, and readable content.",
+    "Verify reload persistence and connected integrations, or disclose what is local-only or unavailable."
+  ]
+}

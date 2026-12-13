@@ -1,0 +1,1 @@
+Submission-only changes: removed unassigned volume/year and production BibTeX link; suppressed publication copyright assertion; retained journal typography and single-column structure. Official template preserved in prior source folder. Journal website license is CC BY 4.0; supplied class label was CC BY-SA despite linking BY. No acceptance date or DOI invented.

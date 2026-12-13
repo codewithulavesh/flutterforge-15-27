@@ -1,20 +1,19 @@
+import { HowItWorks } from '@/components/landing/HowItWorks';
+import { IndiaFlourish } from '@/components/IndiaFlourish';
 import Navbar2 from '@/components/ui/navbar2';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
-  CalendarCheck,
   Check,
   ChevronDown,
   Mail,
-  Rocket,
-  Star,
+  Code2,
+  Download,
   Users,
 } from 'lucide-react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import Lenis from 'lenis';
-import 'lenis/dist/lenis.css';
+import { motion, useReducedMotion, useScroll, useTransform, useSpring, useMotionValueEvent, type MotionValue } from 'motion/react';
 import { useAuthStore } from '@/stores/auth.store';
 import { HERO_PROMPT_KEY } from '@/utils/landing';
 import { PromptLauncher3 } from '@/components/landing/PromptLauncher3';
@@ -42,13 +41,6 @@ const STATEMENT = [
   'from', 'prompt', 'to', 'production', 'faster.',
 ] as const;
 
-const SMALL_AVATARS = [
-  'photo-1507003211169-0a1dd7228f2d',
-  'photo-1494790108377-be9c29b29330',
-  'photo-1472099645785-5658abf4ff4e',
-  'photo-1438761681033-6461ffad8d80',
-] as const;
-
 const REVIEWS = [
   {
     name: 'Jennifer Walsh',
@@ -73,24 +65,6 @@ const REVIEWS = [
     title: 'CTO @ Acme Corp',
     avatar: 'photo-1564172556663-2bef9580fc44',
     quote: 'FlutterForge gives us a serious head start on every project. It’s the fastest way we’ve found to go from concept to a real, editable Flutter app.',
-  },
-] as const;
-
-const STEPS = [
-  {
-    icon: CalendarCheck,
-    title: 'Describe your idea',
-    body: 'Start with a prompt, a screenshot, or a rough concept. FlutterForge turns it into a clear starting point for your app.',
-  },
-  {
-    icon: Users,
-    title: 'Build with AI agents',
-    body: 'Work alongside specialized agents that generate screens, wire logic, and refine your Flutter project in real time.',
-  },
-  {
-    icon: Rocket,
-    title: 'Preview and ship',
-    body: 'See changes instantly, export clean code, and keep iterating until your app is ready to launch.',
   },
 ] as const;
 
@@ -141,15 +115,15 @@ const FAQ = [
   },
 ] as const;
 
-function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+function Reveal({ children, className = '', delay = 0, slow = false }: { children: ReactNode; className?: string; delay?: number; slow?: boolean }) {
   const reduced = useReducedMotion();
   return (
     <motion.div
       className={className}
-      initial={reduced ? false : { opacity: 0, filter: 'blur(8px)', y: 24 }}
-      whileInView={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
+      initial={reduced ? false : { opacity: 0, y: slow ? 22 : 10 }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: reduced ? 0 : 0.65, delay: reduced ? 0 : delay / 1000, ease: EASE }}
+      transition={{ duration: reduced ? 0 : slow ? 0.95 : 0.38, delay: reduced ? 0 : delay / 1000, ease: EASE }}
     >
       {children}
     </motion.div>
@@ -163,8 +137,8 @@ function Statement() {
       {STATEMENT.map((word, index) => (
         <Fragment key={`${word}-${index}`}>
           <motion.span
-            initial={reduced ? false : { opacity: 0.15, filter: 'blur(8px)' }}
-            whileInView={{ opacity: 1, filter: 'blur(0px)' }}
+            initial={reduced ? false : { opacity: 0.15 }}
+            whileInView={{ opacity: 1 }}
             viewport={{ once: true, amount: 0.8 }}
             transition={{ duration: reduced ? 0 : 0.2, delay: reduced ? 0 : index * 0.035 }}
           >
@@ -200,19 +174,19 @@ function FeaturePhone({ variant }: { variant: 'onboarding' | 'realtime' }) {
       <div className="lv-phone lv-phone-onboarding" aria-hidden="true">
         <span className="lv-phone-notch" />
         <div className="lv-phone-content">
-          <h4>Your Flutter app</h4>
-          <h4>is ready!</h4>
-          <p>Preview, refine, and ship your app from one workspace.</p>
+          <h4>Your next app.</h4>
+          <h4>A clear starting point.</h4>
+          <p>Review your project, try the preview, and refine the details.</p>
           <div className="lv-phone-project">
             <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">
               <path d="M0,60 Q30,40 60,50 T100,30" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="0.5" />
               <path d="M0,55 Q40,35 70,45 T100,25" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="0.5" />
             </svg>
             <div className="lv-phone-project-top">
-              <div><strong>FlutterForge</strong><strong>Project</strong></div>
+              <div><strong>Campus planner</strong><strong>Flutter project</strong></div>
               <Check size={24} aria-hidden="true" />
             </div>
-            <span className="lv-phone-project-foot">APP • 2026 • LIVE</span>
+            <span className="lv-phone-project-foot">ILLUSTRATIVE PROJECT</span>
           </div>
         </div>
       </div>
@@ -224,16 +198,50 @@ function FeaturePhone({ variant }: { variant: 'onboarding' | 'realtime' }) {
       <div className="lv-phone lv-phone-realtime">
         <span className="lv-phone-notch" />
         <div className="lv-phone-content">
-          <div className="lv-phone-search">Search apps...</div>
-          <small>Active builds</small>
-          <strong>24 running</strong>
-          <div className="lv-phone-tags"><span>Preview</span><span>Build</span><span>Ship</span></div>
+          <div className="lv-phone-search">Campus planner</div>
+          <small>Workspace preview</small>
+          <strong>Your next revision</strong>
+          <div className="lv-phone-tags"><span>Preview</span><span>Build</span><span>Export</span></div>
         </div>
       </div>
       <div className="lv-build-status">
-        <span>Build status <i>ⓘ</i></span>
-        <div><strong>All passing</strong><em>✓ 100%</em></div>
+        <span>Illustrated workflow</span>
+        <div><strong>Review each change</strong><em>Iterate</em></div>
       </div>
+    </div>
+  );
+}
+
+function WaveLetter({ letter, index, progress }: {
+  letter: string;
+  index: number;
+  progress: MotionValue<number>;
+}) {
+  const baseline = useTransform(progress, value =>
+    108 + 28 * Math.sin(Math.PI * value) * Math.sin(2.5 * Math.PI * value - index * .48)
+  );
+  const glyph = useRef<SVGTSpanElement>(null);
+  useMotionValueEvent(baseline, 'change', position => {
+    glyph.current?.setAttribute('y', String(position));
+  });
+  return <tspan ref={glyph} y={baseline.get()}>{letter}</tspan>;
+}
+
+function FooterWordmark() {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end end'] });
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 25, mass: 0.8 });
+  const name = 'FlutterForge';
+  return (
+    <div ref={ref} className="home-endmark" aria-hidden="true">
+      <svg viewBox="0 0 500 165" preserveAspectRatio="none" focusable="false">
+        <text x="0" y="108" textLength="500" lengthAdjust="spacingAndGlyphs">
+          {reduced ? name : Array.from(name, (letter, index) =>
+            <WaveLetter key={index} letter={letter} index={index} progress={progress} />
+          )}
+        </text>
+      </svg>
     </div>
   );
 }
@@ -248,9 +256,6 @@ export function LimeLandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [activeReview, setActiveReview] = useState(0);
   const ideaRef = useRef<HTMLInputElement>(null);
-  const stepsRef = useRef<HTMLOListElement>(null);
-  const { scrollYProgress } = useScroll({ target: stepsRef, offset: ['start 70%', 'end 40%'] });
-  const progressHeight = useTransform(scrollYProgress, [0, 1], ['0%', '100%']);
   const workspace = session ? '/dashboard' : '/signup';
   const action = session ? 'Open studio' : 'Get Started';
 
@@ -262,12 +267,6 @@ export function LimeLandingPage() {
     else window.scrollTo({ top: 0, behavior: 'instant' });
     return () => { document.title = title; };
   }, []);
-
-  useEffect(() => {
-    if (reduced) return;
-    const lenis = new Lenis({ autoRaf: true, duration: 1.15, smoothWheel: true, anchors: { offset: -100 } });
-    return () => lenis.destroy();
-  }, [reduced]);
 
   function startWithPrompt(prompt: string) {
     try { sessionStorage.setItem(HERO_PROMPT_KEY, prompt); } catch { /* navigation state carries the prompt */ }
@@ -286,7 +285,7 @@ export function LimeLandingPage() {
   }
 
   return (
-    <div className="lv-page" data-reduced-motion={reduced || undefined}>
+    <div className="lv-page forge-home" data-reduced-motion={reduced || undefined}>
       <a className="lv-skip" href="#lv-main">Skip to main content</a>
 
       <div className="lv-frame lv-frame--top" aria-hidden="true" />
@@ -305,19 +304,17 @@ export function LimeLandingPage() {
         <section id="header-section" className="lv-hero" aria-labelledby="lv-title">
           <div className="lv-hero-bg" aria-hidden="true" />
           <div className="lv-hero-copy">
-            <Reveal>
+            <Reveal slow>
               <div className="india-hero-intro">
-                <svg className="india-flourish" viewBox="0 0 160 40" fill="none" aria-hidden="true">
-                  <path d="M8 34h144M80 32C60 30 42 17 45 8c12 0 25 11 35 24Zm0 0C100 30 118 17 115 8c-12 0-25 11-35 24ZM80 30C70 19 73 7 80 3c7 4 10 16 0 27ZM58 30C39 31 25 24 23 16c15-2 28 5 35 14Zm44 0c19 1 33-6 35-14-15-2-28 5-35 14Z" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
+                <IndiaFlourish />
                 <p>A new chapter for India’s builders</p>
               </div>
               <h1 id="lv-title">
                 <span>Describe your app.</span>
                 <span>Build it in <em>Flutter.</em></span>
               </h1>
-              <p className="forge-hero-description">Generate editable Dart code, try your app in a local preview, and export the project when you’re ready.</p>
               <PromptLauncher3
+                label="App prompt"
                 value={heroIdea}
                 onChange={setHeroIdea}
                 onSubmit={startWithPrompt}
@@ -326,7 +323,7 @@ export function LimeLandingPage() {
               />
             </Reveal>
           </div>
-          <Reveal className="lv-hero-dashboard" delay={80}>
+          <Reveal slow className="lv-hero-dashboard" delay={80}>
             <img
               src={STUDIO_IMAGE}
               srcSet={`/assets/landing/studio-current-800.webp 800w, ${STUDIO_IMAGE} 1280w`}
@@ -350,8 +347,8 @@ export function LimeLandingPage() {
             <Reveal className="lv-bento-primary">
               <article className="lv-card lv-card-lime">
                 <div className="lv-card-copy">
-                  <h2 id="lv-features-title">From Idea to Flutter App</h2>
-                  <p>Describe what you want and FlutterForge builds a real, editable starting point in minutes.</p>
+                  <h2 id="lv-features-title">Turn your idea into a Flutter app</h2>
+                  <p>Describe your screens and workflows. Generate a Flutter project you can inspect, refine, and make your own.</p>
                 </div>
                 <FeaturePhone variant="onboarding" />
               </article>
@@ -359,8 +356,8 @@ export function LimeLandingPage() {
             <Reveal className="lv-bento-secondary" delay={70}>
               <article className="lv-card lv-card-green">
                 <div className="lv-card-copy">
-                  <h3>Live Preview &amp; Iteration</h3>
-                  <p>See changes as you build, test flows instantly, and refine your app with confidence.</p>
+                  <h3>Preview. Review. Refine.</h3>
+                  <p>Run a local preview, review changes, and test the flows that matter before exporting your app.</p>
                 </div>
                 <FeaturePhone variant="realtime" />
               </article>
@@ -368,28 +365,21 @@ export function LimeLandingPage() {
             <div className="lv-bento-pair">
               <Reveal delay={120}>
                 <article className="lv-card lv-card-green lv-card-trust">
-                  <div>
-                    <h3>Built for</h3>
-                    <h3>Builders &amp; Teams</h3>
-                  </div>
-                  <div className="lv-avatar-stack" aria-hidden="true">
-                    {SMALL_AVATARS.map(file => (
-                      <img key={file} src={`${ASSETS}rbp-avatars/${file}.jpg`} alt="" width="48" height="48" loading="lazy" />
-                    ))}
-                    <span>5+</span>
-                  </div>
-                  <p className="lv-rating"><Star size={15} fill="currentColor" aria-hidden="true" /> Loved by early builders</p>
+                  <Users className="lv-team-icon" size={28} aria-hidden="true" />
+                  <h3>Built around your workflow</h3>
+                  <p>Move from a first prototype to a project you can review, improve, and hand over.</p>
+                  <ul className="lv-workflow-labels" aria-label="Ways to work"><li>Prototype</li><li>Review</li><li>Handover</li></ul>
                 </article>
               </Reveal>
               <Reveal delay={180}>
                 <article className="lv-card lv-card-lime lv-card-scale">
                   <div className="lv-card-copy">
-                    <h3>Production Ready</h3>
-                    <p>Clean Flutter code, scalable structure, and a workflow that grows with your product.</p>
+                    <h3>Your code. Your next step.</h3>
+                    <p>Export ordinary Flutter source. Continue in your own editor, run your checks, and prepare your app for release.</p>
                   </div>
                   <div className="lv-scale-stats">
-                    <div><span>🚀</span><strong>Fast Iteration</strong><em>AI</em></div>
-                    <div><span>⚡</span><strong>Live Preview</strong><em>Real-time</em></div>
+                    <div><Code2 size={18} aria-hidden="true" /><strong>Editable source</strong><em>Dart</em></div>
+                    <div><Download size={18} aria-hidden="true" /><strong>Project export</strong><em>Flutter</em></div>
                   </div>
                 </article>
               </Reveal>
@@ -414,7 +404,7 @@ export function LimeLandingPage() {
                   >
                     <img
                       src={`${ASSETS}rbp-avatars/${review.avatar}.jpg`}
-                      alt={review.name}
+                      alt=""
                       width="64"
                       height="64"
                       loading="lazy"
@@ -440,29 +430,7 @@ export function LimeLandingPage() {
           </div>
         </section>
 
-        <section id="features-2" className="lv-how" aria-labelledby="lv-how-title">
-          <div className="lv-how-grid">
-            <div className="lv-how-intro">
-              <h2 id="lv-how-title">How it works</h2>
-              <p>Go from prompt to a working Flutter app with a workflow built for speed, clarity, and <strong>real code</strong>.</p>
-              <Link className="lv-solid-btn lv-accent-btn" to="/agents">Explore agents</Link>
-            </div>
-            <div className="lv-steps-wrap">
-              <div className="lv-step-line" aria-hidden="true"><motion.i style={{ height: reduced ? '100%' : progressHeight }} /></div>
-              <ol className="lv-steps" ref={stepsRef}>
-                {STEPS.map((step, index) => (
-                  <li key={step.title} className={index === STEPS.length - 1 ? 'is-last' : undefined}>
-                    <span className="lv-step-icon"><step.icon size={20} aria-hidden="true" /></span>
-                    <div>
-                      <h3>{step.title}</h3>
-                      <p>{step.body}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
-        </section>
+        <HowItWorks />
 
         <section id="pricing-title" className="lv-pricing" aria-labelledby="lv-pricing-title">
           <div id="pricing" className="lv-anchor" aria-hidden="true" />
@@ -502,7 +470,7 @@ export function LimeLandingPage() {
               <p>Can’t find the answer you’re looking for? Reach out!</p>
               <div className="lv-faq-actions">
                 <Link className="lv-solid-btn" to={workspace}>Get Started</Link>
-                <Link className="lv-outline-btn" to="/agents">Contact Support</Link>
+                <Link className="lv-outline-btn" to="/support">Contact Support</Link>
               </div>
             </Reveal>
             <div className="lv-faq-list">
@@ -569,7 +537,7 @@ export function LimeLandingPage() {
               </div>
               <div>
                 <h3>Company</h3>
-                <Link to="/agents">Help</Link>
+                <Link to="/support">Help</Link>
                 <Link to="/legal/terms">Terms</Link>
                 <Link to="/legal/privacy">Security</Link>
               </div>
@@ -582,6 +550,7 @@ export function LimeLandingPage() {
           </div>
           <p className="lv-copyright">© {new Date().getFullYear()} FlutterForge. All rights reserved.</p>
         </div>
+        <FooterWordmark />
       </footer>
     </div>
   );

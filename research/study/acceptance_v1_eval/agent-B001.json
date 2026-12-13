@@ -1,0 +1,41 @@
+{
+  "label": "agent-B001",
+  "taskId": "B001",
+  "pubgetExit": 0,
+  "acceptance": {
+    "taskId": "B001",
+    "passed": false,
+    "checks": {
+      "boot": {
+        "passed": true,
+        "detail": null
+      },
+      "required_terms": {
+        "passed": false,
+        "detail": "missing: Count"
+      },
+      "input_control": {
+        "passed": false,
+        "detail": "no text field reachable"
+      },
+      "create_and_observe": {
+        "passed": false,
+        "detail": "skipped: no input control"
+      },
+      "layout_390x844": {
+        "passed": true,
+        "detail": null
+      },
+      "layout_1440x900": {
+        "passed": true,
+        "detail": null
+      }
+    }
+  },
+  "testRun": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "errors": []
+  }
+}

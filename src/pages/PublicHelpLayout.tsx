@@ -1,3 +1,4 @@
+import { IndiaFlourish } from '@/components/IndiaFlourish';
 import Navbar2 from '@/components/ui/navbar2';
 import { BrandLogo } from '@/components/BrandLogo';
 import { usePageReveal } from '@/hooks/usePageReveal';
@@ -21,7 +22,7 @@ export function PublicHelpLayout({ title, intro, label, children }: { title: str
     <a className="help-skip" href="#help-main">Skip to content</a>
     <Navbar2 />
     <main id="help-main" tabIndex={-1}>
-      <div className="help-hero">{label && <span className="help-kicker">{label}</span>}<h1>{title}</h1><p>{intro}</p></div>
+      <div className="help-hero"><IndiaFlourish />{label && <span className="help-kicker">{label}</span>}<h1>{title}</h1><p>{intro}</p></div>
       {children}
     </main>
     <footer><Link className="help-brand" to="/"><BrandLogo size={60} variant="wordmark" /></Link><nav aria-label="Legal"><Link to="/legal/privacy">Privacy</Link><Link to="/legal/terms">Terms</Link></nav></footer>

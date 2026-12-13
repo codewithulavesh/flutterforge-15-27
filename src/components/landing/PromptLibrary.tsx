@@ -204,8 +204,8 @@ const CATEGORY_FILMS: Record<string, { filmId: string; poster: string }> = {
   update: { filmId: '01-update', poster: '/films/01-update.jpg' },
   style: { filmId: '02-restyle', poster: '/films/02-restyle.jpg' },
   add: { filmId: '03-add', poster: '/films/03-add.jpg' },
-  fix: { filmId: '04-ship', poster: '/films/04-fix.jpg' },
-  ship: { filmId: '04-ship', poster: '/films/04-ship-export.jpg' },
+  fix: { filmId: '04-ship', poster: '/films/04-ship.jpg' },
+  ship: { filmId: '04-ship', poster: '/films/04-ship.jpg' },
 };
 
 function CategoryFilm({ category }: { category: PromptCategory }) {
@@ -217,7 +217,7 @@ function CategoryFilm({ category }: { category: PromptCategory }) {
     <div className="agents-film-feature" style={{ '--film-accent': film.accent } as CSSProperties}>
       <div className="agents-film-feature-bar">
         <span><BrandLogo size={18} alt="" /> FlutterForge</span>
-        <span>{film.num} / 04 · {film.duration} · Live capture</span>
+        <span>{film.num} / 04 · {film.duration} · Illustrated guide</span>
       </div>
       <button
         type="button"

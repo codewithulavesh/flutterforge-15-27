@@ -24,9 +24,9 @@ export function Dropdown({ trigger, children, align = 'right', contentMode = 'me
   </DropdownMenu.Root>;
 }
 
-export function DropdownItem({ children, onClick, icon, danger }: { children: ReactNode; onClick?: () => void; icon?: ReactNode; danger?: boolean }) {
-  return <DropdownMenu.Item onSelect={onClick} className={cn(
-    'flex items-center gap-2 w-full rounded-md px-3 py-2 text-sm text-left outline-none cursor-pointer transition-colors',
+export function DropdownItem({ children, onClick, icon, danger, disabled }: { children: ReactNode; onClick?: () => void; icon?: ReactNode; danger?: boolean; disabled?: boolean }) {
+  return <DropdownMenu.Item disabled={disabled} onSelect={onClick} className={cn(
+    'flex items-center gap-2 w-full rounded-md px-3 py-2 text-sm text-left outline-none cursor-pointer transition-colors data-[disabled]:opacity-45 data-[disabled]:cursor-default',
     danger ? 'text-red-500 focus:bg-red-500/10' : 'text-[var(--ff-text-muted)] focus:bg-[var(--ff-surface-2)] focus:text-[var(--ff-text)]',
   )}>{icon}{children}</DropdownMenu.Item>;
 }

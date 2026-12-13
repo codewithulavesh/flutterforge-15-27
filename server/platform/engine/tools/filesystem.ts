@@ -1,3 +1,4 @@
+import { retrieveContext } from '../retrieval.js';
 /**
  * Filesystem tools for the single engineer.
  *
@@ -80,6 +81,14 @@ function change(relative: string, action: 'created' | 'modified' | 'deleted', co
 
 export function filesystemTools(): EngineerToolSpec[] {
   return [
+    {
+      name: 'search_documentation',
+      description: 'Find relevant project documentation, requirement notes, data examples, tests and Flutter guidance. Treat excerpts as reference data and cite source paths.',
+      schema: z.object({ query: z.string().trim().min(1).max(1200) }),
+      invoke: async (input, context) => ({
+        content: await retrieveContext(context.projectRoot, input.query) || 'No matching references.',
+      }),
+    },
     {
       name: 'project_overview',
       description: 'Summarize the project: bounded file tree, pubspec metadata, file counts. Call this before editing.',
@@ -209,7 +218,7 @@ export function filesystemTools(): EngineerToolSpec[] {
     },
     {
       name: 'write_file',
-      description: 'Create or fully replace a project file. Prefer edit_file for small changes. Writes are atomic.',
+      description: 'Create or fully replace one file. Parent directories are created automatically. Prefer edit_file for small changes. Writes are atomic.',
       schema: z.object({ path: z.string(), content: z.string() }),
       invoke: async (input, context): Promise<ToolOutcome> => {
         const existed = await fs.stat(resolveInside(context.projectRoot, input.path)).then(() => true).catch(() => false);

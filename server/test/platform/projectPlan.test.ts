@@ -62,8 +62,8 @@ test('milestone runs persist verified progress, reject stale edits, and retry th
   let gatePasses = false, calls = 0;
   const options = { db, dataDir, checkpointer,
     model: { invoke: async (messages: any[]) => {
-      const objective = [...messages].reverse().find(message => message._getType() === 'human');
-      if (calls++ === 0) assert.match(objective.text, /Navy and lime/);
+      const objective = messages.filter(message => message._getType() === 'human').map(message => message.text).join('\n');
+      if (calls++ === 0) assert.match(objective, /Navy and lime/);
       return new AIMessage('Ready for verification');
     } } as any,
     context: (base: any) => ({ ...base, verify: async () => ({ passed: gatePasses, summary: gatePasses ? 'Flutter gates passed' : 'A widget test failed', diagnostics: [], evidence: ['fixture'], errorCount: gatePasses ? 0 : 1, warningCount: 0, at: Date.now() }) }),

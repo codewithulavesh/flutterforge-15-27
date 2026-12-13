@@ -89,7 +89,8 @@
 .workspace-shell .workspace-workflow { position:relative; }
 .workspace-shell .engine-preview-toolbar { flex-wrap:wrap; gap:6px; }
 .workspace-shell .engine-preview-toolbar button:disabled { opacity:.4; cursor:not-allowed; }
-.workspace-shell .workspace-chat-page { display:flex; }
+.workspace-shell .workspace-chat-page { display:flex; flex-direction:column; }
+.workspace-shell .workspace-chat-page > .engine-builder { flex:1; min-width:0; width:100%; }
 @media(max-width:639px) {
  .workspace-shell .workspace-sidebar nav { scrollbar-width:thin; }
  .workspace-shell .workspace-sidebar nav button { min-width:54px; min-height:48px; flex-direction:column; gap:4px; }

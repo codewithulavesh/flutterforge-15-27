@@ -16,6 +16,7 @@
 .lv-page .lv-header-cta .lv-ref-cta-icon { color: #fff; width: 32px; flex-basis: 32px; }
 .lv-page .lv-hero-bg { inset: 0; height: 100%; border-radius: 0; transform: none; background: radial-gradient(ellipse 85% 30% at 50% 6%, #ed985d 0%, #f3bc9270 70%, transparent 100%), radial-gradient(ellipse 95% 40% at 50% 30%, #c9c9ed 0%, #e7e6f180 65%, transparent 100%), #faf8f3; }
 .lv-page .lv-hero-copy { padding-top: 140px; }
+.forge-home .lv-hero-copy { padding-top: 120px; }
 .lv-page .lv-hero h1 { font-family: var(--forge-editorial); font-size: clamp(46px, 6.4vw, 82px); font-weight: 400; letter-spacing: -.045em; line-height: 1.08; }
 .lv-page .lv-hero h1 em { color: #514276; }
 .lv-page .forge-hero-description { color: #514d60; max-width: 540px; }
@@ -29,7 +30,7 @@
 .lv-page .pl3-chip { border-radius: 999px; background: #faf8f3c9; color: #514d60; }
 .lv-page .pl3-chip::before { color: #a35a30; }
 .lv-page .pl3-chip:hover { background: #e8e3f3; border-color: #8d7da9; }
-.lv-page .lv-hero-dashboard { margin-top: 64px; }
+.forge-home .lv-hero-dashboard { margin-top: clamp(2rem, 4vw, 3.5rem); }
 .lv-page .lv-logo-word span { color: #736a7b; }
 .lv-page .lv-logo-track img, .lv-page .lv-testimonial-logos img { filter: none; }
 .lv-page :is(.lv-statement,.lv-testimonials h2,.lv-how h2,.lv-pricing h2,.lv-faq h2,.lv-footer-cta h2) { font-family: var(--forge-editorial); font-weight: 400; letter-spacing: -.035em; }
@@ -52,7 +53,7 @@
 .lv-page .lv-footer-cta h2 { margin-left: 0; }
 .lv-page .lv-footer-base { background: #ebe6f2; }
 .lv-page.lv-products .lv-hero { padding-bottom: 280px; }
-.lv-page.lv-products .lv-hero-bg { background: linear-gradient(180deg,#faf8f3 35%,#faf8f300 78%), url('/assets/landing/products-india.webp') right bottom / auto 620px no-repeat, #faf8f3; }
+.lv-page.lv-products .lv-hero-bg { background: linear-gradient(180deg,var(--hero-edge) 35%,#faf8f300 78%), url('/assets/landing/products-india.webp') right bottom / auto 620px no-repeat, #faf8f3; }
 .lv-page.lv-products .lv-hero .lv-outline-btn { color: #292737; }
 .public-help .help-bar { background: #faf8f3f2; }
 .public-help .help-bar nav a { color: #666173; }
@@ -78,6 +79,7 @@
 @media(max-width: 640px) {
   .lv-page .lv-header { height: 72px; padding-inline: 20px; }
   .lv-page .lv-hero-copy { padding-top: 112px; }
+  .forge-home .lv-hero-copy { padding-top: 96px; }
   .lv-page .lv-hero h1 { font-size: clamp(43px,11vw,62px); }
   .india-hero-intro p { font-size: 10px; letter-spacing: .1em; }
   .lv-page .lv-footer-cta-inner { padding-bottom: 220px; }
@@ -137,3 +139,73 @@
 .public-help form :is(input,textarea):focus { border-color: var(--india-indigo); box-shadow: 0 0 0 3px #51427620; }
 .public-help .help-contact a, .public-help .help-contact > svg { color: var(--india-indigo); }
 .public-help summary::after { color: var(--india-indigo); }
+
+/* Feature cards: editorial hierarchy and concrete product capabilities. */
+.lv-page .lv-features .lv-card-copy { text-align:left; }
+.lv-page .lv-features :is(h2,h3) { font-family:var(--forge-editorial); font-weight:400; line-height:1.15; letter-spacing:-.025em; }
+.lv-page .lv-features .lv-card p { font-size:16px; line-height:1.65; opacity:1; color:var(--india-muted); }
+.lv-page .lv-bento-primary .lv-card-copy { margin-bottom:32px; }
+.lv-page .lv-bento-secondary .lv-card-copy { max-width:260px; }
+.lv-page .lv-bento-secondary .lv-card h3 { white-space:normal; font-size:30px; }
+.lv-page .lv-card-trust { align-items:flex-start; text-align:left; background:var(--india-surface); }
+.lv-team-icon { color:var(--india-indigo); margin-bottom:20px; }
+.lv-workflow-labels { display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:24px 0 0; }
+.lv-workflow-labels li { border:1px solid var(--india-line);border-radius:999px;padding:7px 12px;font-size:13px;color:var(--india-indigo); }
+.lv-page .lv-features .lv-card-scale { text-align:left; background:#f3eee7; }
+.lv-page .lv-features .lv-scale-stats > div { background:var(--india-surface);border:1px solid var(--india-line);padding:14px; }
+.lv-page .lv-scale-stats svg,.lv-page .lv-scale-stats em { color:var(--india-indigo); }
+.lv-page .lv-features .lv-phone-content p { font-size:13px;line-height:1.5; }
+.lv-page .lv-phone-onboarding h4 { font-family:var(--forge-editorial);font-size:28px; }
+.lv-page .lv-phone-project-top strong+strong { margin-top:5px;font-size:12px;font-weight:400; }
+.lv-page .lv-phone-content > strong { font-size:18px; }
+.lv-page .lv-build-status strong { font-size:14px; }
+@media(max-width:767px) { .lv-page .lv-bento-secondary .lv-card-copy { max-width:100%; }.lv-page .lv-realtime-visual { align-self:center; } }
+
+/* Carry the hero colour through the navigation and the space above inset heroes. */
+.forge-home {
+  --hero-edge: linear-gradient(90deg, #f4d4b9, #ed985d 50%, #f4d4b9);
+}
+.forge-home .lv-hero-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 160px;
+  background: var(--hero-edge);
+  mask-image: linear-gradient(black, transparent);
+}
+.lv-products { --hero-edge: var(--india-paper); }
+.public-help, .ff-agents { --hero-edge: #faf3e8; }
+.public-help:not([data-route='/docs']):not([data-route='/resources']):not([data-route='/support']):not([data-route='/whats-new']) {
+  --hero-edge: #f4d4b9;
+}
+.public-help.public-help, .ff-agents.ff-agents {
+  background: linear-gradient(to bottom, var(--hero-edge) 180px, var(--india-paper) 520px);
+}
+.ff-agents .agents-header,
+.ff-agents .agents-header nav,
+.ff-agents .agents-dock { background: var(--hero-edge); }
+
+/* Let the route surface show through the header, including its gutters. */
+:is(.lv-page, .public-help) .ff-navbar2 .ff-navbar-card {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.public-help main { padding-top: 0; }
+.public-help .help-hero,
+.ff-agents .agents-hero {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.public-help .help-hero::before,
+.ff-agents .agents-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--hero-edge), transparent 38%);
+}

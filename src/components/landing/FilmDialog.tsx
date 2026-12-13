@@ -34,7 +34,7 @@ export function FilmDialog({ film, poster, onClose }: { film: Film; poster?: str
     >
       <div className="agents-film-dialog-shell" style={{ '--film-accent': film.accent } as CSSProperties}>
         <header>
-          <p>{film.num} / 04 · {film.duration} · Live capture</p>
+          <p>{film.num} / 04 · {film.duration} · Illustrated guide</p>
           <h2 id={`film-dialog-title-${film.id}`}>{film.title}</h2>
           <button type="button" onClick={() => dialogRef.current?.close()} aria-label="Close film">
             <X size={18} />
@@ -42,8 +42,8 @@ export function FilmDialog({ film, poster, onClose }: { film: Film; poster?: str
         </header>
         <video ref={videoRef} src={film.src} poster={poster ?? film.poster} controls playsInline preload="metadata" />
         <footer>
-          <span>Nova · disposable test project</span>
-          <span>Captured in the live workspace</span>
+          <span>FlutterForge · Workflow guide</span>
+          <span>Illustrated animation · No audio</span>
         </footer>
       </div>
     </dialog>,

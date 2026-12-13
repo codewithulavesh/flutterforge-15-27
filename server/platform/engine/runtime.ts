@@ -1,3 +1,4 @@
+import { EngineerInbox } from './inbox.js';
 import { specTables, getSpec, saveSpec, saveSpecInput, milestoneInput, claimMilestone, finishMilestone, type MilestoneClaim } from './productSpec.js';
 import type { z } from 'zod';
 import { loadGeneratorSettings, projectSkillContext } from './generatorSettings.js';
@@ -7,6 +8,7 @@ import type { ExecutionMode } from './executionMode.js';
 import { generateProjectPlan, type PlanInput } from './plan.js';
 import { runImages, validateInputImages } from './inputImages.js';
 import { EngineerPreview } from './preview.js';
+import { PostgresEngineAdmission } from './postgresAdmission.js';
 import { EngineAdmission, admissionLimits, type AdmissionLimits } from './admission.js';
 import { FlutterVisualEditor, type VisualEdit, type VisualMutation } from '../visualEditor/service.js';
 import path from 'node:path';
@@ -56,12 +58,15 @@ export class EngineerRuntime {
   private readonly visualEditors = new Map<string, { editor: FlutterVisualEditor; preview: EngineerPreview; abort: AbortController }>();
   private readonly active = new Map<string, { abort: AbortController; done: Promise<void> }>();
   private planModel?: BaseChatModel;
-  private readonly admission: EngineAdmission;
+  private readonly admission: EngineAdmission | PostgresEngineAdmission;
   private graph!: ReturnType<typeof createEngineerGraph>;
   private saver!: BaseCheckpointSaver;
   readonly registry: EngineerToolRegistry;
   private constructor(private readonly options: RuntimeOptions) {
-    this.admission = new EngineAdmission(options.db, options.admissionLimits ?? admissionLimits());
+    const limits = options.admissionLimits ?? admissionLimits();
+    this.admission = process.env.FLUTTERFORGE_PLATFORM_DB_DRIVER === 'postgres'
+      ? new PostgresEngineAdmission(process.env.FLUTTERFORGE_PLATFORM_DB_PG_URL ?? '', limits)
+      : new EngineAdmission(options.db, limits);
     this.events = new EngineEventBus(options.db);
     this.registry = options.registry ?? createEngineerToolRegistry(options.db);
   }
@@ -82,7 +87,14 @@ export class EngineerRuntime {
     const pool = config ? new ServerKeyPool(config.apiKeys ?? [config.apiKey]) : undefined;
     const model = options.model ?? createEngineerModel(config!, self.registry.langchainTools(), pool);
     self.planModel = options.planModel ?? options.specialistModel ?? (config && !options.model ? createEngineerModel(config, [], pool, 4096) : undefined);
-    self.graph = createEngineerGraph({ registry: self.registry, model, checkpointer: self.saver,
+    self.graph = createEngineerGraph({
+      modelForRun: config && !options.model ? (effort, localModel) => createEngineerModel({ ...config,
+        ...(localModel ? { provider: 'openai-compatible' as const, model: localModel, baseUrl: 'http://127.0.0.1:11434/v1', apiKey: 'local', apiKeys: ['local'], fallbackModels: [], headers: {} } : {}),
+        reasoningEffort: effort || config.reasoningEffort,
+      }, self.registry.langchainTools(), localModel ? undefined : pool) : undefined,
+      registry: self.registry, model, checkpointer: self.saver,
+      localFallback: options.model ? undefined : process.env.FLUTTERFORGE_OLLAMA_FALLBACK?.trim(),
+      localModel: options.model ? undefined : process.env.FLUTTERFORGE_OLLAMA_MODEL?.trim(),
       contextFor: id => { const context = self.contexts.get(id); if (!context) throw new Error('No active execution context.'); return context; } });
     return self;
   }
@@ -157,7 +169,7 @@ export class EngineerRuntime {
     const latest = await this.options.db.get<{ payload_json: string }>("SELECT payload_json FROM engine_events WHERE thread_id = ? AND run_id = ? AND type IN ('status', 'failed', 'cancelled') ORDER BY seq DESC LIMIT 1", row.id, row.run_id);
     const event = latest ? JSON.parse(latest.payload_json) : null;
     return { threadId: row.id, runId: row.run_id, status: row.lease && row.expires < Date.now() ? 'interrupted' : row.status === 'reasoning' ? event?.status ?? row.status : row.status,
-      executionMode: state.executionMode ?? 'build', objective: state.objective, summary: state.finalSummary, error: row.status === 'failed' ? event?.message ?? state.error : state.runId === row.run_id ? state.error : null, changedFiles: state.changedFiles ?? [],
+      executionMode: state.executionMode ?? 'build', objective: state.objective, summary: state.finalSummary, error: this.events.persistenceFailed(row.id) ? 'Execution history could not be saved. Check storage availability before continuing.' : row.status === 'failed' ? event?.message ?? state.error : state.runId === row.run_id ? state.error : null, changedFiles: state.changedFiles ?? [],
       preview: this.previews.get(row.id)?.status() ?? null, verification: state.verification, lastVerifiedCheckpoint: state.lastVerifiedCheckpoint ?? null, specialistReports: state.runId === row.run_id ? state.specialistReports ?? [] : [], usage: state.usage, approval: state.approvalRequest, approvalHistory: state.approvalHistory ?? [], interrupts };
   }
   async plan(identity: RuntimeIdentity, input: PlanInput, signal?: AbortSignal) {
@@ -200,7 +212,7 @@ export class EngineerRuntime {
     ].filter(Boolean).join('\n');
     return this.start(identity, prompt, input.files, {}, undefined, input.images, { revision: snapshot.revision, index: next.index });
   }
-  async start(identity: RuntimeIdentity, prompt: string, files: Array<{ path: string; content: string }> = [], budgets: Partial<EngineBudgetLimits> = {}, specialists?: SpecialistRole[], images: string[] = [], milestone?: MilestoneClaim, executionMode: ExecutionMode = 'build') {
+  async start(identity: RuntimeIdentity, prompt: string, files: Array<{ path: string; content: string }> = [], budgets: Partial<EngineBudgetLimits> = {}, specialists?: SpecialistRole[], images: string[] = [], milestone?: MilestoneClaim, executionMode: ExecutionMode = 'build', localModel = '', reasoningEffort?: 'low' | 'medium' | 'high') {
     if (!['chat', 'build'].includes(executionMode)) throw new ValidationError('Use the explicit plan endpoint for Plan mode.');
     if (specialists?.length) throw new ValidationError('Specialist delegation is no longer supported. Use Plan mode or the single engineer.');
     validateInputImages(images);
@@ -246,7 +258,7 @@ export class EngineerRuntime {
       }
       if (executionMode === 'build') await context.checkpoints.create('Before execution');
       return { messages: [...((existing.values.pendingToolCalls ?? []) as Array<{ id: string; name: string }>).map(call => new ToolMessage({ tool_call_id: call.id, name: call.name, content: 'Previous execution ended; this pending call was not executed.' })), new HumanMessage({ content: prompt, id: 'request:' + context.runId })], inputImageCount: images.length, milestoneRun: !!milestone, objective: prompt, threadId: id, runId: context.runId,
-        executionMode, tenantId: identity.tenantId, actor: identity.actor,
+        executionMode, localModelPreference: localModel, reasoningEffort: reasoningEffort ?? '', tenantId: identity.tenantId, actor: identity.actor,
         project: { projectId: identity.projectId, root: context.projectRoot, framework: 'flutter', targets: ['web'] },
         specialists: [], specialistReports: new Overwrite([]),
         startedAt: Date.now(), budget, usage: new Overwrite(emptyUsage), changedFiles: new Overwrite([]), diagnostics: new Overwrite([]),
@@ -380,7 +392,7 @@ export class EngineerRuntime {
     let timedOut = false;
     let deadline = setTimeout(() => { timedOut = true; abort.abort(); }, maxWallMs);
     let pause = false;
-    const queued: string[] = [];
+    const inbox = new EngineerInbox(this.options.db, id);
     try {
       await this.events.prime(id);
       const root = path.join(this.options.dataDir, 'engine', 'projects', id);
@@ -399,7 +411,7 @@ export class EngineerRuntime {
         sandbox, signal: abort.signal, preview: createPreviewPort(null), memory: new ProjectMemoryStore(this.options.db, identity.tenantId),
         database: createEmptyDatabasePort(), artifacts: createArtifactPort(this.options.dataDir, id),
         checkpoints: createCheckpointPort(this.options.dataDir, id, root), browser: new LazyBrowser(abort.signal),
-        verify: async () => verifyWorkspace(context!), takeInstructions: () => queued.splice(0), cancelled: () => abort.signal.aborted,
+        verify: async () => verifyWorkspace(context!), takeInstructions: () => inbox.take(), instructionReceipts: () => inbox.receipts(), cancelled: () => abort.signal.aborted,
         paused: () => pause, emit: event => this.events.publish(id, runId, JSON.parse(redact(JSON.stringify(event)))) };
       context.preview = preview.bind(context);
       context.verify = async () => {
@@ -419,11 +431,8 @@ export class EngineerRuntime {
         const row = await this.row(identity);
         pause = row.pause === 1;
         if (row.status === 'cancelled') abort.abort();
-        const rows = await this.options.db.all<{ id: number; content: string }>('SELECT id, content FROM engineer_instructions WHERE thread_id = ? ORDER BY id', id);
-        if (rows.length) {
-          queued.push(...rows.map(r => r.content));
-          await this.options.db.run('DELETE FROM engineer_instructions WHERE thread_id = ? AND id <= ?', id, rows.at(-1)!.id);
-        }
+        const checkpoint = await this.graph.getState({ configurable: { thread_id: id } });
+        await inbox.poll(checkpoint.values.messages ?? []);
       };
       await poll();
       heartbeat = setInterval(() => { void poll().catch(() => abort.abort()); }, 1000);
@@ -464,6 +473,7 @@ export class EngineerRuntime {
       const result = await this.graph.invoke(graphInput, { configurable: { thread_id: id }, recursionLimit: DEFAULT_BUDGET.recursionLimit,
         signal: abort.signal, tags: ['flutterforge', 'single-engineer'], metadata: { projectId: identity.projectId, threadId: id, runId } });
       const snapshot = await this.graph.getState({ configurable: { thread_id: id } });
+      await inbox.poll(snapshot.values.messages ?? []);
       const interrupted = snapshot.tasks.some(t => (t.interrupts?.length ?? 0) > 0);
       const status = timedOut ? 'failed' : interrupted ? (result.approvalRequest ? 'awaiting_approval' : 'paused') : result.status;
       const detail = timedOut ? 'Execution exceeded its wall-clock budget.' : result.error || result.verification?.summary || result.finalSummary || status;
@@ -488,7 +498,9 @@ export class EngineerRuntime {
       await context?.browser.close().catch(() => undefined);
       await context?.sandbox.dispose?.().catch(() => undefined);
       this.contexts.delete(id);
-      try { await this.events.flush(); } finally {
+      try { await this.events.flush(id); } catch {
+        await this.options.db.run("UPDATE engineer_threads SET status = 'failed' WHERE id = ? AND lease = ?", id, lease);
+      } finally {
         try { await this.options.db.run('UPDATE engineer_threads SET lease = NULL, expires = 0 WHERE id = ? AND lease = ?', id, lease); }
         finally { await this.admission.release(id, lease); }
       }
@@ -538,5 +550,6 @@ export class EngineerRuntime {
     await this.events.flush();
     const saver = this.saver as BaseCheckpointSaver & { end?: () => Promise<void>; db?: { close: () => void } };
     await saver.end?.(); saver.db?.close();
+    if (this.admission instanceof PostgresEngineAdmission) await this.admission.close();
   }
 }

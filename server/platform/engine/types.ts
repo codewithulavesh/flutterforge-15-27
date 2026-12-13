@@ -279,6 +279,8 @@ export interface ToolContext {
   verify: () => Promise<EngineVerification>;
   /** Instructions submitted mid-run; reading them clears the queue. */
   takeInstructions: () => string[];
+  /** Receipts are acknowledged only after the instruction message is checkpointed. */
+  instructionReceipts?: () => number[];
   /** True when the user requested cancellation for this run. */
   cancelled: () => boolean;
   paused?: () => boolean;
@@ -354,6 +356,8 @@ export interface EngineerModelConfig {
   headers: Record<string, string>;
   timeoutMs: number;
   maxRetries: number;
+  /** Optional provider reasoning control for local OpenAI-compatible models. */
+  reasoningEffort?: string;
 }
 
 export interface EngineerRuntimeOptions {

@@ -41,6 +41,9 @@ function snapshotProjectFiles(files: ProjectFile[]): Record<string, { content: s
 
 export interface SendMessageOptions {
   executionMode?: 'chat' | 'build';
+  /** Optional Ollama model for this run; empty uses the server default. */
+  localModel?: string;
+  reasoningEffort?: 'low' | 'medium' | 'high';
   /** Explicit initial-generation flag (wizard/first prompt). Falls back to heuristics when omitted. */
   isInitialGeneration?: boolean;
   /** Watch the auto-built preview and auto-repair on build failure. Default true. */
@@ -602,7 +605,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const result = await executeEngineer(request, {
         projectId, projectName: project.name,
         files: get().files.filter(file => !file.is_directory).map(({ path, content }) => ({ path, content })),
-      }, { executionMode: opts?.executionMode, signal: opts?.signal, images: opts?.images, onProgress, onToken: opts?.onToken,
+      }, { executionMode: opts?.executionMode, localModel: opts?.localModel, reasoningEffort: opts?.reasoningEffort, signal: opts?.signal, images: opts?.images, onProgress, onToken: opts?.onToken,
         onEvent: event => opts?.onEvent?.(event),
         onEngineEvent: event => { if (event.type === 'file') void get().loadFiles(projectId); }, onFile: file => opts?.onFile?.(file) });
       const changes: FileChange[] = result.files.map(file => ({ path: file.path, action: file.action ?? 'modified', content: file.content }));

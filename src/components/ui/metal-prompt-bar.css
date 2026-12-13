@@ -1,0 +1,35 @@
+.metal-prompt-bar {width:100%;min-width:0;padding:12px;border:1px solid var(--ff-border);border-radius:22px;background:var(--ff-surface);color:var(--ff-text);box-shadow:0 8px 28px -18px #29273740;}
+.metal-prompt-bar:focus-within {border-color:var(--ff-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--ff-primary) 12%,transparent);}
+.metal-prompt-bar textarea {display:block;box-sizing:border-box;width:100%;min-height:40px;max-height:240px;padding:6px 4px;resize:none;border:0;background:transparent;color:inherit;font:inherit;font-size:15px;line-height:24px;outline:none;overflow-y:auto;}
+.metal-prompt-bar textarea::placeholder {color:var(--ff-text-muted);}
+.metal-prompt-footer {display:flex;align-items:flex-end;gap:10px;margin-top:10px;}
+.metal-prompt-controls {display:flex;flex:1;flex-wrap:wrap;gap:6px;min-width:0;align-items:center;}
+.metal-chip,.metal-prompt-controls select,.metal-prompt-controls .metal-model,.metal-prompt-controls .chat-tools-trigger {max-width:100%;min-height:36px;padding:6px 10px;border:1px solid var(--ff-border);border-radius:999px;background:var(--ff-surface);color:var(--ff-text);font:inherit;font-size:12px;}
+.metal-send-ring {display:inline-flex;flex:0 0 auto;padding:3px;border-radius:50%;background:conic-gradient(from 35deg,#c88b5e,#f7e6d1,#74618e,#e8e3f3,#cf9d74,#fff3db,#74618e,#c88b5e);box-shadow:0 0 16px -7px #c88b5e;}
+.metal-send-ring button {display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:var(--ff-surface);color:var(--ff-text);cursor:pointer;transition:transform .15s;}
+.metal-send-ring button:active {transform:scale(.94);}
+.metal-prompt-bar button:disabled,.metal-prompt-bar select:disabled {opacity:.5;cursor:not-allowed;}
+.metal-prompt-bar :is(button,select):focus-visible {outline:2px solid var(--ff-primary);outline-offset:3px;}
+.metal-prompt-controls select {min-width:0;max-width:170px;text-overflow:ellipsis;}
+.metal-prompt-controls .metal-effort {max-width:130px;}
+.metal-prompt-bar[data-preset='gold'] .metal-send-ring {background:conic-gradient(#9b682e,#fff0c9,#b97e34,#fff0c9,#9b682e);}
+.metal-prompt-bar[data-preset='silver'] .metal-send-ring {background:conic-gradient(#737b8d,#fff,#8b92a0,#e9edf5,#737b8d);}
+@media(max-width:640px) {.metal-prompt-bar textarea {font-size:16px;}.metal-prompt-controls select,.metal-prompt-controls .metal-model,.metal-chip,.metal-prompt-controls .chat-tools-trigger {min-height:44px;}.metal-send-ring button {width:40px;height:40px;}}
+@media(prefers-reduced-motion:reduce) {.metal-prompt-bar * {transition:none!important;}}
+
+/* Narrow panels and phones: controls take their own row, send stays reachable. */
+@media(max-width:640px) {
+  .metal-prompt-footer {flex-wrap:wrap}
+  .metal-prompt-controls {flex:1 1 100%;order:1}
+  .metal-send-ring {order:2;margin-inline-start:auto}
+  .metal-prompt-controls .metal-model {flex:1 1 150px}
+  .metal-prompt-controls select {flex:1 1 110px}
+}
+@container (max-width:520px) {
+  .metal-prompt-footer {flex-wrap:wrap}
+  .metal-prompt-controls {flex:1 1 100%;order:1}
+  .metal-send-ring {order:2;margin-inline-start:auto}
+  .metal-prompt-controls .metal-model {flex:1 1 150px}
+  .metal-prompt-controls select {flex:1 1 110px}
+}
+.metal-prompt-controls .metal-model-refresh {padding-inline:9px}

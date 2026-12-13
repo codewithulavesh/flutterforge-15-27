@@ -72,12 +72,12 @@ describe('Prompt library', () => {
     Reflect.deleteProperty(document, 'execCommand');
   });
 
-  it('keeps a matching live film at the top of each section', () => {
+  it('keeps a matching illustrated film at the top of each section', () => {
     render(<PromptHarness />);
-    expect(screen.getByRole('button', { name: 'Play the Update film, 0:23' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Play the Restyle film, 0:16' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Play the Add film, 0:21' })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Play the Fix & Ship film, 0:19' })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Play the Update film, 0:12' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Play the Restyle film, 0:12' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Play the Add film, 0:12' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Play the Fix & Ship film, 0:12' })).toHaveLength(2);
   });
 
   it('opens a section film in the player dialog', async () => {
@@ -87,9 +87,9 @@ describe('Prompt library', () => {
       value: function (this: HTMLDialogElement) { this.open = true; },
     });
     render(<PromptHarness />);
-    await user.click(screen.getByRole('button', { name: 'Play the Update film, 0:23' }));
+    await user.click(screen.getByRole('button', { name: 'Play the Update film, 0:12' }));
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveAttribute('open');
-    expect(dialog).toHaveTextContent('01 / 04 · 0:23 · Live capture');
+    expect(dialog).toHaveTextContent('01 / 04 · 0:12 · Illustrated guide');
   });
 });

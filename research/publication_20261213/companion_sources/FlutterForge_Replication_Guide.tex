@@ -1,0 +1,28 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=25mm]{geometry}
+\usepackage{lmodern,xcolor,hyperref}
+\definecolor{ink}{HTML}{153D50}
+\hypersetup{colorlinks=true,urlcolor=ink}
+\setlength{\parindent}{0pt}\setlength{\parskip}{8pt}
+\setlength{\emergencystretch}{3em}
+\begin{document}
+{\small FLUTTERFORGE RESEARCH\hfill 13 December 2026}\par
+\hrule\vspace{6mm}
+{\Large\bfseries\color{ink}Replication guide}\par
+Artifact layout: publication\_20261213 contains snapshot, results, analysis, audit, protocol, literature and manuscript directories. The snapshot includes the relevant TypeScript implementation, task corpus, historical projects and package-lock.json. Installed dependencies and credentials are excluded.
+
+1. Verify every path and SHA-256 digest against audit/snapshot\_manifest.json. The base commit is b127fefb42e8fc72d6d076e21636e6c8842d9389, but captured working-tree files, rather than that commit alone, define the evaluated revision.
+
+2. Recompute recorded statistics from the artifact root: python3 analysis/reproduce.py. This uses the Python standard library and writes results/summary.json. Expected counts: 150 tasks, 30 families, 136 versus 100 lexical passes, difference 0.24 and family-bootstrap interval [0.1555555556, 0.3237410072].
+
+3. In snapshot, install the locked dependencies with npm ci using a compatible Node.js version (recorded Node 26.3.0). Run node --import tsx/esm research/study/contrast.ts and research/study/audit.ts separately, redirecting JSONL stdout to fresh result paths. Run research/study/lexical\_sensitivity.ts for the exact-identity sensitivity. These scripts emit source; they do not invoke a model.
+
+4. Run ./node\_modules/.bin/vitest run --config research/study/vitest.config.ts from snapshot. Two tests cover export regression and 24 retained-project archive trials. study/export.json is regenerated. Compare content rather than demanding identical compression timings.
+
+5. Historical web build and headless probe logs reside in snapshot/research/study/checks. These are retained observations, not fresh builds. Re-execution requires Flutter, its cache, dependencies and operating-system permissions. The included counter contract has not been executed and requires a task-specific UI adapter; it is not evidence of application correctness.
+
+6. Rebuild manuscript: pdflatex main.tex; bibtex main; pdflatex main.tex; pdflatex main.tex in manuscript using a current TeX Live installation. The source includes a small compatibility command and submission-only metadata adjustments documented in audit/template\_changes.md.
+
+No independent completed agent comparison, controlled repair result or participant study is included. Preserve failed logs and classify infrastructure failures separately.
+\end{document}

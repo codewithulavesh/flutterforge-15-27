@@ -435,3 +435,23 @@
   .lv-products .lv-hero { padding-bottom: 240px; }
   .lv-products .lv-hero-bg { background-size: 100% 100%, auto 300px; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .forge-home :is(.pl3-chip, .pl3-submit, .lv-solid-btn, .lv-outline-btn, .lv-price-cta) {
+    transition: translate 160ms ease-out, scale 120ms ease-out, background-color 160ms ease-out;
+  }
+  .forge-home :is(.pl3-chip, .pl3-submit, .lv-solid-btn, .lv-outline-btn, .lv-price-cta):active {
+    scale: .97;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .forge-home :is(.pl3-chip, .pl3-submit, .lv-solid-btn, .lv-outline-btn, .lv-price-cta):hover {
+    translate: 0 -2px;
+  }
+  .forge-home .lv-bento .lv-card {
+    transition: translate 240ms cubic-bezier(.22, 1, .36, 1);
+  }
+  .forge-home .lv-bento .lv-card:hover { translate: 0 -4px; }
+}
+
+.forge-home [id] { scroll-margin-top: 100px; }

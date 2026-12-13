@@ -107,7 +107,9 @@
 .studio-plan {padding:16px;border-top:1px solid var(--studio-line);max-height:45%;overflow:auto}
 .studio-plan label {display:block;font-weight:600;font-size:13px;margin-bottom:8px}
 .studio-plan textarea {width:100%;min-height:160px;resize:vertical;background:var(--studio-raised);padding:12px;border:1px solid var(--studio-line);border-radius:10px;font-size:12px}
-.studio-plan button {padding:8px 14px;border-radius:8px;background:var(--studio-accent);color:var(--studio-accent-ink);margin-top:8px}
+.studio-plan-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.studio-plan-actions button:not(:first-child) {background:var(--studio-surface);border:1px solid var(--studio-line);color:var(--studio-text)}
+.studio-plan-actions button {padding:8px 14px;border-radius:8px;background:var(--studio-accent);color:var(--studio-accent-ink)}
 .studio-image-inputs {display:flex;gap:8px;padding:8px 0}
 .studio-image-inputs figure {position:relative}
 .studio-image-inputs img {width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--studio-line)}
@@ -144,7 +146,7 @@
  .studio-composer-controls {gap:6px}
  .studio-composer-guidance {justify-content:flex-start}
 }
-@media(max-width:639px) {
+@container (max-width: 460px) {
  .engine-builder .studio-prompt-composer .engine-composer-footer {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
  .studio-prompt-composer .studio-composer-controls {display:contents}
  .studio-prompt-composer .studio-composer-controls>select {grid-column:1;grid-row:1;width:fit-content}
@@ -162,3 +164,185 @@
 @media(max-width:639px) {
  .workspace-shell .engine-builder .studio-prompt-composer textarea {min-height:58px;height:58px;font-size:16px}
 }
+
+/* Keep the engineer conversation and composer on one centered reading column. */
+.workspace-shell .engine-builder {
+  --engine-reading-width: 920px;
+  min-width: 0;
+}
+.workspace-shell .engine-builder > :is(.forge-chat-heading, .engine-console, .engine-composer-area, .engine-progress) {
+  padding-inline: max(16px, calc((100% - var(--engine-reading-width)) / 2));
+}
+.workspace-shell .engine-builder .chat-transcript {
+  padding-inline: max(16px, calc((100% - var(--engine-reading-width)) / 2));
+}
+.workspace-shell .engine-builder .chat-transcript-inner {
+  max-width: var(--engine-reading-width);
+  margin-inline: auto;
+  min-width: 0;
+}
+.workspace-shell .engine-builder .studio-composer-guidance,
+.workspace-shell .engine-builder .engine-composer-hint {
+  justify-content: center;
+}
+.workspace-shell .engine-builder div.studio-context-meta {
+  justify-content: center;
+  text-align: center;
+}
+
+.engine-approval-actions {flex-wrap:wrap}
+.studio-plan > p {color:var(--studio-muted);font-size:12px;line-height:1.6}
+.engine-approval > button + button {margin-inline-start:8px}
+
+.engine-provider-error {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.engine-provider-error > svg { margin-top: 2px; color: var(--studio-muted); }
+.engine-provider-error strong { color: var(--studio-text); }
+.engine-provider-error summary { cursor: pointer; padding-block: 5px; font-weight: 600; }
+.engine-provider-error ol { list-style: decimal; padding-inline-start: 1.4em; }
+.engine-provider-error li + li { margin-top: 6px; }
+.engine-provider-error details[open] { max-height: 24vh; overflow: auto; }
+.engine-composer-area { container-type: inline-size; }
+@container (max-width: 460px) {
+  .studio-prompt-composer .studio-composer-controls { flex-wrap: wrap; }
+  .studio-prompt-composer :is(.engine-icon-button, .engine-send) { min-width: 40px; min-height: 40px; }
+  .studio-prompt-composer .agent-config-label { display: none; }
+  .engine-team-mode { padding-inline: 0; }
+  .engine-team-mode label { flex-wrap: wrap; }
+  .engine-team-mode select { max-width: 100%; min-height: 36px; }
+}
+
+.workspace-shell .studio-plan {
+  padding-inline: max(16px, calc((100% - var(--engine-reading-width)) / 2));
+}
+.studio-plan textarea {margin-top: 8px; line-height: 1.6}
+@media (pointer: coarse) {
+  .engine-console :is(.engine-actions button, .engine-console-toggle, .engine-instruction button),
+  .studio-plan-actions button {min-height: 44px; min-width: 44px}
+  .studio-composer-guidance:has(.engine-composer-hint:not(:has(svg))) {display: none}
+}
+
+.chat-compose-actions, .chat-compose-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chat-compose-actions {
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--studio-line);
+}
+.chat-compose-tools .chat-tools-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding-inline: 8px;
+  border-radius: 8px;
+  color: var(--studio-muted);
+  font-size: 13px;
+}
+.chat-tools-trigger:is(:hover, [data-state="open"]) {background: var(--studio-surface); color: var(--studio-text)}
+.engine-builder .studio-prompt-composer .chat-compose-actions .engine-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: auto;
+  flex: none;
+  padding-inline: 12px;
+  margin-inline-start: auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (pointer: coarse) {
+  .chat-compose-tools .chat-tools-trigger {min-height: 44px}
+}
+
+/* Compact conversation chrome; container rules also cover docked desktop panels. */
+.workspace-shell .forge-chat-heading {display:flex;align-items:center;gap:10px;min-height:58px;border-bottom:1px solid var(--studio-line);flex-shrink:0}
+.forge-chat-identity {display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.forge-chat-identity strong {font-size:13px;font-weight:600}
+.forge-chat-identity span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--studio-muted)}
+.forge-chat-settings {display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;border:1px solid var(--studio-line);border-radius:10px;color:var(--studio-muted);background:transparent}
+.forge-chat-settings:hover {background:var(--studio-raised);color:var(--studio-text)}
+.workspace-shell .engine-builder .studio-prompt-composer textarea {resize:none;transition:none}
+.forge-composer-meta {display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:8px 2px 0;color:var(--studio-muted);font-size:10px;line-height:1.5}
+.engine-builder .engine-error-card {max-height:28dvh;overflow:auto;flex-shrink:0;overflow-wrap:anywhere}
+.engine-builder .engine-file-picker {max-height:24dvh;overflow:auto;overscroll-behavior:contain}
+.engine-builder .engine-file-picker button {overflow-wrap:anywhere;text-align:left}
+.engine-builder .engine-chat-surface {min-height:0;overscroll-behavior:contain}
+.engine-builder .engine-composer-area {flex-shrink:0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.engine-builder .engine-welcome {padding:clamp(20px,4vw,40px);max-width:660px}
+.engine-builder .engine-welcome h3 {font-size:clamp(23px,2.3vw,32px);line-height:1.2;text-wrap:balance}
+.engine-builder .engine-suggestions button {min-height:44px;text-align:left}
+@container (max-width: 460px) {
+  .forge-keyboard-hint {display:none}
+  .engine-builder .studio-prompt-composer .chat-compose-tools select {max-width:130px;padding-inline:8px}
+  .chat-compose-actions {gap:4px}
+  .chat-compose-tools {gap:2px;min-width:0}
+}
+@media (pointer:coarse) {
+  .forge-keyboard-hint {display:none}
+  .forge-chat-settings {width:44px;height:44px}
+  .engine-builder .studio-prompt-composer textarea {font-size:16px}
+}
+
+/* Live run status, approvals and activity rendered as chat. */
+.chat-run-status {display:flex;align-items:center;gap:8px;min-height:36px;padding:5px 18px;border-bottom:1px solid var(--ff-border);background:var(--ff-surface-2);color:var(--ff-text-muted);font-size:12px;flex-shrink:0}
+.chat-run-dot {width:7px;height:7px;border-radius:50%;background:#6b7684;flex:0 0 auto}
+.chat-run-dot.is-live {background:var(--engine-accent);animation:engine-pulse 1.4s ease-in-out infinite}
+.chat-run-label {text-transform:capitalize}
+.chat-run-status button {display:grid;place-items:center;padding:3px;border:0;border-radius:4px;background:none;color:var(--engine-muted)}
+.chat-run-status button:hover {background:#ffffff10;color:var(--engine-ink)}
+.chat-run-error {margin-inline-start:auto;color:#ffb4b4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-approval-actions {display:flex;flex-direction:column;gap:8px;margin-top:8px;min-width:0}
+.chat-approval-actions details {font-size:11px;color:var(--engine-muted)}
+.chat-approval-actions summary {cursor:pointer}
+.chat-approval-actions pre {max-height:180px;overflow:auto;margin:6px 0 0;padding:8px;border-radius:8px;background:#0c1016;font-size:10px}
+.chat-approval-actions input {box-sizing:border-box;width:100%;padding:8px 10px;border:1px solid var(--engine-line);border-radius:8px;background:var(--engine-panel);color:var(--engine-ink);font-size:12px}
+.chat-approval-buttons {display:flex;flex-wrap:wrap;gap:8px}
+.chat-approval-buttons button {padding:7px 12px;border-radius:8px;font-size:12px}
+.chat-approval-actions [role="alert"] {margin:0;color:#ffb4b4;font-size:11px}
+
+/* Responsive chat for narrow docked panels and phones. */
+@container (max-width: 560px) {
+  .engine-builder .chat-transcript {padding:16px 12px}
+  .engine-builder .chat-transcript-inner {max-width:100%;gap:1rem}
+  .engine-builder .chat-message-body {min-width:0;max-width:100%}
+  .engine-builder :is(.chat-bubble,.chat-bubble--user,.chat-bubble--assistant) {max-width:100%}
+  .chat-compose-tools {flex-wrap:wrap}
+  .chat-compose-tools select {max-width:min(100%,190px)}
+  .chat-approval-buttons {flex-direction:column}
+}
+@media (max-width: 640px) {
+  .engine-builder .chat-transcript {padding:14px 10px}
+  .engine-builder .chat-message {margin-bottom:14px}
+  .engine-builder .chat-avatar {width:24px;height:24px}
+  .chat-compose-actions {align-items:stretch}
+  .chat-compose-tools {display:grid;width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .chat-compose-tools > * {width:100%;max-width:none}
+  .engine-builder .studio-prompt-composer .chat-compose-actions .engine-send {width:100%;margin-inline-start:0}
+  .chat-run-status {flex-wrap:wrap;padding-inline:12px}
+  .chat-run-error {margin-inline-start:0;white-space:normal}
+}
+
+/* Direction card shown inside the chat transcript. */
+.chat-direction-actions {display:flex;flex-direction:column;gap:8px;margin-top:8px;min-width:0}
+.chat-direction-actions input {box-sizing:border-box;width:100%;padding:8px 10px;border:1px solid var(--engine-line);border-radius:8px;background:var(--engine-panel);color:var(--engine-ink);font-size:12px}
+.chat-direction-actions button {align-self:flex-start;padding:7px 12px;border:1px solid var(--engine-line);border-radius:8px;background:var(--engine-panel);color:var(--engine-ink);font-size:12px}
+.chat-direction-actions button:disabled {opacity:.45;cursor:not-allowed}
+.chat-direction-actions p {margin:0;font-size:11px;color:var(--engine-muted)}
+@media(max-width:640px){.chat-direction-actions button{width:100%}}
+
+/* Compact engine transcript: activity rows should read as chat, not as gaps. */
+.engine-builder .chat-transcript-inner {gap: 1rem}
+.engine-builder .chat-message {margin-bottom: 12px}
+.engine-builder .chat-system-bubble {font-size: 12px}

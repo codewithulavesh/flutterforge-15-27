@@ -1,0 +1,827 @@
+% !TEX TS-program = lualatex
+% !TEX encoding = UTF-8 Unicode
+
+\documentclass[]{einformatica}
+\usepackage{graphicx} 
+\usepackage{soul}
+\usepackage{lmodern}
+\usepackage{microtype,booktabs}
+\usepackage{hyphenat}
+\usepackage[all]{nowidow}
+\usepackage{tabularx}
+\usepackage{floatrow}
+\floatsetup[table]{style=plain,capposition=top}
+\renewcommand\topfraction{.95}
+\renewcommand{\textfraction}{0.05}
+\usepackage{xr-hyper}
+\usepackage{refcount}
+\usepackage[noadjust]{cite}
+
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{
+    urlbordercolor = black,
+    pdfborderstyle={/S/U/W 1},
+}
+
+\usepackage{caption}
+\usepackage{lipsum}
+\usepackage{cleveref}
+\usepackage{tabu}
+\usepackage[newfloat]{minted}
+\setminted[R]{breaklines=true,fontsize=\footnotesize,obeytabs=true,tabsize=0}
+\setmintedinline[R]{breaklines=true,fontsize=\footnotesize}
+
+\usepackage{listings}
+\newenvironment{code}{\captionsetup{type=listing}}{}
+\SetupFloatingEnvironment{listing}{name=Listing}
+
+\usepackage[resetlabels,labeled]{multibib}
+
+% Uncomment to include a bibliography of primary studies
+% \newcites{S}{List of Primary Studies}
+
+% Placeholder in examples, e.g. \ph{tool} prints <tool>
+\newcommand{\ph}[1]{\textlangle\emph{#1}\textrangle}
+% Start of one part of a field description in Appendix A and B
+\newcommand{\fieldpart}[1]{\par\smallskip\noindent\textbf{#1}}
+
+\begin{document}
+
+% Uncomment to include a bibliography of primary studies
+% \nociteS{*}
+
+\title{Sample Paper: How to Use This Template}
+
+\shortauthorshead{Surname1 et al.}
+
+\eIsubmitted{1 Dec. 2026}
+\eIrevised{10 Dec. 2026}
+\eIaccepted{10 Dec. 2026}
+\eIpublished{11 Dec. 2026}
+
+\EIauthorI
+   {Firstname1}
+   {Surname1}
+   {Faculty of Computer Science, XXX University, Poland}
+   {firstname.surname@xxx.edu}
+   {0000-1111-2222-3333}
+   {*} %  if star present means corresponding author
+
+\EIauthorII
+   {Firstname2}
+   {Surname2}
+   {Faculty of Computer Science, XXX University, Sweden}
+   {firstname.surname@xxx.se}
+   {0000-1111-2222-333X}
+   {} %  if star present means corresponding author
+   
+\EIauthorIII
+   {Firstname3}
+   {Surname3}
+   {Faculty of Computer Science, XXX University, Germany}
+   {firstname.surname@xxx.de}
+   {0000-1111-2222-333Y}
+   {} % if star present means corresponding author
+ 
+\keywordset{test-driven development, software quality, ...} 
+
+% Shared data and code, shown in the Article info box (see Appendix B)
+\DataCode{Replication package (v1.0.0)}{https://doi.org/10.5281/zenodo.XXXXXXX}
+\DataCode{Tool development}{https://github.com/user/tool}
+
+\begin{abstract}[en]
+ \textbf{Context:}
+ Why does this research matter, and to whom?
+ Name the problem and the area of software engineering, and say who is affected by the problem.
+ Use plain language.
+ One or two sentences are usually enough.\\
+ \textbf{Gap:}
+ What is missing in current knowledge or in current solutions?
+ Say what is not yet known, or what current practice or solutions cannot do, and why this matters.
+ Use plain language, without citations.
+ Do not describe your own study here.\\
+ \textbf{Objective:}
+ What does this study set out to find out or to achieve?
+ State the aim of the study, as research questions, hypotheses or, for a new solution, a design goal.
+ Do not repeat the Gap.
+ Say what this study does about it.
+ One sentence is usually enough.\\
+ \textbf{Method:}
+ How did you carry out the study?
+ Name the research method and say where the study took place.
+ Say who took part or which data you used, with numbers (for example, 80 developers from 3 companies).
+ For a new solution, also say how you created it, what its key idea is and how you evaluated it.
+ Two or three sentences are usually enough.\\
+ \textbf{Contributions:}
+ What does this study add to knowledge or practice?
+ Give your main contributions, one sentence each, for example findings, a tool, a dataset or a classification.
+ For each finding, first say in plain words what you found, then give the key number in brackets, if there is one.
+ Make only claims that the paper supports with evidence.\\
+ \textbf{Limitations:}
+ What are the main limitations that readers should keep in mind?
+ Write ``Scope:'' and ``Validity:'', each followed by one sentence.
+ Under Scope, say where the results may not apply.
+ Under Validity, describe the main threat to the validity of the results.
+ Use plain language.\\
+ \textbf{Implications:}
+ What do the results mean for practice and for research?
+ Write ``For practice:'' and ``For research:'', each followed by one or two sentences.
+ Leave out a part that does not apply to your study.
+ Use plain language, and do not claim more than your results support.\\
+ All fields are required, except Gap and Limitations, which are strongly recommended.
+ The whole abstract has at most 360 words, not counting the field labels.
+ Appendix~\ref{sec:abstract} gives detailed guidance and examples.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:Introduction}
+This sample paper template is inspired by guidelines used in the software engineering discipline on how to structure research papers, e.g.,~\cite{Jedlitschka08,Wohlin12}, how to report secondary studies, e.g.,~\cite{KitchenhamMadeyskiBudgen23SEGRESS,KitchenhamMadeyskiBudgen23TSE}, and the experience of the editors of the journal.
+
+\vspace{6pt}
+\textbf{Providing a clear explanation, motivating the goal of your study, and describing the main contributions of the paper is critical for convincing reviewers and editors that your study is worth publishing.}
+
+Appendix~\ref{sec:abstract} gives guidance and examples for each field of the abstract.
+Appendix~\ref{sec:datacode} explains how to share data and code.
+\vspace{6pt}
+
+Below, we present the most important components that should be included in a good introduction section. Of course, it is up to the author's convenience how to structure this section.
+
+\subsection*{Problem statement} %\subsection* commands like this one should to be removed
+What is the broader context of the problem you study (if you address a very specific sub-problem start from explaining the broader context)?
+What is the problem being addressed by the study?
+Where does it occur?
+Who has observed it?
+Why is it important to be solved?\\
+
+\subsection*{Research objective}
+What is the main research question to be
+answered by this study? It is often convenient to use the GQM goal template~\cite{Solingen99}:\\
+\textbf{Analyze} (Object(s) of study)\\
+\textbf{For the purpose of} (Purpose)\\
+\textbf{With respect to their} (Quality Focus)\\
+\textbf{From the point of view of the} (Perspective)\\
+\textbf{In the context of} (Context).\\
+Specific examples can be found, e.g., in~\cite{Jedlitschka08,Madeyski10}.
+
+\subsection*{Study context}
+Include information that is necessary to understand whether the research relates to a specific situation (environment).
+The description of the context is essential for practitioners as well as for researchers. Practitioners need context information to see if the technique, process, or tool under study would apply to their organization. Researchers need context information to understand the limits of the study (e.g., whether the results are generalizable), to replicate results, and to aggregate results or perform meta-analyses.
+
+\subsection*{Contribution statement}
+State what the main contributions of the paper are. It could be an enumerated list:
+The main contributions of the paper are 1) the analysis of the impact of ... 2) ...
+
+Although naming the contributions of the paper might seem a natural part of the conclusions section, it is very helpful for the readers to know in advance what they will learn from the paper and guide their focus while they are reading it.
+
+The Contributions field of the structured abstract is a short version of this statement, and the two must agree (see Appendix~\ref{sec:abstract-contributions}).
+
+\subsection*{How the paper is structured}
+The rest of this paper is structured as follows: in~\Cref{sec:Background}, we present a description of the tool, in~\Cref{sec:RelatedWork}, we briefly discuss work done in similar areas by other researchers; in~\Cref{sec:Method}, we describe details of the research setup; in~\Cref {sec:Results}, we report the results of the study. Then, in~\Cref{sec:Discussion}, we discuss the collected results, as well as describe potential threats to the validity of the research, and we conclude the paper in~\Cref{sec:Conclusions}.
+
+\section{Background}\label{sec:Background}
+
+The background section is optional and used to introduce the readers to the constructs and terms that they might not be familiar with. Consider including it when: you focus on a narrow subfield (e.g., you study a very specialized method); you use methods that are novel in the field and your peers might not have much experience with them; you use a specific notation that might be confusing for your peers.
+
+The background section should be concise, i.e., cover as little as possible and offer references to broaden the readers' knowledge of the topic.
+
+\section{Related Work}\label{sec:RelatedWork}
+
+A good related work section should discuss previous research that is relevant to the presented study. If there are multiple aspects of your study, you can consider dividing it into subsections.
+
+A common mistake is to present previous research without discussing how they relate to the study presented in the paper. A desirable structure could look like this:
+\vspace{12pt}
+
+\textit{Smith et al. $[$10$]$ studied the problem of ... In our study, we investigate a similar problem of ..., however, we apply different methods and study it in the industrial context.}
+
+\vspace{12pt}
+Finally, the section shall be concluded by clearly showing the room for the study presented in the paper.
+
+\section{Method}\label{sec:Method}
+\subsection*{Research goal and questions/hypotheses}
+
+Assuming that the goal / central research questions have been presented in the introduction section, they should be elaborated and potentially decomposed into a set of more specific research questions.
+
+A common mistake is to define research questions/hypotheses without discussing/justifying their role in obtaining the main goal of the study (answer the central research question).
+
+\subsection*{Research method/procedure}
+
+The description of the research method strongly depends on the method itself. However, we recommend framing your research using one of the Empirical Software Engineering (ESE) research methods. For artefact-design-related studies, you can consider framing your study as a Design Science Research study or as an Action Research study if it involves solving a practical problem in its natural context. Other common research methods employed in ESE are Survey Research, Case Studies, Controlled Experiments, Systematic Literature Reviews, etc.  Each type of study and research method used requires different aspects to be presented and discussed. However, we strongly recommend following the ACM SIGSOFT Empirical Standards for Software Engineering guidelines\footnote{Empirical Standards ---\url{https://github.com/acmsigsoft/EmpiricalStandards}, \url{https://www2.sigsoft.org/EmpiricalStandards/docs/}} \cite{ralph2021empirical} while designing and reporting empirical studies.
+
+\section{Results}\label{sec:Results}
+
+Results can be presented in a single or multiple sections depending on the authors' convenience.
+
+When including figures, please use the LaTeX commands as for Figure \ref{fig:example}. Similarly, please format tables similarly to Table \ref{tab:example}.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.2\textwidth]{ISEJ_logo.png}
+ \caption{An exemplary figure}\label{fig:example}
+\end{figure}
+
+Also, while referring to particular figures and tables, please treat them as proper nouns. All included figures and tables shall be referenced in the manuscript's text.
+
+\begin{table}[ht]%[htb]
+ \caption{Guidelines for effect size magnitude interpretation (see~\cite{KitchenhamMadeyski17ESE})}
+ \label{tab:example}
+ \centering
+ \footnotesize
+ $\begin{tabu}{llll}%ccccc}
+  \toprule
+  \text{Effect}           & \text{small} & \text{medium} & \text{large}   \\
+  \midrule
+  \text{Cliffs}\ \delta\   &   0.112   &   0.276   &   0.428   \\
+  \text{Probability of superiority ($\hat{p}$)}    &   0.556   &   0.638   &   0.714   \\
+  \bottomrule
+  \end{tabu}$
+\end{table}
+
+Please use the \texttt{code} LaTeX environment to include source code listings as presented in Listing \ref{listing:example}.
+
+\begin{code}
+\caption{R source code snippet for classif.ranger model creation and tuning with mlr3}
+\label{listing:example}
+\begin{minted}{R}
+train_task = as_task_classif(
+    train_set,
+    target = "BuildResult",
+    positive = "1"
+)
+test_task = as_task_classif(
+    test_set,
+    target = "BuildResult",
+    positive = "1")
+inner_resampling = rsmp("cv")
+outer_resampling = rsmp("cv")
+...
+\end{minted}
+\end{code}
+
+When reporting results of mapping studies or Systematic Literature Reviews, please separate a list of references of primary studies from the list of regular references (e.g., in the related work section). In such a case, you should provide two BibTeX files: \\
+
+{\footnotesize
+  \begin{verbatim}
+% your regular references list
+\setbiblabelwidth{1000}
+\bibliographystyle{IEEEtran_for_EI} 
+\bibliography{sample_paper}
+
+% primary studies
+\setbiblabelwidth{1000}
+\bibliographystyleS{IEEEtran_for_EI}
+\bibliographyS{primary_studies}
+\end{verbatim}
+ }
+
+\section{Discussion}\label{sec:Discussion}
+
+Discussion should go back to research questions and explain how they can be answered based on the results. It should also discuss the implications of the study for both practitioners and researchers in the area. Finally, we pay attention to the discussion of Threats to validity. There are some well-known recommendations regarding how to discuss threats to validity, e.g.,  by Wohlin et al. \cite{wohlin2012experimentation}. Also, there are guidelines targeted to address common threats specific to particular research methods, e.g., for Design Science Research \cite{Wieringa2014}, simulation-based studies \cite{bernard2015simulation}.
+
+The Limitations field of the structured abstract names the most important limitation of scope and the most important threat to validity from this discussion (see Appendix~\ref{sec:abstract-limitations}).
+
+\section{Conclusions}\label{sec:Conclusions}
+
+What was the goal of the study (reminder)?
+What was the scope of the study, and how it was performed (a brief reminder)?
+What were the most important results?
+What are the main findings, contributions, and implications?
+What are potential future work directions?
+
+\label{ending}
+
+\section*{Acknowledgment}
+Please remember that there is a separate section for naming the funding sources.
+
+%This research was performed within the Non-Technical Debt in Large-Scale Agile Software Development (NODLA) Project, funded by the Knowledge Foundation, Sweden.
+
+%%%% 
+
+\Funding{This research was performed within the Non-Technical Debt in Large-Scale Agile Software Development (NODLA) Project, funded by the Knowledge Foundation, Sweden.}
+
+\Data{The data and analysis scripts used in this paper are available in a replication package (version v1.0.0) at \url{https://doi.org/10.5281/zenodo.XXXXXXX}.}
+
+\CompetingInterests{The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.}
+
+\Credits{
+ [{Specify the First- and the Last-Name of the first Author, e.g., John Doe}]: Data curation, Methodology, Investigation, Writing – original draft, Writing – review and editing, Visualization.
+  [{Specify the First- and the Last-Name of the second Author, e.g., Jane Doe}]: Conceptualization, Funding acquisition, Methodology, Investigation, Writing – review and editing, Supervision… See: https://credit.niso.org/
+}
+
+\AIDeclaration{During the preparation of this work, the author(s) utilized [Specify Tool/Service Name] in order to [State the Reason for Use, e.g., improve grammar and clarity]. Subsequent to the application of this tool/service, the author(s) reviewed and edited the content as necessary and accept full responsibility for the final content of the publication.}
+% or use  \AIDeclaration{\NA} to switch off this text
+
+%%%
+\setbiblabelwidth{1000}
+\bibliographystyle{IEEEtran_for_EI}
+\bibliography{template_tutorial}
+
+% Uncomment to include a bibliography of primary studies
+% \setbiblabelwidth{1000}
+% \bibliographystyleS{IEEEtran_for_EI}
+% \bibliographyS{S}
+
+\appendix
+\makeatletter
+\def\mw@seccntformat#1{Appendix\ #1.\enspace}
+\makeatother
+
+\section{Writing the structured abstract}\label{sec:abstract}
+
+Readers often decide from the abstract alone whether to read a paper.
+Editors and reviewers use it for a first judgement of the work.
+The structured abstract helps each of these readers to find what they need.
+It has seven fields, always in this order: Context, Gap, Objective, Method, Contributions, Limitations and Implications.
+Five fields are required: Context, Objective, Method, Contributions and Implications.
+We strongly recommend the other two, Gap and Limitations: editors and reviewers rely on them, so leave one out only if it does not fit your paper.
+If you are familiar with structured abstracts, the abstract box on page 1 may be all you need.
+This appendix gives details and examples for each field.
+
+\subsection*{Rules for the whole abstract}
+
+\begin{itemize}
+ \item Write the abstract last, when the rest of the paper is finished.
+ \item The whole abstract has at most 360 words, not counting the field labels or the labels Scope:, Validity:, For practice: and For research:.
+       The numbers of sentences given below are guidance, not rules.
+ \item Keep the field labels exactly as in the template, for example \texttt{\textbackslash textbf\{Context\}:}, and write full sentences, not bulleted lists.
+       Separate the fields with \texttt{\textbackslash\textbackslash} as in the template, and do not leave blank lines inside the abstract.
+ \item Use plain language in the fields Context, Gap, Limitations and Implications, and in Objective where you can.
+       A practitioner without training in research methods should understand these fields.
+       If a technical term is unavoidable in these fields, explain it in a few words, for example in brackets.
+ \item The fields Method and Contributions may use technical terms and statistics.
+ \item Write out every abbreviation at first use.
+       Do not cite references.
+ \item Prefer terms used in industry to invented names.
+ \item Keep sentences short.
+       Outside the Contributions field, give one claim per sentence.
+ \item Make only claims that the paper supports with evidence, and keep the cautious wording of the paper, such as ``may'' or ``suggests''.
+\end{itemize}
+
+When you compile the paper with LuaLaTeX, the template checks the abstract.
+It warns you if a field is missing, if the fields are in the wrong order, or if the abstract has more than about 360 words.
+The warnings appear in the terminal and in the log file, and compilation continues.
+The word count is approximate.
+
+\subsection{Context}\label{sec:abstract-context}
+
+\fieldpart{Question:} Why does this research matter, and to whom?
+
+\fieldpart{What to write:}
+Name the problem your study addresses and the area of software engineering it belongs to.
+Say who is affected by this problem, for example developers, testers or organizations.
+Use plain language.
+Describe earlier studies in the Gap field, not here.
+One or two sentences are usually enough.
+
+\fieldpart{Who uses this field:}
+\begin{itemize}
+ \item Editors: to judge whether the topic fits the journal.
+ \item Practitioners: to see whether the problem is one they face.
+ \item Search engines and indexing services: to index the paper by the main terms of its topic, so that readers can find it.
+\end{itemize}
+
+\fieldpart{How it differs from the Gap field:}
+Context says what the problem is and why it matters.
+Gap says what is missing in current knowledge or in current solutions.
+
+\fieldpart{Example:}
+``Despite the popularity of Agile software development, achieving consistent project success remains challenging.''
+(from the abstract of a systematic literature review by Hanslo and Tanner~\cite{Hanslo27})
+
+\subsection{Gap}\label{sec:abstract-gap}
+
+\fieldpart{Question:} What is missing in current knowledge or in current solutions?
+
+\fieldpart{What to write:}
+If your study answers a research question, state what is not yet known, or where earlier studies disagree.
+If your study proposes a new solution, such as a tool, a method or a model, state what current practice or the best current solutions cannot do.
+This includes papers that improve an existing algorithm, model or architecture: say what the best current version does poorly and why that matters.
+Do not rely only on saying that nobody has studied this before.
+Say why the missing knowledge or capability matters, for example what readers cannot do or decide without it.
+Use plain language.
+Refer to earlier work by its topic or by the name of a tool or method, without citations.
+Do not describe your own study here.
+Your own study belongs in the Objective field.
+We strongly recommend this field, because editors and reviewers use it to judge whether the paper adds something new.
+One or two sentences are usually enough.
+
+\fieldpart{Who uses this field:}
+\begin{itemize}
+ \item Editors: to judge whether the paper adds something new and how it relates to the state of the art.
+ \item Researchers: to find a reason to read and cite the paper.
+ \item Practitioners: to learn what current tools and practices cannot do.
+\end{itemize}
+
+\fieldpart{How it differs from neighbouring fields:}
+\begin{itemize}
+ \item Context says why the problem matters.
+       Gap says what is missing.
+ \item Gap describes the situation before your study and does not mention your own work.
+       Your own work belongs in the Objective field.
+\end{itemize}
+
+\fieldpart{Examples:}
+\begin{itemize}
+ \item A study that answers a research question: ``Studies disagree on which factors contribute to Agile project success and list different, often long, sets of factors, so managers and Agile teams find it hard to decide which factors to focus on.''
+       (adapted from the abstract of a systematic literature review by Hanslo and Tanner~\cite{Hanslo27})
+ \item A study that proposes a new solution: ``The best current approaches to \ph{task}, such as \ph{baseline}, cannot \ph{do X} when \ph{condition}, so \ph{users} still have to \ph{do costly manual work}.''
+ \item A study that improves an existing algorithm: ``For \ph{task}, the best current \ph{algorithm} needs \ph{hours of computing} on large \ph{inputs}, which is too slow for \ph{use}.''
+\end{itemize}
+
+\subsection{Objective}\label{sec:abstract-objective}
+
+\fieldpart{Question:} What does this study set out to find out or to achieve?
+
+\fieldpart{What to write:}
+State the aim of the study.
+You may state it as research questions, as hypotheses or, for a new solution, as a design goal.
+Name what you study, for example a tool, a practice or a dataset.
+Name the property you examine, for example cost or the number of defects.
+Say from whose point of view you study it, for example that of developers or managers.
+Do not repeat the Gap.
+Say what this study does about it.
+Use plain language where you can.
+One sentence is usually enough.
+If you list research questions, keep each one short.
+
+\fieldpart{Who uses this field:}
+\begin{itemize}
+ \item Editors: to check whether the method suits the aim.
+ \item Researchers and reviewers: to compare the aim with their own question, and to check that the Contributions field answers it.
+ \item Practitioners: to see from whose point of view the study was done.
+\end{itemize}
+
+\fieldpart{How it differs from neighbouring fields:}
+\begin{itemize}
+ \item Gap says what is missing before your study.
+       Objective says what your study does about it.
+ \item Objective says what you set out to do.
+       Method says how you did it.
+ \item The Contributions field must answer the Objective.
+       If you list research questions here, each one needs an answer there.
+\end{itemize}
+
+\fieldpart{Examples:}
+\begin{itemize}
+ \item A study that answers a research question: ``To identify the factors that most affect the success of Agile software projects, as reported in published studies.''
+       (adapted from the abstract of a systematic literature review by Hanslo and Tanner~\cite{Hanslo27})
+ \item A comparison: ``To compare \ph{technique 1} and \ph{technique 2} with respect to \ph{property, e.g.\ defect detection} from the point of view of \ph{role}.''
+       (based on the example in Jedlitschka et al.~\cite{Jedlitschka08})
+ \item A study that proposes a new solution: ``To design a \ph{tool} that \ph{does X} for \ph{users} when \ph{condition}.''
+\end{itemize}
+
+\subsection{Method}\label{sec:abstract-method}
+
+\fieldpart{Question:} How did you carry out the study?
+
+\fieldpart{What to write:}
+Name the research method, for example a controlled experiment, a case study, a survey or a systematic literature review.
+Say where the study took place, for example in a company, in open-source projects or at a university.
+Say who took part or which data you used, with numbers.
+Name the key design decisions, for example the variables you measured, the datasets you used or how you chose participants.
+Say briefly how you analysed the data.
+If you used statistical analysis, name the effect size measure as well as the statistical test.
+If your study proposes a new solution, also say how you created it, for example which analysis or research method led to its design.
+Then state its key idea and how you evaluated it.
+Do not repeat here what the Gap field says about current solutions.
+If you compare your solution with a state-of-the-art solution, name that solution here and say briefly why it is the state of the art.
+For a literature review, state which sources you searched, which years you covered and how many studies you included.
+If your paper has no data or participants, for example guidelines or a position paper, say what the work is based on, for example earlier guidelines, a literature review or your own experience.
+Technical terms are allowed, but write out every abbreviation at first use.
+Two or three sentences are usually enough.
+
+\fieldpart{Who uses this field:}
+\begin{itemize}
+ \item Editors: to check whether the method suits the aim, and to choose reviewers with the right expertise.
+ \item Researchers and reviewers: to judge how strong the evidence is, and whether the results can be compared or combined with those of other studies.
+ \item Practitioners: to see whether the setting is similar to their own, for example industry or open source, large or small teams.
+\end{itemize}
+
+\fieldpart{How it differs from neighbouring fields:}
+\begin{itemize}
+ \item Objective says what you set out to do.
+       Method says how you did it.
+ \item Method says what you did, not what you found.
+       Your findings belong in the Contributions field.
+\end{itemize}
+
+\fieldpart{Examples:}
+\begin{itemize}
+ \item An experiment: ``We conducted a controlled experiment with \ph{N} professional developers from \ph{M} companies.
+       Each developer used both \ph{technique 1} and \ph{technique 2} on \ph{task}.
+       We compared the number of defects they found with \ph{statistical test} and measured the size of the difference with \ph{effect size measure, e.g.\ the probability of superiority} and its 95\% confidence interval.''
+ \item A literature review: ``We searched Scopus, Web of Science, EBSCOhost, ACM Digital Library and ScienceDirect, and used Google Scholar to follow citations (snowballing).
+       After removing duplicates, we screened 6,001 articles and included 53 primary studies published between 2001 and 2024.
+       We analysed them with thematic synthesis and content analysis.''
+       (adapted from a systematic literature review by Hanslo and Tanner~\cite{Hanslo27})
+ \item A new solution: ``Based on an analysis of \ph{existing tools}, we built \ph{tool}, which \ph{key idea}.
+       We compared \ph{tool} with \ph{baseline}, the most effective and/or efficient published approach for this task, on \ph{N} projects.''
+\end{itemize}
+
+\subsection{Contributions}\label{sec:abstract-contributions}
+
+\fieldpart{Question:} What does this study add to knowledge or practice?
+
+\fieldpart{What to write:}
+Give your main contributions.
+Write each contribution as one sentence.
+One sentence may join closely related findings, for example the answer to one research question.
+One strong contribution can be worth more than several small ones.
+Do not split one contribution into several smaller ones.
+A contribution can be a finding, a new solution such as a tool or a method, a dataset, or a classification of earlier work.
+The contributions must answer the Objective.
+If you listed research questions, answer each one.
+In an empirical study, the main contributions are usually the main results: report the results that answer the Objective.
+For each finding, first say in plain words what you found.
+Then give the key number in brackets, right after the words it describes, for example an effect size.
+If a finding has no number, for example in a qualitative study, state it in plain words.
+You may say how many cases or participants support it.
+If you compared your solution with a state-of-the-art solution, say how much better or worse it was.
+If you compared your results with earlier studies, say whether your results confirm, extend or contradict them.
+A result that shows no difference, or that does not support your hypothesis, is also a contribution, so report it.
+If you share a tool, data or a reproduction or replication package, say so in a short final sentence, and give the link in the Article info box (see Appendix~\ref{sec:datacode}).
+Make only claims that the paper supports with evidence.
+
+\fieldpart{Who uses this field:}
+\begin{itemize}
+ \item Editors: to judge whether the contributions are new and valuable.
+ \item Researchers and reviewers: to find the main results with their numbers, and to decide whether to cite or reuse the work.
+ \item Practitioners: to read in plain words what the study found.
+\end{itemize}
+
+\fieldpart{How it differs from neighbouring fields:}
+\begin{itemize}
+ \item Method says what you did.
+       Contributions says what you found or built.
+ \item Contributions states the results.
+       Implications says what the results mean for practice and for research.
+ \item Contributions is the short version of the contribution statement in your Introduction.
+       The two must agree.
+\end{itemize}
+
+\fieldpart{Examples:}
+\begin{itemize}
+ \item An experiment, positive result: ``With \ph{technique 1}, developers found more defects than with \ph{technique 2} (on average \ph{x} vs \ph{y}; probability of superiority \ph{$\hat{p}$}, 95\% confidence interval \ph{a} to \ph{b}).''
+ \item An experiment, no difference: ``\ph{Technique 1} did not shorten the time needed to fix defects (\ph{x} vs \ph{y} hours; probability of superiority \ph{$\hat{p}$}, 95\% confidence interval \ph{a} to \ph{b}).''
+ \item A literature review: ``We identified 21 critical success factors in five groups: organizational, people, technical, process and project factors.
+       Team effectiveness and project management were the factors that the included studies reported most often.
+       We developed a theoretical framework to identify how these factors contribute to project success.''
+       (adapted from the abstract of a systematic literature review by Hanslo and Tanner~\cite{Hanslo27})
+ \item A new solution: ``\ph{Tool} identified defective files better than \ph{baseline} (Matthews correlation coefficient, MCC, \ph{x} vs \ph{y}).
+       We share \ph{tool} and all data in a replication package on \ph{a repository that gives a DOI, e.g.\ Zenodo or Figshare}.''
+\end{itemize}
+
+\subsection{Limitations}\label{sec:abstract-limitations}
+
+\fieldpart{Question:} What are the main limitations that readers should keep in mind?
+
+\fieldpart{What to write:}
+Write ``Scope:'' followed by one sentence, and ``Validity:'' followed by one sentence.
+Under Scope, state the deliberate choice that most narrows where your results apply, for example the kind of participants, projects or data you used, or the setting of the study.
+Scope covers what is often called external validity.
+For a new solution, it also covers circumstances in which the solution may not deliver the expected benefits, for example a tool that deliberately analyses only Java programs.
+Under Validity, state the threat to validity that most affects how far readers can rely on your results, for example the way you measured the results or possible researcher bias.
+A threat to validity is a problem in the design or conduct of the study that could make the results wrong or misleading.
+Describe the threat in plain words: say what could have made the results wrong and why, instead of naming its type, such as internal or construct validity.
+For each part, choose the one you consider most important.
+Discuss all limitations and threats to validity in the paper itself.
+Use plain language.
+We strongly recommend this field for every type of paper, because it tells readers where the results apply and how far they can rely on them.
+
+\fieldpart{Who uses this field:}
+\begin{itemize}
+ \item Editors and reviewers: to see whether the authors know the main weaknesses of their study.
+ \item Researchers: to judge how far they can rely on the results, and what a follow-up study should change.
+ \item Practitioners: to judge whether the results apply to their own context.
+\end{itemize}
+
+\fieldpart{How it differs from neighbouring fields:}
+\begin{itemize}
+ \item Contributions says what you found.
+       Limitations says where those findings may not apply and how far readers can rely on them.
+ \item Limitations names the most important limitation of each kind.
+       The paper itself discusses all of them.
+ \item The Implications field must stay within these limitations, unless an implication is marked as a suggestion.
+\end{itemize}
+
+\fieldpart{Examples:}
+\begin{itemize}
+ \item An experiment (fictional): ``Scope: All participants came from \ph{one company}, so the results may not apply to \ph{other kinds of organization}.
+       Validity: Participants knew which technique was new, which may have changed how hard they worked.''
+ \item A literature review: ``Scope: The review includes only peer-reviewed studies with empirical data, written in English.
+       Validity: Only two researchers screened the studies, and the grouping of factors into themes involves subjective judgement.''
+       (adapted from a systematic literature review by Hanslo and Tanner~\cite{Hanslo27})
+ \item A new solution (fictional): ``Scope: We evaluated \ph{tool} only on \ph{programming language} projects, so its performance on other languages is unknown.
+       Validity: We labelled the correct answers ourselves, which may favour \ph{tool}.''
+\end{itemize}
+
+\subsection{Implications}\label{sec:abstract-implications}
+
+\fieldpart{Question:} What do the results mean for practice and for research?
+
+\fieldpart{What to write:}
+Write ``For practice:'' followed by one or two sentences, and ``For research:'' followed by one or two sentences.
+If the paper does not discuss implications for practice or for research, leave that part out.
+Do not fill it with a summary of the results.
+For practice, say who can use the results and how.
+Where you can, mention costs, benefits, risks, or what is needed to adopt the result.
+For research, say what the results change in current understanding, and which questions future studies should answer.
+State the implication itself, and avoid general statements such as ``this study provides useful insights''.
+Use plain language.
+Do not claim more than the results support, and stay within the limitations named in the Limitations field.
+You may suggest implications beyond your results or outside these limitations, if you mark them as suggestions, for example with ``may'' or ``could''.
+
+\fieldpart{Who uses this field:}
+\begin{itemize}
+ \item Editors: to judge whether the paper will interest researchers, practitioners or both.
+ \item Practitioners: to learn what they can do differently, and at what cost or risk.
+ \item Researchers: to find open questions and possible next studies.
+\end{itemize}
+
+\fieldpart{How it differs from neighbouring fields:}
+\begin{itemize}
+ \item Contributions says what you found.
+       Implications says what the findings mean and what readers can do with them.
+ \item Implications must stay within the limitations named in the Limitations field, unless an implication is marked as a suggestion.
+\end{itemize}
+
+\fieldpart{Examples:}
+\begin{itemize}
+ \item An experiment (fictional): ``For practice: Teams that want fewer defects can consider \ph{technique 1}, but should plan time for training.
+       For research: Future studies should check whether the benefit of \ph{technique 1} lasts in long-term projects.''
+ \item A literature review, research part only: ``For research: The 21 factors are hypotheses.
+       A quantitative survey could test which of them are linked to Agile project success.''
+       (adapted from a systematic literature review by Hanslo and Tanner~\cite{Hanslo27})
+ \item A new solution: ``For practice: Teams that use \ph{baseline} for \ph{task} can switch to \ph{tool} when \ph{condition}.
+       For research: \ph{Tool} should be evaluated on projects in \ph{other programming languages}, where its performance is unknown.''
+\end{itemize}
+
+\section{Sharing data and code}\label{sec:datacode}
+
+If you share materials, such as a replication package, a tool or data, list them in the Article info box with \texttt{\textbackslash DataCode\{\ph{label}\}\{\ph{link}\}}, once for each item.
+Use a repository that gives each item a DOI, for example Zenodo or Figshare.
+Describe the availability of data and code in the Data and code availability section at the end of the paper (command \texttt{\textbackslash Data\{\}}).
+Share only materials that you are allowed to share.
+For data about people, make sure that participants agreed to the sharing, and remove personal information.
+Add a short README file that explains what each file contains and how to use it.
+
+\subsection*{Licences}
+
+Add a licence, so that readers know how they may reuse your work.
+For code, we recommend a permissive open-source licence such as the MIT License, unless your institution or your funder requires another licence.
+The licences of code you build on may also require another licence.
+For data, use a licence suitable for data, such as CC~BY~4.0 or CC0.
+Creative Commons recommends against using its licences for code.
+
+\subsection*{Example: archiving the version of your code used in the paper}
+
+A GitHub repository changes over time.
+Readers who want to reproduce your results need the exact version of the code that you used.
+A GitHub release marks that version, and Zenodo or Figshare can archive the release and give it a DOI.
+
+\fieldpart{Prepare the repository.}
+Add a licence.
+If you use Zenodo, make the repository public, because Zenodo can only access public repositories.
+
+\fieldpart{Archive a release with Zenodo.}
+\begin{enumerate}
+ \item Log in to Zenodo with your GitHub account.
+ \item In Zenodo, open the profile menu, choose GitHub, click ``Sync now'', and switch on your repository.
+       Do this before you create the release, because Zenodo archives the new releases of a repository that is switched on.
+ \item In GitHub, create a release for the exact version used in the paper, for example v1.0.0.
+       A release is based on a Git tag, which marks one specific commit.
+ \item Zenodo archives the release and registers two DOIs: one for this version and one for all versions.
+       Use the DOI of this version in your paper.
+\end{enumerate}
+
+\fieldpart{Or archive a release with Figshare.}
+\begin{enumerate}
+ \item In GitHub, create a release for the exact version used in the paper, for example v1.0.0.
+ \item In Figshare, open Integrations in the menu next to your name, and connect your GitHub account.
+ \item Create a new item, choose its type, and import your repository.
+       If the repository has several releases, choose the release used in the paper.
+ \item Check the licence.
+       Figshare sets the MIT licence by default on import, so change it if your code uses another licence.
+ \item Publish the item.
+       Each version of a Figshare item has its own DOI, which ends with .v1, .v2 and so on.
+       Use the DOI of the version used in the paper.
+\end{enumerate}
+
+\fieldpart{Optional steps.}
+You can make the release immutable.
+GitHub then locks the tag to its commit, so nobody can move the tag to other code later.
+You can also add a CITATION.cff file with the DOI to your repository.
+GitHub then shows readers how to cite your software, for example in APA or BibTeX format.
+
+\fieldpart{In your paper.}
+
+{\footnotesize
+ \begin{verbatim}
+\DataCode{Replication package (v1.0.0)}{https://doi.org/10.5281/zenodo.XXXXXXX}
+\DataCode{Tool development}{https://github.com/<user>/<tool>}
+\end{verbatim}
+}
+
+The DOI points to the exact version used in the paper.
+The GitHub link shows how the tool develops after publication.
+Menu names on these services may change.
+If a step does not match what you see, follow the help pages of the service.
+
+\section{Auxiliary commands}
+
+We assume that the manuscript should include the following information (see page \ref{ending}):
+\begin{enumerate}
+\item
+  \emph{CRediT authorship contribution statement.}
+\item
+  \emph{Declaration of competing interest.}
+\item
+  \emph{Data and code availability (if applicable).}
+\item
+  \emph{Funding.}
+\item
+  \emph{Declaration of generative AI and AI-assisted technologies in the
+  manuscript preparation process.}
+\end{enumerate}
+
+To facilitate preparing these sections, the class provides the following helper commands:
+\begin{enumerate}
+\item
+%  \texttt{\textbackslash{}Credits}
+  \mintinline{latex}{\Credits{}}
+\item
+%  \texttt{\textbackslash{}CompetingInterests}
+  \mintinline{latex}{\CompetingInterests{}}
+\item
+%  \texttt{\textbackslash{}Data} and/or \texttt{\textbackslash{}DataLink} or \texttt{\textbackslash{}DataCode}
+  \mintinline{latex}{\Data{}} and/or \mintinline{latex}{\Datalink{}} or \mintinline{latex}{\DataCode{}{}}
+\item
+  \mintinline{latex}{\Funding{}}
+\item
+  \mintinline{latex}{\AIDeclaration}
+\end{enumerate}
+
+If they are not used, a default notice (in red) will be generated to remind you to provide the required information.
+
+If the Author(s) consider such information unnecessary, they may pass the predefined \mintinline{latex}{\NA} command as an argument to these commands; the corresponding section will then be omitted. Examples of how to use the above commands:
+\begin{enumerate}
+\item
+\begin{minted}[breaklines]{latex}
+  \Credits{[{Specify the First- and the Last-Name of the first Author, e.g., John Doe}]: Data curation, Methodology, Investigation, Writing – original draft, Writing – review and editing, Visualization.
+   [{Specify the First- and the Last-Name of the second Author, e.g., Jane Doe}]: Conceptualization, Funding acquisition, Methodology, Investigation, Writing – review and editing, Supervision… See: https://credit.niso.org/}
+   \end{minted}
+   \vspace*{-\baselineskip}
+\item
+\begin{minted}[breaklines]{latex}
+ \CompetingInterests{The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.}
+\end{minted}
+   \vspace*{-\baselineskip}
+or
+\begin{minted}{latex}
+\CompetingInterests{\NA}
+\end{minted}
+though in every case, it is better to state this explicitly.
+\item
+  The \mintinline{latex}{\Data{}} command allows you to insert a subsection titled \emph{Data and code availability} containing information about the availability of the data used to prepare the article and/or the code used to process it. An example of its usage is as follows:
+  \begin{minted}[breaklines]{latex}
+\Data{The data and analysis scripts used in this paper are available in a replication package (version v1.0.0) at https://doi.org/10.5281/zenodo.XXXXXXX.}
+\end{minted}
+%   \vspace*{-\baselineskip}
+  The \mintinline{latex}{\DataLink{}} command is used to place links   to the relevant repositories on the title page of the paper. It can   look like this:
+\begin{minted}[breaklines]{latex}
+\DataLink{https://doi.org/10.5281/zenodo.XXXXXXX}
+\end{minted}
+generating the text: ``Dataset link: \url{https://doi.org/10.5281/zenodo.XXXXXXX}''
+
+The \mintinline{latex}{\DataCode{}} command has a slightly more extended form and can look like this:
+\begin{minted}[breaklines]{latex}
+\DataCode{Replication package (v1.0.0)}{https://doi.org/10.5281/zenodo.XXXXXXX}
+\DataCode{Tool development}{https://github.com/user/tool}
+\end{minted}
+and it will generate the following texts on the title page (to the left of the abstract):\\
+ ``Replication package (v1.0.0): \url{https://doi.org/10.5281/zenodo.XXXXXXX}\\
+  Tool development: \url{https://github.com/user/tool}''
+\item
+\begin{minted}[breaklines]{latex}
+ \Funding{This research was performed within the Non{-}Technical Debt in Large{-}Scale Agile Software Development (NODLA) Project, funded by the Knowledge Foundation, Sweden.}
+\end{minted}
+   \vspace*{-\baselineskip}
+\item
+\begin{minted}[breaklines]{latex}
+ \AIDeclaration{During the preparation of this work, the author(s) did not use Gen AI tools, besides grammar, spelling or punctuation checks.}
+\end{minted}
+   \vspace*{-\baselineskip}
+  or
+\begin{minted}[breaklines]{latex}
+\AIDeclaration{During the preparation of this work, the author(s) used Gen AI tools in order to [Reason]. After using these tools, the author(s) reviewed and edited the content as needed and take(s) full responsibility for the content of the publication.}
+\end{minted}
+\end{enumerate}
+  The arguments passed to these commands should be relatively brief and consist of a single paragraph of text. They can be placed either at the beginning of the article (e.g., after the abstract) or at the end   (just before the references).
+
+
+\section{Exemplary appendix}\label{sec:A}
+
+This is an example of an appendix.
+
+\end{document}

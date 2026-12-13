@@ -1,3 +1,4 @@
+import { businessRecipes } from './business.js';
 import type { StarterFiles } from '../starter/index.js';
 import { buildStarterProject, type StarterOptions } from '../starter/index.js';
 
@@ -110,6 +111,7 @@ class _CounterPageState extends State<CounterPage> {
           label: 'Current count',
           child: Text(
             '$_count',
+            key: const ValueKey('counter-value'),
             style: Theme.of(context).textTheme.displayLarge,
           ),
         ),
@@ -117,15 +119,37 @@ class _CounterPageState extends State<CounterPage> {
       floatingActionButton: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          FloatingActionButton(heroTag: 'decrement', onPressed: _decrement, child: const Icon(Icons.remove)),
+          FloatingActionButton(heroTag: 'decrement', tooltip: 'Decrement', onPressed: _decrement, child: const Icon(Icons.remove)),
           const SizedBox(width: 12),
-          FloatingActionButton(heroTag: 'increment', onPressed: _increment, child: const Icon(Icons.add)),
+          FloatingActionButton(heroTag: 'increment', tooltip: 'Increment', onPressed: _increment, child: const Icon(Icons.add)),
           const SizedBox(width: 12),
-          FloatingActionButton(heroTag: 'reset', onPressed: _reset, child: const Icon(Icons.refresh)),
+          FloatingActionButton(heroTag: 'reset', tooltip: 'Reset', onPressed: _reset, child: const Icon(Icons.refresh)),
         ],
       ),
     );
   }
+}
+`,
+  },
+  {
+    path: 'test/widget_test.dart',
+    content: `import 'package:flutter_test/flutter_test.dart';
+import 'package:${pkg}/app/app.dart';
+
+void main() {
+  testWidgets('counter increments, decrements and never goes negative', (tester) async {
+    await tester.pumpWidget(const ${className(pkg)}App());
+    expect(find.text('0'), findsOneWidget);
+    await tester.tap(find.byTooltip('Increment'));
+    await tester.pump();
+    expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.byTooltip('Decrement'));
+    await tester.pump();
+    expect(find.text('0'), findsOneWidget);
+    await tester.tap(find.byTooltip('Decrement'));
+    await tester.pump();
+    expect(find.text('0'), findsOneWidget);
+  });
 }
 `,
   },
@@ -358,6 +382,7 @@ class _FlashcardPageState extends State<FlashcardPage> {
 // ── recipe registry ────────────────────────────────────────────────────────
 
 export const RECIPES: Recipe[] = [
+  ...businessRecipes,
   {
     id: 'counter',
     displayName: 'Counter',

@@ -16,6 +16,8 @@ import './features/workspace/workspace-shell.css';
 import './styles/product-polish.css';
 import './styles/india-public.css';
 import './styles/india-app.css';
+import './styles/india-system.css';
+import './styles/home-type.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

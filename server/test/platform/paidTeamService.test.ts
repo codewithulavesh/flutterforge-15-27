@@ -84,7 +84,8 @@ async function fixture(t: TestContext, failure?: 'preflight' | 'analyze') {
   const service = new PaidTeamService(platform, async () => engine, env, provider, sandbox);
   t.after(async () => { await service.close(); await fs.rm(directory, { recursive: true, force: true }); });
   const settle = async (runId: string) => {
-    for (let check = 0; check < 100; check += 1) {
+    const deadline = Date.now() + 15000;
+    while (Date.now() < deadline) {
       service.tick();
       const state = service.view(service.get(identity, runId));
       if (['completed', 'failed', 'cancelled'].includes(state.status)) return state;

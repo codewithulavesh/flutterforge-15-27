@@ -146,6 +146,9 @@ export interface AgentContext {
 export interface AgentGenerationOptions {
   executionMode?: 'chat' | 'build';
   images?: string[];
+  /** Optional Ollama model for this run; empty uses the server default. */
+  localModel?: string;
+  reasoningEffort?: 'low' | 'medium' | 'high';
   enableAutoHealing?: boolean;
   stateManagement?: 'provider' | 'riverpod' | 'bloc' | 'change_notifier';
   isIncremental?: boolean;

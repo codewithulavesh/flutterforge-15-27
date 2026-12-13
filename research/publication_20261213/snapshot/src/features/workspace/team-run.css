@@ -1,0 +1,54 @@
+.engine-team-mode {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 4px 10px;
+  color: var(--engine-muted);
+  font-size: 12px;
+}
+
+.engine-team-mode label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.engine-team-mode select {
+  padding: 4px 6px;
+  border: 1px solid var(--engine-line);
+  border-radius: 6px;
+  background: var(--engine-panel);
+  color: var(--engine-ink);
+  font: inherit;
+}
+
+.engine-team-progress {
+  flex-shrink: 0;
+  max-height: 36vh;
+  overflow: auto;
+  padding: 8px 16px;
+  border-top: 1px solid var(--engine-line);
+  font-size: 12px;
+}
+
+.engine-builder-page .engine-team-progress {
+  padding-inline: max(16px, calc((100% - 920px) / 2));
+}
+
+.engine-team-progress summary { cursor: pointer; }
+.engine-team-progress > details > summary > span { margin-inline-start: 8px; color: var(--engine-muted); }
+.engine-team-progress p, .engine-team-progress code { overflow-wrap: anywhere; }
+.engine-team-report { color: var(--engine-muted); }
+.engine-team-report h3 { margin: 8px 0 2px; color: var(--engine-ink); font: inherit; font-weight: 600; }
+.engine-team-report :is(ul, dl) { margin: 0; padding: 0; }
+.engine-team-report li { display: flex; justify-content: space-between; gap: 7px; padding: 3px 0; }
+.engine-team-report li > :first-child { min-width: 0; }
+.engine-team-report li > :last-child { flex-shrink: 0; }
+.engine-team-report li small { display: block; white-space: normal; overflow-wrap: anywhere; }
+.engine-team-report pre { max-height: 150px; overflow: auto; padding: 5px; background: var(--engine-panel); }
+.engine-team-report > button { margin-top: 6px; }
+.engine-team-budget { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; }
+.engine-team-budget dd { margin: 0; text-align: end; }
+.engine-team-checkpoints { margin-top: 6px; }
+.engine-team-checkpoints .engine-checkpoints { position: static; width: 100%; min-width: 0; max-width: none; box-shadow: none; }

@@ -1,0 +1,9 @@
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  research/study/export.test.ts > round trips retained text
+Error: ENOENT: no such file or directory, scandir 'research/agent_runs/smoke_b001/sources/B001'
+ ❯ research/study/export.test.ts:10:14
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

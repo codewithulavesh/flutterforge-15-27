@@ -1,3 +1,4 @@
+import { requestedTeamSize } from './teamIntent.js';
 import { constants, promises as fs } from 'node:fs';
 import { z } from 'zod';
 import { safeRelativePath } from '../../harness/workspace.js';
@@ -64,7 +65,10 @@ export function buildAssignments(limit: 2 | 4, plan: 'pro' | 'team', prompt: str
     .filter(match => match.position >= 0)
     .sort((left, right) => left.position - right.position);
   const primary = matches[0]?.role ?? (limit === 4 ? 'interface' : 'implementation');
-  const roles = limit === 4 ? [primary, 'domain', 'verification', 'documentation'] : [primary, 'verification'];
+  const requested = requestedTeamSize(prompt);
+  if (requested && requested > limit) throw new ValidationError(`This build supports up to ${limit} workers. Reduce the requested team size.`);
+  const size = requested || limit;
+  const roles = size === 1 ? [primary] : size === 3 ? [primary, 'domain', 'verification'] : size === 4 ? [primary, 'domain', 'verification', 'documentation'] : [primary, 'verification'];
   const focus = matches.map(match => match.role).join(', ');
   return roles.map(role => {
     let task: string = roleFor(role).instruction;

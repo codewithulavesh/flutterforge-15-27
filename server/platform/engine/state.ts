@@ -58,6 +58,11 @@ export const EngineerState = Annotation.Root({
   objective: Annotation<string>({ reducer: (_l, r) => r ?? '', default: () => '' }),
   pendingInstructions: Annotation<string[]>({ reducer: (_l, r) => r ?? [], default: () => [] }),
 
+  localFallbackRun: Annotation<string>({ reducer: (_previous, next) => next, default: () => '' }),
+  /** Optional per-run Ollama model chosen in the chat; empty means the server default. */
+  reasoningEffort: Annotation<'low' | 'medium' | 'high' | ''>({ reducer: (_previous, next) => next ?? '', default: () => '' }),
+  localModelPreference: Annotation<string>({ reducer: (_previous, next) => next ?? '', default: () => '' }),
+
   // Identity
   project: Annotation<EngineerProject | null>({ reducer: (_l, r) => r ?? null, default: () => null }),
   threadId: Annotation<string>({ reducer: (_l, r) => r ?? '', default: () => '' }),

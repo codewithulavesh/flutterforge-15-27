@@ -14,6 +14,7 @@ export class EngineEventBus {
   private readonly ring = new Map<string, EngineEvent[]>();
   private readonly subscribers = new Map<string, Set<(event: EngineEvent) => void>>();
   private writes: Promise<unknown> = Promise.resolve();
+  private readonly persistenceErrors = new Map<string, Error>();
 
   constructor(
     private readonly db: Database | null,
@@ -30,7 +31,7 @@ export class EngineEventBus {
       );
       max = Number(row?.seq ?? 0) || 0;
     }
-    this.sequences.set(threadId, max);
+    this.sequences.set(threadId, Math.max(max, this.sequences.get(threadId) ?? 0));
   }
 
   publish(threadId: string, runId: string, input: Omit<EngineEvent, 'seq' | 'at'> & { type: string; [key: string]: unknown }): EngineEvent {
@@ -60,13 +61,17 @@ export class EngineEventBus {
         event.type,
         payload,
         event.at,
-      )).catch(() => undefined);
+      )).catch((error: unknown) => {
+        if (!this.persistenceErrors.has(threadId)) {
+          this.persistenceErrors.set(threadId, error instanceof Error ? error : new Error(String(error)));
+        }
+      });
     }
     return event;
   }
 
   async history(threadId: string, after = 0, limit = 500): Promise<EngineEvent[]> {
-    await this.writes;
+    await this.flush(threadId);
     if (this.db) {
       const rows = await this.db.all<{ payload_json: string }>(
         'SELECT payload_json FROM engine_events WHERE thread_id = ? AND seq > ? ORDER BY seq ASC LIMIT ?',
@@ -91,7 +96,15 @@ export class EngineEventBus {
     };
   }
 
-  async flush(): Promise<void> {
+  persistenceFailed(threadId: string): boolean {
+    return this.persistenceErrors.has(threadId);
+  }
+
+  async flush(threadId?: string): Promise<void> {
     await this.writes;
+    const failure = threadId === undefined
+      ? this.persistenceErrors.values().next().value
+      : this.persistenceErrors.get(threadId);
+    if (failure) throw new Error('Engineer execution history could not be persisted.', { cause: failure });
   }
 }

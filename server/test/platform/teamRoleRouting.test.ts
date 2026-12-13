@@ -25,3 +25,15 @@ test('mixed briefs preserve request order and share the coverage with verificati
   const proAssignments = buildAssignments(2, 'pro', 'Add search to the offline inventory screen');
   for (const assignment of proAssignments) assert.doesNotMatch(assignment.task, /offline/);
 });
+
+test('explicit team size is enforced before dispatch', () => {
+  const tasks = buildAssignments(4, 'team', 'Use three agents to implement search and tests');
+  assert.deepEqual(tasks.map(task => task.role), ['search', 'domain', 'verification']);
+  assert.throws(() => buildAssignments(2, 'pro', 'Use three agents to implement search'), /up to 2/);
+});
+
+test('descriptions and negative instructions do not resize a team', () => {
+  for (const brief of ['Build a dashboard for two agents', 'Do not use two agents']) {
+    assert.equal(buildAssignments(4, 'team', brief).length, 4);
+  }
+});

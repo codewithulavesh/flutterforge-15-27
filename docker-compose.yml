@@ -1,9 +1,8 @@
 # FlutterForge web UI + local harness engine bridge (Node, no Python).
 #
 # Security note: the engine API on :8787 is unauthenticated by design (local-first).
-# HOST=0.0.0.0 therefore publishes it on every interface of this machine. Only
-# deploy this way behind a reverse proxy that adds authentication, or on a
-# trusted network. Do not expose 8787 to the public internet directly.
+# The process binds all container interfaces, with the host port published on
+# loopback. Put an authenticated reverse proxy in front of remote deployments.
 services:
   app:
     build:
@@ -11,7 +10,7 @@ services:
       dockerfile: Dockerfile
     container_name: flutterforge
     ports:
-      - "8787:8787"
+      - "127.0.0.1:8787:8787"
     environment:
       - HOST=0.0.0.0
       - PORT=8787

@@ -1,3 +1,4 @@
+import { agentCommand } from './teams/controlPlane.js';
 import { saveSpecInput, milestoneInput } from './engine/productSpec.js';
 import { maxImageUrlLength } from './engine/inputImages.js';
 import { loadCapabilities, saveCapabilities } from './connectors/agentCapabilities.js';
@@ -6,6 +7,7 @@ import { connectorMutation, listProjectConnectors, updateProjectConnector } from
 import { loadGeneratorSettings, saveGeneratorSettings } from './engine/generatorSettings.js';
 import { planInput } from './engine/plan.js';
 import { EngineerRuntime } from './engine/runtime.js';
+import { listModelOptions } from './engine/modelCatalog.js';
 import { validateWorkspaceOrigin } from './visualEditor/origin.js';
 import { z } from 'zod';
 /**
@@ -183,6 +185,9 @@ const engineerInput = z.object({
   executionMode: z.enum(['chat', 'build']).default('build'),
   images: z.array(z.string().max(maxImageUrlLength)).max(3).optional(),
   specialists: z.array(z.enum(['planner', 'reviewer'])).max(2).optional(),
+  /** Optional Ollama model for this run; empty uses the server default. */
+  localModel: z.string().trim().max(200).optional(),
+  reasoningEffort: z.enum(['low', 'medium', 'high']).optional(),
   prompt: z.string().trim().min(1).max(32000),
   files: z.array(z.object({ path: z.string().min(1).max(500), content: z.string().max(2 * 1024 * 1024) })).max(3000).optional(),
 }).strict();
@@ -455,6 +460,29 @@ function add(method: string, pattern: string, handler: PathHandler): void {
   table.push({ method, pattern, regex, keys, handler });
 }
 
+add('POST', '/api/platform/projects/:projectId/acp', async ({ res, params, body, principal, platform }) => {
+  const command = agentCommand.safeParse(body);
+  if (!command.success) throw new ValidationError('Invalid agent control command.');
+  const identity = teamIdentity(principal, params.projectId, ['history', 'list', 'checkpoints', 'result'].includes(command.data.op) ? 'read' : 'start');
+  sendJson(res, 200, getPaidTeams(platform).control(identity, command.data));
+});
+
+add('GET', '/api/platform/projects/:projectId/execution-events', async ({ req, res, params, principal, platform, url }) => {
+  const identity = teamIdentity(principal, params.projectId, 'read');
+  const after = Number(req.headers['last-event-id'] ?? url.searchParams.get('after') ?? 0);
+  if (!Number.isSafeInteger(after) || after < 0) throw new ValidationError('Invalid event cursor.');
+  const events = getPaidTeams(platform).events(identity, after);
+  if (req.headers.accept?.includes('text/event-stream')) {
+    // Bounded streams reauthorize on reconnect. A durable cursor also works across process restarts.
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+    res.write('retry: 1500\n\n');
+    for (const event of events) res.write(`id: ${event.seq}\ndata: ${JSON.stringify(event)}\n\n`);
+    res.end();
+    return;
+  }
+  sendJson(res, 200, { events, cursor: events.at(-1)?.seq ?? after });
+});
+
 const teamRunsPath = '/api/platform/projects/:projectId/team-runs';
 const teamRequest = z.object({
   requestId: z.string().uuid(),
@@ -502,6 +530,16 @@ add('POST', teamRunsPath, async ({ res, params, body, principal, platform }) => 
   const run = await teams.start(identity, parsed.data, admission, () => assertPaidTeamRollout(identity.tenantId));
   sendJson(res, 202, { runId: run.runId });
 });
+for (const action of ['pause', 'resume'] as const) {
+  add('POST', `${teamRunsPath}/:runId/${action}`, async ({ res, params, principal, platform }) => {
+    const identity = teamIdentity(principal, params.projectId, 'start');
+    if (platform.config.auth.mode !== 'jwt') throw new ForbiddenError('Team runs require an authenticated billing account.');
+    if (!/^team_[a-f0-9]{64}$/.test(params.runId) || !paidTeamsExist(platform)) throw new NotFoundError('Team run');
+    const teams = getPaidTeams(platform);
+    sendJson(res, 200, teams.view(teams[action](identity, params.runId)));
+  });
+}
+
 
 for (const method of ['GET', 'POST'] as const) {
   add(method, `${teamRunsPath}/:runId${method === 'POST' ? '/cancel' : ''}`, async ({ res, params, principal, platform }) => {
@@ -550,19 +588,23 @@ add('POST', '/api/platform/engine/projects/:projectId/spec', async ({ res, param
   sendJson(res, 200, await runtime.saveSpec({ projectId, tenantId: principal.tenantId, actor: principal.userId }, parsed.data));
 });
 
-for (const operation of ['run', 'plan', 'spec', 'milestone', 'build', 'state', 'events', 'files', 'resume', 'instruction', 'pause', 'cancel', 'edit-file', 'checkpoints', 'restore-checkpoint'] as const) {
-  const method = ['state', 'events', 'files', 'spec', 'checkpoints'].includes(operation) ? 'GET' : 'POST';
+for (const operation of ['run', 'plan', 'spec', 'milestone', 'build', 'state', 'events', 'files', 'models', 'resume', 'instruction', 'pause', 'cancel', 'edit-file', 'checkpoints', 'restore-checkpoint'] as const) {
+  const method = ['state', 'events', 'files', 'models', 'spec', 'checkpoints'].includes(operation) ? 'GET' : 'POST';
   add(method, `/api/platform/engine/projects/:projectId/${operation}`, async ({ req, res, params, body, platform, principal, url }) => {
     const projectId = params.projectId;
     if (!projectId || projectId.length > 128) throw new ValidationError('Invalid projectId.');
     requirePermission(principal, method === 'GET' ? 'project:read' : 'workflow:start', projectId);
     const identity = { projectId, tenantId: principal.tenantId, actor: principal.userId };
+    if (operation === 'models') {
+      sendJson(res, 200, await listModelOptions());
+      return;
+    }
     const runtime = await getEngineer(platform);
     if (operation === 'run') {
       if (!expensiveRouteBucket.consume(principal.userId).allowed) throw new RateLimitError(60000);
       const parsed = engineerInput.safeParse(body);
       if (!parsed.success) throw new ValidationError(parsed.error.message);
-      sendJson(res, 202, await runtime.start(identity, parsed.data.prompt, parsed.data.files as Array<{ path: string; content: string }>, {}, parsed.data.specialists, parsed.data.images, undefined, parsed.data.executionMode));
+      sendJson(res, 202, await runtime.start(identity, parsed.data.prompt, parsed.data.files as Array<{ path: string; content: string }>, {}, parsed.data.specialists, parsed.data.images, undefined, parsed.data.executionMode, parsed.data.localModel, parsed.data.reasoningEffort));
     } else if (operation === 'spec') {
       sendJson(res, 200, await runtime.getSpec(identity));
     } else if (operation === 'milestone') {

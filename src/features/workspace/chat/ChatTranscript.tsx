@@ -1,5 +1,6 @@
+import { isProviderAuthError } from '../providerError';
 import { groupRetryMessages } from './groupRetryMessages';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { MessageAction, MessageActions } from '@/components/ai-elements/message';
 import { ArrowDown, Check, Copy, RotateCcw } from 'lucide-react';
 import { ChatMessage, type ChatRole } from './ChatMessage';
@@ -12,6 +13,10 @@ export interface TranscriptMessage {
   isStreaming?: boolean;
   stopped?: boolean;
   timestamp?: string | number;
+  /** Optional display name, used for activity and approval entries. */
+  name?: string;
+  /** Extra content below the message body, such as approval actions. */
+  children?: ReactNode;
 }
 
 export interface ChatTranscriptProps {
@@ -81,18 +86,8 @@ export function ChatTranscript({ messages, onScrollToBottom, onRegenerate }: Cha
   const lastUser = messages.filter(message => message.role === 'user').at(-1);
   const showJumpButton = !pinned && messages.length > 0;
 
-  return (
-    <div
-      ref={scrollRef}
-      className="chat-transcript"
-      role="log"
-      aria-live="polite"
-      aria-label="Chat transcript"
-      onScroll={handleScroll}
-      tabIndex={0}
-    >
-      <div className="chat-transcript-inner">
-        {groupRetryMessages(messages).map((message) => (
+  const grouped = groupRetryMessages(messages);
+  const renderMessage = (message: typeof grouped[number]) => (
           <ChatMessage
             key={message.id}
             role={message.role}
@@ -100,8 +95,10 @@ export function ChatTranscript({ messages, onScrollToBottom, onRegenerate }: Cha
             isStreaming={message.isStreaming}
             stopped={message.stopped}
             timestamp={message.timestamp}
+            name={message.name}
           >
             {message.repeatCount > 1 && <p className="studio-repeat-note">Same request sent {message.repeatCount} times · grouped for readability</p>}
+            {message.children}
             {message.role === 'assistant' && !message.isStreaming && (
               <MessageActions className="studio-message-actions">
                 <MessageAction
@@ -127,7 +124,38 @@ export function ChatTranscript({ messages, onScrollToBottom, onRegenerate }: Cha
               </MessageActions>
             )}
           </ChatMessage>
-        ))}
+  );
+  const timeline = [];
+  for (let index = 0; index < grouped.length;) {
+    const start = index;
+    while (grouped[index]?.role === 'user' && grouped[index + 1]?.role === 'assistant'
+      && !grouped[index + 1].isStreaming && isProviderAuthError(grouped[index + 1].content)) {
+      index += 2;
+    }
+    if (index === start) {
+      timeline.push(renderMessage(grouped[index++]));
+      continue;
+    }
+    const attempts = grouped.slice(start, index);
+    const count = attempts.length / 2;
+    timeline.push(<details key={attempts[0].id} className="chat-attempt-history">
+      <summary>{count === 1 ? '1 unsuccessful request' : count + ' unsuccessful requests'} · View history</summary>
+      {attempts.map(renderMessage)}
+    </details>);
+  }
+
+  return (
+    <div
+      ref={scrollRef}
+      className="chat-transcript"
+      role="log"
+      aria-live="polite"
+      aria-label="Chat transcript"
+      onScroll={handleScroll}
+      tabIndex={0}
+    >
+      <div className="chat-transcript-inner">
+        {timeline}
       </div>
       <span role="status" className="sr-only">{copyStatus}</span>
       {showJumpButton && (

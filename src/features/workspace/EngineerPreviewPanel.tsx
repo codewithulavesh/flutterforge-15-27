@@ -1,5 +1,6 @@
+import { EngineerError } from './EngineerError';
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, ArrowUpRight, CheckCircle2, Code2, Hammer, History, MousePointer2, Maximize2, Minimize2, RotateCw, ZoomIn, ZoomOut, Loader2, Monitor, RefreshCw, Smartphone, Tablet } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, Code2, Hammer, History, MousePointer2, Maximize2, Minimize2, RotateCw, ZoomIn, ZoomOut, Loader2, Monitor, RefreshCw, Smartphone, Tablet } from 'lucide-react';
 import { BuildBreak } from './BuildBreak';
 import { useProjectBuild } from './useProjectBuild';
 import { useProjectStore } from '@/stores/project.store';
@@ -44,7 +45,7 @@ export function EngineerPreviewPanel() {
   const latest = events.filter(event => event.runId === state?.runId && ['progress', 'tool_start', 'status'].includes(event.type)).at(-1);
   const activity = latest?.tool ? `Running ${latest.tool.replaceAll('_', ' ')}` : latest?.message || 'Starting execution…';
   useEffect(() => { setError(''); }, [currentProject?.id, state?.runId]);
-  const revision = url ? new URL(url).pathname.split('/').filter(Boolean).at(-1)?.slice(0, 7) : undefined;
+  const revision = url ? new URL(url, window.location.origin).pathname.split('/').filter(Boolean).at(-1)?.slice(0, 7) : undefined;
   async function compile() {
     if (!canBuild || visual.busy) return;
     setError('');
@@ -53,7 +54,7 @@ export function EngineerPreviewPanel() {
   }
   return <section ref={panel} className="engine-preview-panel" aria-label="Application preview">
     <div className="engine-preview-toolbar">
-      <div className="engine-preview-devices" aria-label="Preview device">
+      {url && <><div className="engine-preview-devices" aria-label="Preview device">
         {([{ name: 'mobile', Icon: Smartphone }, { name: 'tablet', Icon: Tablet }, { name: 'desktop', Icon: Monitor }]).map(({ name, Icon }) =>
           <button key={name} title={name} aria-label={name + ' preview'} aria-pressed={device === name} onClick={() => setDevice(name)}>
             <Icon size={15} /><span>{name}</span>
@@ -69,8 +70,9 @@ export function EngineerPreviewPanel() {
       <button aria-label="Refresh preview" title="Refresh preview" disabled={!url} onClick={() => setReload(value => value + 1)}><RefreshCw size={15} /></button>
       <button aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} title="Fullscreen" onClick={() => void toggleFullscreen()}>{fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button>
       <button className="visual-editor-toggle" aria-pressed={visual.open} disabled={!currentProject || editsBlocked || visual.busy} onClick={() => { setCheckpointsOpen(false); if (visual.open) visual.close(); else void visual.start(); }}><MousePointer2 size={15} /> Edit widgets</button>
+      </>}
       <button aria-label="Project checkpoints" title="Project checkpoints" aria-pressed={checkpointsOpen} disabled={!currentProject || visual.busy} onClick={() => { visual.close(); setCheckpointsOpen(value => !value); }}><History size={15} /></button>
-      <button className="studio-compile" disabled={!canBuild || visual.busy} onClick={() => void compile()}><Hammer size={15} /> Compile</button>
+      {url && <button className="studio-compile" disabled={!canBuild || visual.busy} onClick={() => void compile()}><Hammer size={15} /> Compile</button>}
     </div>
     {running && <BuildBreak key={currentProject?.id} activity={activity} />}
     <div className="engine-preview-body"><div className="engine-preview-canvas">
@@ -80,18 +82,18 @@ export function EngineerPreviewPanel() {
       </div> : <div className="engine-preview-empty">
         <div className="engine-preview-emblem">{running ? <Loader2 className="animate-spin" size={27} /> : <Code2 size={29} strokeWidth={1.4} />}</div>
 
-        <h2>{waiting ? 'Execution needs your attention' : running ? 'Preparing your preview' : state?.status === 'failed' ? 'Build needs attention' : dartCount === 0 ? 'Your app starts here' : 'Preview your Flutter app'}</h2>
-        <p>{waiting ? 'Review the pending execution in AI Chat.' : running ? 'The preview will open when the build passes.' : dirty ? 'Save your editor changes before compiling.' : dartCount > 0 ? 'Compile the current source to open an interactive preview.' : 'Describe your app in AI Chat to generate your first preview.'}</p>
+        <h2>{waiting ? 'Execution needs your attention' : running ? 'Preparing your preview' : state?.status === 'failed' ? 'Preview unavailable' : dartCount === 0 ? 'Your app starts here' : 'Preview your Flutter app'}</h2>
+        <p>{waiting ? 'Review the pending execution in AI Chat.' : running ? 'The preview will open when the build passes.' : state?.status === 'failed' ? 'Open chat to review the failed build and try again.' : dirty ? 'Save your editor changes before compiling.' : dartCount > 0 ? 'Compile the current source to open an interactive preview.' : 'Describe your app in AI Chat to generate your first preview.'}</p>
         <div className="engine-preview-empty-actions">
-          {canBuild && <button onClick={() => void compile()}>Build current project</button>}
-          <button onClick={() => setActiveView('ai-builder')}>{waiting ? 'Review execution' : 'Open AI Chat'}</button>
+          {canBuild && dartCount > 0 && <button onClick={() => void compile()}>Build current project</button>}
+          <button onClick={() => setActiveView('ai-builder')}>{waiting ? 'Review execution' : 'Open project chat'}</button>
         </div>
       </div>}
     </div>
     {visual.open && <VisualEditorInspector session={visual.session} selected={visual.selected} busy={visual.busy} blocked={editsBlocked} error={visual.error} conflicted={visual.conflicted} onDraft={visual.draft} onApply={visual.apply} onHistory={visual.history} onReload={visual.start} onClose={visual.close} onOpenSource={openFile} />}
     {checkpointsOpen && currentProject && <EngineCheckpointHistory key={currentProject.id} projectId={currentProject.id} disabled={editsBlocked || visual.busy} onClose={() => setCheckpointsOpen(false)} onRestored={async () => { visual.close(); await loadFiles(currentProject.id); await refresh(); setReload(value => value + 1); }} />}
     </div>
-    {(error || state?.error) && <div className="engine-preview-error" role="alert"><AlertCircle size={15} /><span>{error || state?.error}</span></div>}
-    <footer className="engine-preview-footer">{visual.session ? 'Visual editing preview' : !running && !waiting && !dirty && !sessionError && state?.status !== 'failed' && url && state?.verification?.passed && state.verification.previewUrl === url ? <><CheckCircle2 size={13} /> Verified build</> : <>{running ? 'Build in progress' : state?.status === 'failed' ? 'Build failed' : url ? 'Preview from an earlier build' : sessionError ? 'Engine offline · source preserved' : 'Awaiting build'}</>}{url && <a className="studio-revision-link" href={url} target="_blank" rel="noreferrer" aria-label="Open preview in new tab">{currentProject?.name} · {revision}<ArrowUpRight size={13} /></a>}</footer>
+    {(error || sessionError) && <div className="engine-preview-error" role="alert"><EngineerError message={error || sessionError} /><button type="button" onClick={() => void refresh()}>Retry connection</button></div>}
+    {url && <footer className="engine-preview-footer">{visual.session ? 'Visual editing preview' : !running && !waiting && !dirty && !sessionError && state?.status !== 'failed' && url && state?.verification?.passed && state.verification.previewUrl === url ? <><CheckCircle2 size={13} /> Verified build</> : <>{running ? 'Build in progress' : state?.status === 'failed' ? 'Build failed' : url ? 'Preview from an earlier build' : sessionError ? 'Engine offline · source preserved' : 'Awaiting build'}</>}{url && <a className="studio-revision-link" href={url} target="_blank" rel="noreferrer" aria-label="Open preview in new tab">{currentProject?.name} · {revision}<ArrowUpRight size={13} /></a>}</footer>}
   </section>;
 }

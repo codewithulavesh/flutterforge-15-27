@@ -1,3 +1,8 @@
+import { agentSchema, dispatchAgentCommand, type agentCommand } from './controlPlane.js';
+import type { ExecutionStore } from './executionStore.js';
+import { importLegacyControlPlane } from './migrateControlPlane.js';
+import type { z } from 'zod';
+import { appendExecutionEvent, readExecutionEvents } from './executionEvents.js';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
@@ -9,6 +14,7 @@ export interface TeamAssignmentInput {
   role: string;
   task?: string;
   dependsOn?: readonly string[];
+  writeScope?: readonly string[];
 }
 
 export interface TeamRunInput {
@@ -30,11 +36,12 @@ export interface TeamSchedulerOptions {
   leaseMs?: number;
   maxAttempts?: number;
   now?: () => number;
+  legacyControlFile?: string;
 }
 
 export type TeamAssignmentStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'canceled' | 'blocked';
 export type TeamAttemptStatus = 'running' | 'succeeded' | 'failed' | 'canceled' | 'expired';
-export type TeamRunStatus = 'queued' | 'running' | 'ready' | 'integrating' | 'committing' | 'succeeded' | 'failed' | 'canceling' | 'canceled';
+export type TeamRunStatus = 'queued' | 'running' | 'ready' | 'integrating' | 'committing' | 'succeeded' | 'failed' | 'canceling' | 'canceled' | 'paused';
 
 export interface TeamAttempt {
   attemptId: string;
@@ -42,6 +49,7 @@ export interface TeamAttempt {
   runId: string;
   projectId: string;
   baseRevision: string;
+  fencingToken: number;
   assignmentId: string;
   role: string;
   task?: string;
@@ -63,7 +71,14 @@ export interface TeamAssignment extends TeamAssignmentInput {
   result?: unknown;
 }
 
+export interface IntegrationIntent {
+  baseRevision: string;
+  verifiedRevision: string;
+  checkpointId: string;
+}
+
 export interface TeamIntegrationAttempt {
+  intent?: IntegrationIntent;
   attemptId: string;
   tenantId: string;
   runId: string;
@@ -90,6 +105,15 @@ export interface TeamRun extends Omit<TeamRunInput, 'assignments'> {
 }
 
 const schema = `
+  ${agentSchema}
+  CREATE TABLE IF NOT EXISTS execution_run_controls (
+    tenant_id TEXT NOT NULL, run_id TEXT NOT NULL, paused INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(tenant_id,run_id));
+  CREATE TABLE IF NOT EXISTS execution_task_scopes (
+    tenant_id TEXT NOT NULL, run_id TEXT NOT NULL, assignment_id TEXT NOT NULL, path TEXT NOT NULL,
+    PRIMARY KEY(tenant_id,run_id,assignment_id,path));
+  CREATE TABLE IF NOT EXISTS execution_tenant_dispatch (
+    tenant_id TEXT PRIMARY KEY, last_dispatch INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS team_scheduler_limits (
     singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
     global_worker_limit INTEGER NOT NULL,
@@ -168,6 +192,10 @@ const schema = `
     UNIQUE (tenant_id, run_id, attempt_number),
     FOREIGN KEY (tenant_id, run_id) REFERENCES team_runs (tenant_id, run_id)
   );
+  CREATE TABLE IF NOT EXISTS team_commit_intents (
+    attempt_id TEXT PRIMARY KEY REFERENCES team_integrations(attempt_id),
+    base_revision TEXT NOT NULL, verified_revision TEXT NOT NULL, checkpoint_id TEXT NOT NULL
+  );
   CREATE UNIQUE INDEX IF NOT EXISTS team_active_integration ON team_integrations (tenant_id, run_id) WHERE status = 'running';
   CREATE INDEX IF NOT EXISTS team_expiring_integration ON team_integrations (lease_expires_at) WHERE status = 'running';
   CREATE INDEX IF NOT EXISTS team_latest_project_run ON team_runs (tenant_id, project_id, created_at DESC);
@@ -211,6 +239,11 @@ function validateAssignments(assignments: readonly TeamAssignmentInput[]): void 
     if (visited.has(assignment.id)) return;
     if (checking.has(assignment.id)) throw new ValidationError('Assignment dependencies contain a cycle.');
     checking.add(assignment.id);
+    for (const scope of assignment.writeScope ?? []) {
+      if (!scope || scope.startsWith('/') || scope.includes('\\') || scope.split('/').some(part => !part || part === '.' || part === '..')) {
+        throw new ValidationError('Write scopes must be normalized project-relative paths.');
+      }
+    }
     const dependencies = assignment.dependsOn ?? [];
     if (new Set(dependencies).size !== dependencies.length) throw new ValidationError('Assignment dependencies must be unique.');
     for (const id of dependencies) {
@@ -245,7 +278,7 @@ function serialize(value: unknown, maxBytes: number, label: string): string | nu
 }
 
 /** SQLite serializes capacity checks and dispatch across processes sharing this database file. */
-export class TeamScheduler {
+export class TeamScheduler implements ExecutionStore {
   private readonly database: DatabaseSync;
   private readonly statements = new Map<string, StatementSync>();
   private readonly now: () => number;
@@ -288,17 +321,35 @@ export class TeamScheduler {
           throw new ConflictError('Scheduler instances sharing a database must use the same limits and lease duration.', 'TEAM_LIMIT_CONFIGURATION_CONFLICT');
         }
       });
+      if (options.legacyControlFile) importLegacyControlPlane(this.database, options.legacyControlFile);
     } catch (error) {
       this.database.close();
       throw error;
     }
   }
 
+  /** Generic inbox operations share the scheduler's durable store and transaction boundary. */
+  control(tenantId: string, projectId: string, command: z.infer<typeof agentCommand>) {
+    return dispatchAgentCommand('', tenantId, projectId, command, this.now(), {
+      database: this.database, leaseMs: 120_000, maxAttempts: 3,
+    });
+  }
+
+  events(tenantId: string, projectId: string, after = 0) {
+    return readExecutionEvents(this.database, tenantId, projectId, after);
+  }
+
+  private event(tenantId: string, runId: string, type: string, taskId?: string, causationId?: string) {
+    const run = this.runRow(tenantId, runId)!;
+    appendExecutionEvent(this.database, { tenantId, projectId: run.project_id, runId,
+      type, taskId, at: this.now(), correlationId: runId, causationId });
+  }
+
   enqueue(input: TeamRunInput): TeamRun {
     if (![input.runId, input.tenantId, input.projectId, input.baseRevision].every((id) => id.trim())) {
       throw new ValidationError('Run, tenant, project and base revision identifiers are required.');
     }
-    positiveInteger(input.workerLimit, 'Build worker limit', Math.min(4, this.tenantWorkerLimit));
+    positiveInteger(input.workerLimit, 'Build worker limit', Math.min(20, this.tenantWorkerLimit));
     validateAssignments(input.assignments);
     const metadata = serialize(input.metadata, 256 * 1024, 'Team run metadata');
 
@@ -317,17 +368,28 @@ export class TeamScheduler {
         VALUES (?, ?, ?, ?, ?, ?, ?)`, input.tenantId, input.runId, input.projectId, input.baseRevision, input.workerLimit,
       now, metadata);
 
+      const scope = JSON.stringify([input.tenantId, input.projectId, input.runId]);
+      const parent = JSON.stringify([scope]);
+      this.run('INSERT INTO agents(id,scope) VALUES(?,?)', parent, scope);
       input.assignments.forEach((assignment, ordinal) => {
+        const child = JSON.stringify([scope, assignment.id]);
+        this.run('INSERT INTO agents(id,scope,parent) VALUES(?,?,?)', child, scope, parent);
+        this.run('INSERT INTO inbox(agent,sender,content,due) VALUES(?,?,?,?)', child, parent, assignment.task ?? '', now);
         this.run(`INSERT INTO team_assignments
           (tenant_id, run_id, assignment_id, role, task, ordinal, queued_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
         input.tenantId, input.runId, assignment.id, assignment.role, assignment.task ?? null, ordinal, now);
       });
       for (const assignment of input.assignments) {
+        for (const scope of new Set(assignment.writeScope ?? [])) {
+          this.run('INSERT INTO execution_task_scopes(tenant_id,run_id,assignment_id,path) VALUES(?,?,?,?)',
+            input.tenantId, input.runId, assignment.id, scope);
+        }
         for (const dependency of assignment.dependsOn ?? []) {
           this.run(`INSERT INTO team_assignment_dependencies (tenant_id, run_id, assignment_id, dependency_id) VALUES (?, ?, ?, ?)`,
             input.tenantId, input.runId, assignment.id, dependency);
         }
       }
+      this.event(input.tenantId, input.runId, 'run.created');
       return this.readRun(this.runRow(input.tenantId, input.runId));
     });
   }
@@ -357,19 +419,76 @@ export class TeamScheduler {
       .map(({ tenant_id, run_id, project_id }) => ({ tenantId: tenant_id, runId: run_id, projectId: project_id }));
   }
 
+  private workerCounts(tenantId: string, runId: string) {
+    return this.one<{ global: number; tenant: number; build: number }>(`
+      SELECT count(*) AS global,count(*) FILTER(WHERE tenant_id=?) AS tenant,
+        count(*) FILTER(WHERE tenant_id=? AND run_id=?) AS build FROM (
+        SELECT tenant_id,run_id FROM team_attempts WHERE status='running'
+        UNION ALL SELECT tenant_id,run_id FROM team_integrations WHERE status='running'
+        UNION ALL SELECT json_extract(a.scope,'$[0]') AS tenant_id,e.run_id
+          FROM inbox i JOIN agents a ON a.id=i.agent JOIN agent_execution e ON e.agent=a.id
+          WHERE i.result IS NULL AND i.expires>?)`, tenantId, tenantId, runId, this.now())!;
+  }
+
+  claimNext(workerId: string): TeamAttempt | null {
+    // A durable last-dispatch sequence rotates tenants across API/worker restarts.
+    const candidates = this.all<RunRow>(`SELECT r.* FROM team_runs r
+      LEFT JOIN execution_tenant_dispatch d ON d.tenant_id=r.tenant_id WHERE r.active=1 AND r.cancel_requested=0
+      ORDER BY COALESCE(d.last_dispatch,0),r.created_at,r.run_id`);
+    for (const run of candidates) {
+      const attempt = this.claim({ tenantId: run.tenant_id, runId: run.run_id, workerId });
+      if (attempt) return attempt;
+    }
+    return null;
+  }
+
+  private isPaused(tenantId: string, runId: string) {
+    return !!this.one<{ paused: number }>('SELECT paused FROM execution_run_controls WHERE tenant_id=? AND run_id=?', tenantId, runId)?.paused;
+  }
+
+  pause(tenantId: string, runId: string): TeamRun | undefined {
+    return this.transaction(() => {
+      const run = this.runRow(tenantId, runId);
+      if (!run) return undefined;
+      const current = this.readRun(run);
+      if (['succeeded', 'failed', 'canceled', 'canceling', 'committing'].includes(current.status)) {
+        throw new ConflictError('This run cannot be paused.');
+      }
+      if (current.status === 'paused') return current;
+      const now = this.now();
+      this.run(`INSERT INTO execution_run_controls(tenant_id,run_id,paused) VALUES(?,?,1)
+        ON CONFLICT(tenant_id,run_id) DO UPDATE SET paused=1`, tenantId, runId);
+      this.run(`UPDATE team_attempts SET status='canceled',finished_at=?,lease_expires_at=?,error='Run paused.'
+        WHERE tenant_id=? AND run_id=? AND status='running'`, now, now, tenantId, runId);
+      this.run(`UPDATE team_assignments SET status='queued',queued_at=? WHERE tenant_id=? AND run_id=? AND status='running'`, now, tenantId, runId);
+      this.run(`UPDATE team_integrations SET status='canceled',finished_at=?,lease_expires_at=?,final=0,error='Run paused.'
+        WHERE tenant_id=? AND run_id=? AND status='running'`, now, now, tenantId, runId);
+      this.event(tenantId, runId, 'run.paused');
+      return this.readRun(run);
+    });
+  }
+
+  resume(tenantId: string, runId: string): TeamRun | undefined {
+    return this.transaction(() => {
+      const run = this.runRow(tenantId, runId);
+      if (!run) return undefined;
+      if (run.cancel_requested) throw new ConflictError('Cancelled runs cannot resume.');
+      if (this.isPaused(tenantId, runId)) {
+        this.run('UPDATE execution_run_controls SET paused=0 WHERE tenant_id=? AND run_id=?', tenantId, runId);
+        this.event(tenantId, runId, 'run.resumed');
+      }
+      return this.readRun(run);
+    });
+  }
+
   claim({ tenantId, runId, workerId }: { tenantId: string; runId: string; workerId: string }): TeamAttempt | null {
     if (!workerId.trim()) throw new ValidationError('A worker identifier is required.');
     return this.transaction(() => {
       const now = this.now();
       const run = this.runRow(tenantId, runId);
-      if (!run || run.cancel_requested) return null;
-      const counts = this.one<{ global: number; tenant: number; build: number }>(`
-        SELECT count(*) AS global, count(*) FILTER (WHERE tenant_id = ?) AS tenant,
-          count(*) FILTER (WHERE tenant_id = ? AND run_id = ?) AS build
-        FROM team_attempts WHERE status = 'running'`, tenantId, tenantId, runId);
-      if (counts.global >= this.globalWorkerLimit || counts.tenant >= this.tenantWorkerLimit || counts.build >= run.worker_limit) {
-        return null;
-      }
+      if (!run || run.cancel_requested || this.isPaused(tenantId, runId)) return null;
+      const counts = this.workerCounts(tenantId, runId);
+      if (counts.global >= this.globalWorkerLimit || counts.tenant >= this.tenantWorkerLimit || counts.build >= run.worker_limit) return null;
 
       const assignment = this.one<AssignmentRow>(`
         SELECT candidate.* FROM team_assignments candidate
@@ -381,6 +500,15 @@ export class TeamScheduler {
               AND previous.assignment_id = dependency.dependency_id
             WHERE dependency.tenant_id = candidate.tenant_id AND dependency.run_id = candidate.run_id
               AND dependency.assignment_id = candidate.assignment_id AND previous.status <> 'succeeded'
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM execution_task_scopes wanted JOIN execution_task_scopes occupied
+              ON wanted.tenant_id=occupied.tenant_id AND wanted.run_id=occupied.run_id
+              AND (wanted.path=occupied.path OR substr(wanted.path,1,length(occupied.path)+1)=occupied.path||'/'
+                OR substr(occupied.path,1,length(wanted.path)+1)=wanted.path||'/')
+            JOIN team_assignments busy ON busy.tenant_id=occupied.tenant_id AND busy.run_id=occupied.run_id
+              AND busy.assignment_id=occupied.assignment_id AND busy.status='running'
+            WHERE wanted.tenant_id=candidate.tenant_id AND wanted.run_id=candidate.run_id AND wanted.assignment_id=candidate.assignment_id
           )
         ORDER BY candidate.queued_at, candidate.ordinal LIMIT 1`, tenantId, runId);
       if (!assignment) return null;
@@ -394,6 +522,13 @@ export class TeamScheduler {
         VALUES (?, ?, ?, ?, ?, ?, 'running', ?, ?, ?)`, attemptId, tenantId, runId, assignment.assignment_id,
       workerId, previous.count + 1, now, now + this.leaseMs, Math.max(0, now - assignment.queued_at));
       this.setAssignmentStatus(tenantId, runId, assignment.assignment_id, 'running');
+      const child = JSON.stringify([JSON.stringify([tenantId, run.project_id, runId]), assignment.assignment_id]);
+      const message = this.one<{content: string}>('SELECT content FROM inbox WHERE agent=? AND result IS NULL ORDER BY seq LIMIT 1', child);
+      if (message) assignment.task = message.content || null;
+      this.run(`INSERT INTO execution_tenant_dispatch(tenant_id,last_dispatch)
+        VALUES(?,(SELECT COALESCE(MAX(last_dispatch),0)+1 FROM execution_tenant_dispatch))
+        ON CONFLICT(tenant_id) DO UPDATE SET last_dispatch=excluded.last_dispatch`, tenantId);
+      this.event(tenantId, runId, 'task.started', assignment.assignment_id, attemptId);
       return this.readAttempt(this.one<AttemptRow>('SELECT * FROM team_attempts WHERE attempt_id = ?', attemptId), assignment, run);
     });
   }
@@ -419,14 +554,19 @@ export class TeamScheduler {
     if (!workerId.trim()) throw new ValidationError('A worker identifier is required.');
     return this.transaction(() => {
       const row = this.runRow(tenantId, runId);
-      if (!row || row.cancel_requested) return null;
+      if (!row || row.cancel_requested || this.isPaused(tenantId, runId)) return null;
       const run = this.readRun(row);
       if (run.status !== 'ready') return null;
+      const counts = this.workerCounts(tenantId, runId);
+      if (counts.global >= this.globalWorkerLimit || counts.tenant >= this.tenantWorkerLimit) return null;
       const now = this.now();
       const attemptId = prefixedId('integration', now);
       this.run(`INSERT INTO team_integrations (attempt_id, tenant_id, run_id, worker_id, attempt_number, status, started_at, lease_expires_at)
         VALUES (?, ?, ?, ?, ?, 'running', ?, ?)`,
       attemptId, tenantId, runId, workerId, run.integrationAttempts.length + 1, now, now + this.leaseMs);
+      const parent = JSON.stringify([JSON.stringify([tenantId, row.project_id, runId])]);
+      this.run('UPDATE inbox SET result=? WHERE agent=? AND result IS NULL', attemptId, parent);
+      this.event(tenantId, runId, 'validation.started', undefined, attemptId);
       return this.readIntegration(this.one<IntegrationRow>('SELECT * FROM team_integrations WHERE attempt_id = ?', attemptId));
     });
   }
@@ -448,13 +588,21 @@ export class TeamScheduler {
           AND team_runs.run_id = team_integrations.run_id AND cancel_requested = 0)`, serialized, attemptId, workerId, this.now()) === 1;
   }
 
-  beginIntegrationCommit(attemptId: string, workerId: string): boolean {
-    const now = this.now();
-    return this.run(`UPDATE team_integrations SET commit_started_at = ?, lease_expires_at = ?
-      WHERE attempt_id = ? AND worker_id = ? AND status = 'running' AND lease_expires_at > ? AND commit_started_at IS NULL
-        AND EXISTS (SELECT 1 FROM team_runs WHERE team_runs.tenant_id = team_integrations.tenant_id
-          AND team_runs.run_id = team_integrations.run_id AND cancel_requested = 0)`,
-    now, now + this.leaseMs, attemptId, workerId, now) === 1;
+  beginIntegrationCommit(attemptId: string, workerId: string, intent?: IntegrationIntent): boolean {
+    return this.transaction(() => {
+      const now = this.now();
+      const changed = this.run(`UPDATE team_integrations SET commit_started_at=?, lease_expires_at=?
+        WHERE attempt_id=? AND worker_id=? AND status='running' AND lease_expires_at>? AND commit_started_at IS NULL
+          AND EXISTS (SELECT 1 FROM team_runs r WHERE r.tenant_id=team_integrations.tenant_id
+            AND r.run_id=team_integrations.run_id AND r.cancel_requested=0 AND (? IS NULL OR r.base_revision=?))`,
+        now, now + this.leaseMs, attemptId, workerId, now, intent?.baseRevision ?? null, intent?.baseRevision ?? null);
+      if (!changed) return false;
+      if (intent) {
+        this.run('INSERT INTO team_commit_intents(attempt_id,base_revision,verified_revision,checkpoint_id) VALUES(?,?,?,?)',
+          attemptId, intent.baseRevision, intent.verifiedRevision, intent.checkpointId);
+      }
+      return true;
+    });
   }
 
   finalizeIntegration({ attemptId, workerId, succeeded, error, result, retryable = false }: {
@@ -474,6 +622,7 @@ export class TeamScheduler {
         !retry && status !== 'canceled' ? serialize(result, 1024 * 1024, 'Integration result') : null,
         attemptId);
       this.retireRun(run.tenant_id, run.run_id);
+      this.event(run.tenant_id, run.run_id, succeeded ? 'run.completed' : 'run.failed', undefined, attemptId);
       return true;
     });
   }
@@ -490,6 +639,7 @@ export class TeamScheduler {
       this.run('UPDATE team_runs SET cancel_requested = 1 WHERE tenant_id = ? AND run_id = ?', tenantId, runId);
       this.run(`UPDATE team_assignments SET status = 'canceled' WHERE tenant_id = ? AND run_id = ? AND status = 'queued'`, tenantId, runId);
       this.retireRun(tenantId, runId);
+      this.event(tenantId, runId, 'run.cancelled');
       return this.readRun({ ...run, cancel_requested: 1 });
     });
   }
@@ -533,7 +683,13 @@ export class TeamScheduler {
       const now = this.now();
       const attempt = this.one<AttemptRow>(`SELECT * FROM team_attempts
         WHERE attempt_id = ? AND worker_id = ? AND status = 'running' AND lease_expires_at > ?`, attemptId, workerId, now);
-      if (!attempt) return false;
+      if (!attempt) {
+        if (outcome.status !== 'succeeded') return false;
+        const completed = this.one<{ result: string }>(`SELECT a.result FROM team_attempts t JOIN team_assignments a
+          ON a.tenant_id=t.tenant_id AND a.run_id=t.run_id AND a.assignment_id=t.assignment_id
+          WHERE t.attempt_id=? AND t.worker_id=? AND t.status='succeeded' AND a.status='succeeded'`, attemptId, workerId);
+        return !!completed && completed.result === serialize(outcome.result, 16 * 1024 * 1024, 'Assignment result');
+      }
       this.finishAttempt(this.runRow(attempt.tenant_id, attempt.run_id), attempt, outcome, now);
       return true;
     });
@@ -548,9 +704,17 @@ export class TeamScheduler {
     const assignmentStatus = status === 'expired' || status === 'failed' ? (canRetry ? 'queued' : 'failed') : status;
     const result = status === 'succeeded' && outcome.status === 'succeeded'
       ? serialize(outcome.result, 16 * 1024 * 1024, 'Assignment result') : null;
+    if (assignmentStatus === 'succeeded' || assignmentStatus === 'failed' || assignmentStatus === 'canceled') {
+      const child = JSON.stringify([JSON.stringify([run.tenant_id, run.project_id, run.run_id]), attempt.assignment_id]);
+      // Store a reference to the canonical patch to avoid duplicating large source files.
+      const receipt = JSON.stringify({ attemptId: attempt.attempt_id, assignment: attempt.assignment_id, status: assignmentStatus });
+      this.run('UPDATE inbox SET result=? WHERE agent=? AND result IS NULL', receipt, child);
+      this.run('INSERT INTO inbox(agent,sender,content,due) SELECT parent,id,?,? FROM agents WHERE id=?', receipt, now, child);
+    }
     this.setAssignmentStatus(attempt.tenant_id, attempt.run_id, attempt.assignment_id, assignmentStatus, result, now);
     if (assignmentStatus === 'failed') this.blockDependents(attempt.tenant_id, attempt.run_id, attempt.assignment_id);
     this.retireRun(attempt.tenant_id, attempt.run_id);
+    this.event(attempt.tenant_id, attempt.run_id, 'task.' + assignmentStatus, attempt.assignment_id, attempt.attempt_id);
     return { ...attempt, status, finished_at: now, error };
   }
 
@@ -611,6 +775,7 @@ export class TeamScheduler {
       const dependsOn = this.readDependencies(run, row.assignment_id);
       return {
         id: row.assignment_id, role: row.role, task: row.task ?? undefined, dependsOn, status: row.status,
+        writeScope: this.all<{ path: string }>('SELECT path FROM execution_task_scopes WHERE tenant_id=? AND run_id=? AND assignment_id=? ORDER BY path', tenantId, runId, row.assignment_id).map(scope => scope.path),
         result: row.result === null ? undefined : JSON.parse(row.result),
         attempts: attempts.filter(({ assignment_id }) => assignment_id === row.assignment_id)
           .map((attempt) => this.readAttempt(attempt, row, run, dependsOn)),
@@ -622,7 +787,7 @@ export class TeamScheduler {
     const cancelRequested = !!run.cancel_requested;
     return {
       tenantId, runId, projectId: run.project_id, baseRevision: run.base_revision, workerLimit: run.worker_limit,
-      createdAt: run.created_at, cancelRequested, status: runStatus(cancelRequested, assignments, latestIntegration), assignments,
+      createdAt: run.created_at, cancelRequested, status: !cancelRequested && this.isPaused(tenantId, runId) ? 'paused' : runStatus(cancelRequested, assignments, latestIntegration), assignments,
       metadata: run.metadata === null ? undefined : JSON.parse(run.metadata),
       integrationAttempts: integrations.map((attempt) => this.readIntegration(attempt)),
       integrationResult: latestIntegration?.result == null ? undefined : JSON.parse(latestIntegration.result),
@@ -641,14 +806,16 @@ export class TeamScheduler {
       attemptId: attempt.attempt_id, tenantId: attempt.tenant_id, runId: attempt.run_id, assignmentId: attempt.assignment_id,
       projectId: run.project_id, baseRevision: run.base_revision, role: assignment.role, task: assignment.task ?? undefined,
       dependsOn: dependsOn ?? this.readDependencies(run, assignment.assignment_id), workerId: attempt.worker_id,
-      attemptNumber: attempt.attempt_number, status: attempt.status, startedAt: attempt.started_at,
+      attemptNumber: attempt.attempt_number, fencingToken: attempt.attempt_number, status: attempt.status, startedAt: attempt.started_at,
       leaseExpiresAt: attempt.lease_expires_at, finishedAt: attempt.finished_at ?? undefined,
       queueWaitMs: attempt.queue_wait_ms, error: attempt.error ?? undefined,
     };
   }
 
   private readIntegration(attempt: IntegrationRow): TeamIntegrationAttempt {
+    const intent = this.one<IntegrationIntent>('SELECT base_revision AS baseRevision,verified_revision AS verifiedRevision,checkpoint_id AS checkpointId FROM team_commit_intents WHERE attempt_id=?', attempt.attempt_id);
     return {
+      ...(intent ? { intent } : {}),
       attemptId: attempt.attempt_id, tenantId: attempt.tenant_id, runId: attempt.run_id, workerId: attempt.worker_id,
       attemptNumber: attempt.attempt_number, status: attempt.status, startedAt: attempt.started_at,
       leaseExpiresAt: attempt.lease_expires_at, finishedAt: attempt.finished_at ?? undefined, error: attempt.error ?? undefined,

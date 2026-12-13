@@ -1,0 +1,15 @@
+structural issues 0
+basic 17 16 15 0 46 32 Counter({(1, 1): 32, (1, 0): 14, (0, 0): 4})
+intermediate 25 24 22 0 48 38 Counter({(1, 1): 38, (1, 0): 10, (0, 0): 2})
+advanced 28 27 26 0 42 30 Counter({(1, 1): 30, (1, 0): 12, (0, 0): 8})
+all 70 67 63 0 136 100 Counter({(1, 1): 100, (1, 0): 36, (0, 0): 14})
+ms min Q1 median Q3 max mean SD 0.5266 0.6307 0.6993 0.8088 1.6123 0.7471 0.1737
+name_ms min Q1 median Q3 max mean SD 0.4438 0.5098 0.5546 0.6065 0.9735 0.5729 0.0914
+lines min Q1 median Q3 max mean SD 2959 3071.0 3103.0 3391.75 4173 3249.7667 277.2737
+McNemar exact 2.9103830456733704e-11
+families, bootstrap endpoints 30 0.15555555555555556 0.3237410071942446
+empty term lists 0
+A001 Counter({'INFO': 22, 'WARNING': 1})
+B001 Counter({'INFO': 21, 'WARNING': 1})
+I001 Counter({'INFO': 21, 'WARNING': 1})
+agent Counter()

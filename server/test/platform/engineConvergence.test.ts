@@ -6,7 +6,7 @@ import path from 'node:path';
 import { AIMessage, HumanMessage, ToolMessage } from '@langchain/core/messages';
 import { MemorySaver } from '@langchain/langgraph';
 import { z } from 'zod';
-import { compactWriteHistory, createEngineerGraph, trimEngineerHistory } from '../../platform/engine/graph.js';
+import { decodeToolContainers, compactWriteHistory, createEngineerGraph, trimEngineerHistory } from '../../platform/engine/graph.js';
 import { EngineerToolRegistry } from '../../platform/engine/tools/index.js';
 import { DEFAULT_BUDGET, type ToolContext } from '../../platform/engine/types.js';
 
@@ -94,14 +94,15 @@ test('unknown tools consume the attempted-tool budget and stop repeated calls', 
 });
 
 test('provider history compacts only older successful source writes and preserves tool IDs', () => {
-  const content = 'source'.repeat(500);
+  const content = 'class Booking {\n  final String title;\n}\n//' + 'source'.repeat(500);
   const write = (id: string) => new AIMessage({ content: '', tool_calls: [{ id, name: 'write_files', args: { files: [{ path: 'main.dart', content }] } }] });
   const messages = ['success', 'failure', 'latest'].flatMap(id => [write(id), new ToolMessage({ content: id, tool_call_id: id })]);
   const records = ['success', 'failure', 'latest'].map(id => ({ id, name: 'write_files', args: {}, ok: id !== 'failure', at: 0, durationMs: 0, risk: 'low' as const }));
   const history = compactWriteHistory(messages, records);
   assert.equal((history[0] as AIMessage).tool_calls?.[0].id, 'success');
-  assert.ok(!JSON.stringify(history[0].toDict()).includes(content));
-  assert.ok(JSON.stringify(messages[0].toDict()).includes(content));
+  assert.match(JSON.stringify(history[0].toDict()), /class Booking/);
+  assert.ok(!JSON.stringify(history[0].toDict()).includes(JSON.stringify(content)));
+  assert.ok(JSON.stringify(messages[0].toDict()).includes(JSON.stringify(content)));
   assert.deepEqual(history.slice(1), messages.slice(1));
 });
 
@@ -115,4 +116,45 @@ test('initial context selects relevant paths and omits unrelated source and file
   }
   const context = await readProjectContext(root, 'Fix billing history');
   assert.deepEqual(context.fileTree.split('\n'), ['lib/billing_history.dart', 'lib/main.dart']);
+});
+
+test('double-encoded structured inputs still undergo ordinary validation and preserve file text', async () => {
+  const { writeFilesInput } = await import('../../platform/engine/tools/batchFiles.js');
+  const files = [{ path: 'lib/main.dart', content: '{"literal":true}' }];
+  assert.deepEqual(writeFilesInput.parse(decodeToolContainers('write_files', { files: JSON.stringify(files) })), { files });
+  assert.equal(writeFilesInput.safeParse(decodeToolContainers('write_files', { files: '[{}]' })).success, false);
+  assert.deepEqual(decodeToolContainers('save_product_spec', { spec: '{"title":"App"}' }), { spec: { title: 'App' } });
+  assert.deepEqual(decodeToolContainers('save_product_spec', { spec: '{' }), { spec: '{' });
+  assert.deepEqual(decodeToolContainers('write_file', files[0]), files[0]);
+});
+
+test('quota fallback continues the same build and charges both requests to its budget', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'ff-local-fallback-'));
+  t.after(() => fs.rm(root, {recursive:true,force:true}));
+  const context = {
+    projectRoot:root, threadId:'thread', runId:'run', projectId:'project',
+    cancelled:()=>false, paused:()=>false, takeInstructions:()=>[], emit:()=>{},
+  } as unknown as ToolContext;
+  let cloudCalls = 0;
+  const local = t.mock.method(globalThis,'fetch',async () => Response.json({
+    message:{content:JSON.stringify({action:'read_file',args:{path:'README.md'}})},
+    prompt_eval_count:12,eval_count:5,
+  }));
+  const registry = new EngineerToolRegistry([{
+    name:'read_file',description:'Read source',schema:z.object({path:z.string()}),
+    invoke:async()=>({content:'project notes'}),
+  }]);
+  const graph = createEngineerGraph({
+    registry,checkpointer:new MemorySaver(),contextFor:()=>context,localFallback:'local-test',
+    model:{invoke:async()=>{cloudCalls++;throw new Error('429 quota exhausted');}} as any,
+  });
+  const result=await graph.invoke({
+    executionMode:'build',runId:'run',startedAt:Date.now(),budget:{...DEFAULT_BUDGET,maxModelCalls:2},
+  },{configurable:{thread_id:'thread'}});
+  assert.equal(cloudCalls,1);
+  assert.equal(local.mock.callCount(),1);
+  assert.equal(result.usage.modelCalls,2);
+  assert.equal(result.toolCalls[0].name,'read_file');
+  assert.equal(result.status,'failed');
+  assert.match(result.error!,/budget exhausted/);
 });

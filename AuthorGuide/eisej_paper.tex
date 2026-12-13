@@ -1,0 +1,235 @@
+% !TEX TS-program = lualatex
+% !TEX encoding = UTF-8 Unicode
+
+\documentclass[]{einformatica}
+\usepackage{graphicx}
+\usepackage{soul}
+%\usepackage{lmodern} % <-- these two are not needed, because they were moved to the class
+%\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{hyphenat}
+\usepackage[all]{nowidow}
+\usepackage{tabularx} % <-- not used in this example
+\usepackage{floatrow} % <-- not used in this example
+\floatsetup[table]{style=plain,capposition=top}
+\renewcommand\topfraction{.95}
+\renewcommand{\textfraction}{0.05}
+% \usepackage{xr-hyper} % NOT NEEDED
+\usepackage{refcount} 
+\usepackage[noadjust]{cite} %<-- the option space sometimes causes problems
+
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{
+    urlbordercolor = black,
+    pdfborderstyle={/S/U/W 1},
+}
+
+\usepackage{lipsum} % <-- not used
+\usepackage{cleveref} % <-- ???
+\usepackage{tabu} % <-- probably not needed
+%\usepackage{caption}  % <-- THIS PACKAGE IS INCOMPATIBLE (and probably not needed). IT CAUSES A WARNING!
+\usepackage[newfloat]{minted}
+\setminted[R]{breaklines=true,fontsize=\footnotesize,obeytabs=true,tabsize=0}
+\setmintedinline[R]{breaklines=true,fontsize=\footnotesize}
+
+\usepackage{listings}
+\newenvironment{code}{\captionsetup{type=listing}}{}
+\SetupFloatingEnvironment{listing}{name=Listing}
+
+\usepackage[resetlabels,labeled]{multibib}
+
+%% Uncomment if you use two separate bibliography files.
+%\newcites{S}{List of Primary Studies}
+
+%% Please, add only really required packages here
+
+\begin{document}
+%% Uncomment if you use two separate bibliography files.
+%\nociteS{*}
+
+\title{Paper Title}
+
+
+
+\shortauthorshead{Surname1 et al.}
+
+\eIsubmitted{1 Jan. 1970}
+\eIrevised{1 Jan 1970}
+\eIaccepted{1 Jan 1970}
+\eIpublished{1 Jan 1970}
+
+\EIauthorI
+{Firstname1}
+{Surname1}
+{Faculty1, University1, Country1}
+{firstname1.surname1@uni.edu.c1}
+{0000-0000-0000-1111} % ORCiD ID
+{*} %  if star present means corresponding author
+
+\EIauthorII
+{Firstname2}
+{Surname2}
+{Faculty2, University2, Country2}
+{firstname2.surname2@uni.edu.c2}
+{0000-0000-0000-2222}
+{} %  if star present means corresponding author
+
+\EIauthorIII
+{Firstname3}
+{Surname3}
+{Faculty3, University3, Country3}
+{firstname3.surname3@uni.edu.c3}
+{0000-0000-0000-3333}
+{} % if star present means corresponding author
+
+\keywordset{keyword1, keyword2, ...}
+
+% Shared data and code, shown in the Article info box (see Appendix B of template_tutorial.dist.pdf).
+% Replace the example lines below with your own items, one line per item, with a DOI link where possible.
+% If you share no data or code, delete these lines.
+\DataCode{Replication package (v1.0.0)}{https://doi.org/10.5281/zenodo.XXXXXXX}
+\DataCode{Tool development}{https://github.com/user/tool}
+
+% Structured abstract (obligatory).
+% Keep the field labels and their order.
+% Gap and Limitations are strongly recommended: editors and reviewers rely on them, so leave one out only if it does not fit your paper.
+% The other five fields are required.
+% Replace the text after each label with your own text.
+% At most 360 words in total, not counting the field labels.
+% Detailed guidance and examples: Appendix A of template_tutorial.dist.pdf
+%   (A.1 Context, A.2 Gap, A.3 Objective, A.4 Method, A.5 Contributions, A.6 Limitations, A.7 Implications).
+% When you compile with LuaLaTeX, the template warns you about missing fields, wrong order or more than about 360 words.
+\begin{abstract}[en]
+ \textbf{Context}:
+ Why does this research matter, and to whom?
+ Name the problem and the area of software engineering, and say who is affected by the problem.
+ Use plain language.
+ One or two sentences are usually enough.\\
+ \textbf{Gap}:
+ What is missing in current knowledge or in current solutions?
+ Say what is not yet known, or what current practice or solutions cannot do, and why this matters.
+ Use plain language, without citations.
+ Do not describe your own study here.\\
+ \textbf{Objective}:
+ What does this study set out to find out or to achieve?
+ State the aim of the study, as research questions, hypotheses or, for a new solution, a design goal.
+ Do not repeat the Gap.
+ Say what this study does about it.
+ One sentence is usually enough.\\
+ \textbf{Method}:
+ How did you carry out the study?
+ Name the research method and say where the study took place.
+ Say who took part or which data you used, with numbers (for example, 80 developers from 3 companies).
+ For a new solution, also say how you created it, what its key idea is and how you evaluated it.
+ Two or three sentences are usually enough.\\
+ \textbf{Contributions}:
+ What does this study add to knowledge or practice?
+ Give your main contributions, one sentence each, for example findings, a tool, a dataset or a classification.
+ For each finding, first say in plain words what you found, then give the key number in brackets, if there is one.
+ Make only claims that the paper supports with evidence.\\
+ \textbf{Limitations}:
+ Scope: Where may the results not apply?
+ Validity: What is the main threat to the validity of the results?
+ Use plain language.\\
+ \textbf{Implications}:
+ For practice: Who can use the results, and how?
+ For research: What should future studies examine?
+ Leave out a part that does not apply to your study.
+ Use plain language, and do not claim more than your results support.\\
+ All fields are required, except Gap and Limitations, which are strongly recommended.
+\end{abstract}
+
+\maketitle
+
+
+\section{Introduction}\label{sec:Introduction}
+
+Introduction
+\cite{KitchenhamMadeyski17ESE} % Citation required to compile template, remove in your paper
+
+
+\subsection*{Problem statement} %\subsection* commands 
+
+Problem statement
+
+\subsection*{Research objective}
+
+Research objective
+
+\subsection*{Study context}
+
+Study context \dots
+
+\subsection*{Contribution statement}
+
+Contribution statement \dots
+
+\section{Background}\label{sec:Background}
+
+Background \dots
+
+\section{Related Work}\label{sec:RelatedWork}
+
+Related work \dots
+
+\section{Method}\label{sec:Method}
+
+\subsection*{Research goal and questions/hypotheses}
+
+Research goal \dots
+
+\subsection*{Research method / procedure}
+
+Research method \dots
+
+\section{Results}\label{sec:Results}
+
+Results \dots
+
+\section{Discussion}\label{sec:Discussion}
+
+Discussion \dots
+
+
+\section{Conclusions}\label{sec:Conclusions}
+
+Conclusions \dots
+
+
+\subsection*{Acknowledgment}
+
+\Funding{Funding sources}
+
+% Describe where readers can find the data and code (see Appendix B of template_tutorial.dist.pdf).
+% Use \Data{\NA} only if the paper has no data or code.
+\Data{Describe where readers can find the data and code of this study.}
+
+\CompetingInterests{Competing interests}
+
+\Credits{
+ Author 1: Data curation, \dots .
+ Author 2: Conceptualization, \dots
+ % See https://credit.niso.org/
+}
+
+%% Uncomment if you use two separate bibliography files.
+%\setbiblabelwidth{1000}
+\bibliographystyle{IEEEtran_for_EI}
+\bibliography{eisej_paper}
+
+%% Uncomment if you use two separate bibliography files.
+%\setbiblabelwidth{1000}
+%\bibliographystyleS{IEEEtran_for_EI}
+%\bibliographyS{S}
+
+\appendix
+\makeatletter
+\def\mw@seccntformat#1{Appendix\ #1.\enspace}
+\makeatother
+
+\section{Exemplary appendix}\label{sec:A}
+
+Appendix content.
+
+\end{document}

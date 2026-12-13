@@ -1,0 +1,250 @@
+\documentclass[]{einformatica}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[all]{nowidow}
+\usepackage{floatrow}
+\floatsetup[table]{style=plain,capposition=top}
+\usepackage[noadjust]{cite}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\makeatletter\let\@edoi\@undefined\def\@strona{https://www.e-informatyka.pl/}\makeatother
+\providecommand{\dimeval}[1]{\dimexpr#1\relax}
+\setlength{\emergencystretch}{2em}
+\begin{document}
+\title{Beyond Compilation: An Exploratory Study of Requirement--Behavior Mismatches in FlutterForge}
+\shorttitle{FlutterForge and the limits of build-based evaluation}
+\shortauthorshead{Karaguppi et al.}
+\eIsubmitted{--}\eIrevised{--}\eIaccepted{--}\eIpublished{--}
+\def\aff{Department of Computer Science and Engineering, S.~G.~Balekundri Institute of Technology, Belagavi, Karnataka, India}
+\EIauthorI{Ulavayya K.}{Karaguppi}{\aff}{2bu24cs419@sgbit.edu.in}{0009-0007-8530-735X}{*}
+\EIauthorII{Srushti}{Churamari}{\aff}{2bu23cs150@sgbit.edu.in}{0009-0000-5886-3691}{}
+\EIauthorIII{Shradha}{Takkekar}{\aff}{2bu23cs135@sgbit.edu.in}{0009-0002-7785-4883}{}
+\EIauthorIV{Vijeta}{Kotnikallamath}{\aff}{2bu23cs175@sgbit.edu.in}{0009-0004-5516-3795}{}
+\EIauthorV{Sahana S.}{Bisalapur}{\aff}{sahanab@sgbit.edu.in}{0000-0002-8030-4105}{}
+\keywordset{software engineering, Flutter, code generation, software testing, language model agents}
+\begin{abstract}[en]
+\textbf{Context}: Flutter application generators can deliver a runnable project whose primary interaction differs from the request.\\
+\textbf{Gap}: Build results and matching labels leave uncertainty about the behavior behind the interface.\\
+\textbf{Objective}: Examine where FlutterForge preserves requirements and where its evaluation can overlook a mismatch.\\
+\textbf{Method}: We inspected the agent and deterministic generator, compared full and name-only prompts on 150 tasks, and examined four applications in a headless Flutter engine. One was a retained artifact from a timed-out local model run.\\
+\textbf{Contributions}: All expected terms occurred in source for 136 full prompts and 100 controls. Each of four projects built for the web. Both counter projects lacked the requested opening controls. All 24 archive trials preserved the supplied text files.\\
+\textbf{Limitations}: The study measures source sensitivity and selected initial states. A new local agent run stopped before inference. Developer time savings remain unmeasured.\\
+\textbf{Implications}: Test the requested state transition independently before accepting a generated project.
+\end{abstract}
+\maketitle
+\section{Introduction}
+A user asks for a counter with two buttons. One implementation offers to create an event. Another asks the user to sign in to a team workspace. Both compile under the requested name. How can an automated evaluator detect what a user sees immediately?
+
+FlutterForge was developed as a bachelor's major project at S. G. Balekundri Institute of Technology (SGBIT), Belagavi. It links a browser workspace to generation, editing, verification and preview. A single interpretation of a prompt can shape data models, routes, widgets and tests. All these layers can agree on the wrong behavior.
+
+We compare full and abbreviated prompts, examine one task per tier and test export fidelity. A separate historical agent trace illustrates how a requirement can survive in the title while disappearing from the interaction.
+
+\section{Related Work}
+
+\subsection{Visual and low-code mobile application builders}
+FlutterFlow and Nowa are the closest comparisons for this study because both support development in Flutter. FlutterFlow lets a developer export generated source from a selected project branch \cite{fflow}. Nowa supports visual editing of Dart code and can work directly in a local Flutter project shared with an external editor \cite{nowa,nowalocal}. The distinction matters when evaluating a change. For an exported project, the evaluator must identify the branch and revision that produced the files. For a shared working directory, the evaluator must capture its state before and after the edit.
+
+Draftbit and Adalo broaden the comparison beyond Flutter. Draftbit can commit generated React Native source to a selected GitHub branch \cite{draftbit}. Adalo combines prompt-based generation of screens, data and logic with visual editing and app publishing \cite{adalo}. These workflows suggest two complementary ways to evaluate an application. A reviewer can inspect the code delivered to a developer or exercise the behavior delivered to an end user.
+
+\begin{table}[htbp]\centering
+\caption{Mobile development workflows and proposed checks. The first four rows summarize vendor documentation. Only FlutterForge was exercised in this study.}
+\begin{tabular}{@{}p{.19\linewidth}p{.34\linewidth}p{.38\linewidth}@{}}\toprule
+Platform & Development workflow & Evidence to examine\\\midrule
+FlutterFlow & Visual Flutter project with source export & Rebuild the selected branch from its exported files.\\
+Nowa & Visual and direct edits to local Flutter source & Check that a visual edit preserves unrelated Dart changes.\\
+Draftbit & React Native project with GitHub export & Compare the exported commit with the intended change.\\
+Adalo & Visual screens, data and application logic & Exercise a published workflow and inspect its saved data.\\
+FlutterForge & Prompt, workspace edits, checks and ZIP export & Link the requested action to the running revision and exported files.\\\bottomrule
+\end{tabular}
+\end{table}
+
+A booking request illustrates the common ground. A platform may provide a calendar, a booking form and a confirmation screen. To test conflict detection across platforms, two users must request the same slot for the same service. The evaluator can then check that only one reservation persists and that the second user receives an explanation. The same test applies whether a developer connected visual components or an agent wrote Dart code. The platform comparison identifies suitable checks but supplies no ranking of accuracy or development speed.
+
+\subsection{From code similarity to application behavior}
+BLEU measures overlap with reference translations \cite{bleu}. CodeBLEU adds syntactic and data-flow comparisons \cite{codebleu}. Our substring check asks only whether target terms appear in source. We had no independently authored reference projects for either metric. HumanEval uses executable tests \cite{chen}, and EvalPlus shows how additional tests can expose missed errors \cite{plus}. A static zero can pass a label check. A counter must also respond to an increment and a decrement.
+
+SWE-bench evaluates changes to existing repositories \cite{swe}. SWE-agent studies how agents inspect and modify them \cite{agent}. In an empty workspace, FlutterForge must first choose what to build. LiveCodeBench refreshes tasks over time \cite{live}, whereas our fixed pairs permit repeated comparisons without excluding prior exposure. Flutter Bench evaluates Flutter engineering tasks under a different grading procedure \cite{flutter}. Its scores cannot be compared directly with our source checks.
+
+\subsection{Developer time depends on the work being measured}
+Peng et al. \cite{peng} studied a bounded JavaScript HTTP server assignment. Participants with access to GitHub Copilot completed the task 55.8\% faster. Becker et al. \cite{becker} examined experienced maintainers working on their own open-source repositories. Allowing the available AI tools increased completion time by 19\%. The two results concern different populations, tasks and tools. Averaging them would obscure the conditions under which a developer spends more time checking changes than the tool saves in implementation.
+
+Creating a new project and revising an existing one involve different costs. We distinguish time to first output, time to verified behavior and active developer effort. Our measurements cover components of the first only.
+
+\section{Methods}
+\subsection{Questions and scope}
+This exploratory case study addresses three questions. RQ1: How does the requirement description affect source-level term coverage in the deterministic generator? RQ2: What requirement--behavior mismatches are supported by the selected executable artifacts? RQ3: What evidence do generation, compilation and export checks establish about the delivered artifact? The study does not estimate comparative agent effectiveness, repair success, security or developer productivity. These require separate experiments.
+
+Our contributions are a paired, family-aware analysis of 150 tasks; a diagnostic account of mismatches in selected compiled projects; and a separation of lexical coverage, executable evidence and source transport fidelity. We do not claim that compilation is a novel correctness criterion or that these cases estimate the prevalence of defects across generators.
+
+\subsection{Implementation under study}
+The React workspace presents project files, conversation and preview state. The TypeScript platform API resolves the caller and project before dispatch. Local identity and bearer-token authentication are distinct configurations. The platform separates storage, metering, connectors, releases and audit records from the generation engine. These services matter to deployment, but the experiments below do not exercise payment, external connectors or a production release.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.94\linewidth]{System_Architecture.pdf}
+\caption{Selected paths through FlutterForge. The separate deterministic experiment enters at the lower left. Acceptance review is an evaluator activity.}\label{fig:arch}
+\end{figure}
+
+The engine persists progress through a checkpointed graph. Inspection of the graph shows that control routes to reasoning. The named planner and reviewer nodes have empty bodies in this revision. Counting them as independent collaborating agents would overstate the implementation. Reasoning can request approval, invoke tools, enter verification or finish. A verification failure can return to reasoning. File operations, process execution and preview are separate tool capabilities. Checkpoints preserve recoverable project state, while source revision checks constrain the reuse of verification results after an edit.
+
+In local mode the adapter can request a structured decision from Ollama. The inspected native chat request disables thinking, sets temperature to zero and specifies a context of 4,096 tokens and a prediction limit of 1,200 tokens. Its starter choices include booking, inventory, dashboards, commerce and tasks, with a custom branch. A counter is absent from the enumerated starters. The retained output is consistent with an unsuitable task starter, although the precise decision that led to it is unknown. Current source settings cannot retrospectively establish all settings of an earlier run.
+
+The separate deterministic compiler infers a domain and entities from the prompt. It selects templates, constructs screens and flows and emits application, data and interface layers. The emitter also creates project configuration and tests. A shared interpretation can therefore influence both implementation and test generation. Although the repository driver calls this configuration B4, it bypasses the model entirely. We treat it as a distinct baseline. It cannot isolate the effect of removing repair from the agent.
+
+\subsection{From a submitted prompt to a project revision}
+The following trace describes the implemented paths in the inspected working tree. We distinguish source inspection from recorded execution because the local model could not be reached during replication.
+
+\subsubsection{Collecting the request}
+The workspace composer associates an unsent prompt with the selected project. Its submit handler trims the prompt and checks for an empty request, an active send or a running team execution. The plan action sends the current files and prompt to a planning request and returns the proposed plan for inspection. It rejects image references in that mode. In build mode, the handler forwards images, selected file paths and a cancellation signal. The progress, token and file callbacks check the project identifier so that a late response from one workspace does not overwrite another project's display.
+
+The project store preserves the conversational context and appends selected file paths to the request as a focus instruction. The execution input separately supplies the project identifier, name and current non-directory files as path and content pairs. This distinction matters for evaluation. Selecting a file guides attention but does not imply that the runtime receives only that file. A context ablation would need to control the file payload and any later reads through tools.
+
+\subsubsection{Converting intent into an edit}
+Consider the request to count events. A useful design would represent a single integer, two actions and a lower bound. The deterministic interpretation instead created records for events and attendees. The underlying ambiguity is grammatical. In this request, an event is an occurrence to be counted. In an event management application, it is a record with attributes, capacity and participants. Once the second interpretation enters the specification, a consistent controller, detail page and test can reinforce it.
+
+An agent can inspect existing files and choose a different edit after observing feedback. Whether it does so depends on what the feedback identifies. An analyzer can flag an unresolved symbol. It cannot infer that a valid event repository is unnecessary. For the same reason a successful tool invocation is evidence about the action performed, while task completion requires evidence about the requested outcome. We distinguish these two levels throughout the study.
+
+\begin{table}[htbp]\centering
+\caption{Evidence available at successive points in the development workflow. The last column gives a question still open at each point.}
+\begin{tabular}{@{}p{.19\linewidth}p{.32\linewidth}p{.39\linewidth}@{}}\toprule
+Stage & Observable record & Remaining question\\\midrule
+Request & Prompt and project files & Did the system identify the intended action?\\
+Selection & Specification or tool decision & Does the chosen state represent the requirement?\\
+Editing & File changes and revision & Were unrelated behaviors preserved?\\
+Checking & Analyzer and test output & Do the tests cover the requested transition?\\
+Preview & Mounted controls and text & Can a user complete the workflow?\\
+Export & Archive paths and contents & Can a clean environment run the same revision?\\\bottomrule
+\end{tabular}\end{table}
+
+\subsubsection{Reconciling files and preview state}
+During execution the store can reload files in response to a file event. At completion it merges returned changes by path, removes deleted entries and keeps backend output even if verification failed. This behavior supports manual recovery from an interrupted run. It also means that the presence of source files in the editor does not certify the project. A user can have useful partial work while the execution record still reports failure.
+
+The store separately attempts database updates and deletions for the project. A synchronization error is reported to the user while the engine workspace retains the changes. Consequently a researcher comparing preview and download should record the revision at each boundary. For example, an edit made after a successful build can change the contents of a later download. Crediting that download with the previous build result would attach evidence to the wrong source.
+
+\subsection{Export construction and independent readback}
+The workspace toolbar and export view supply their current files to the download utility. The dashboard path can retrieve project files from storage first. The collection routine rejects an input without any nonempty file. Once that condition is satisfied it retains string-valued files, including zero-length text assets, and ignores directory records. The measured path therefore concerns textual source. It provides no result for an arbitrary binary asset collection.
+
+When a manifest is missing, the utility attempts to obtain one from the Flutter project template. It supplies a README when absent. For web projects it adds a minimal HTML entry point when required, escaping the project display name. Missing shell and PowerShell helpers are supplied to generate platform runners. The target selection maps mobile projects to Android and iOS, and desktop projects to macOS and Windows. Runner creation requires a suitable SDK on the recipient's machine. A source download is distinct from a signed application package.
+
+The builder sorts entries by path, derives a filename from the project name and identifier and compresses the collection with JSZip using DEFLATE. The browser download function creates an object URL, activates a temporary link and schedules URL revocation. We tested the builder up to creation of the binary object. Browser interaction, filesystem writes, later platform generation and store publication were outside the timed interval.
+
+For each of the four retained projects we enumerated regular files, decoded them as UTF-8 and passed them to the production builder with web selected. We used Vitest and a simulated document environment with the storage service disabled. Each project ran six times in fixed order. We retained the first observation separately and summarized the next five. After stopping each timer we reopened the archive with CRC checking enabled and compared every original path and decoded string with the input. The comparison used the same ZIP library for reading and writing, so it tests an application-level round trip without establishing compatibility with every extractor.
+
+\subsection{Paired experiment}
+FlutterForgeBench version 1.0.0 contains 150 tasks across 30 families, with 50 tasks per tier. Each record supplies a prompt, application name, expected visible terms and additional requirements. Only the prompt, name and derived package identifier enter the compiler. The control replaces the prompt with a request to build a Flutter application of the same name. Names such as SlotBooking still convey domain information. The contrast estimates the additional signal provided by the description.
+
+We alternated order by task index and repetition within one Node.js process. Five repetitions per condition yielded 1,500 timed invocations. The clock covers specification compilation and project emission, excluding hashing, disk writes, dependency resolution and builds. We computed SHA-256 over sorted path and content pairs for the Dart files under the library directory. An additional 300 untimed emissions checked structural integrity and reproduced the hashes. The statistical unit is the task. Repeated emissions characterize repeatability and timing.
+
+For each condition we searched the joined library source for every designated term as a case-insensitive substring. All term lists were nonempty. The indicator equals one only if all terms are present. Comments, identifiers and longer words can produce matches. Localization, runtime composition and synonyms can hide meaningful text. We retained both positive and negative cases. We report the paired difference and a percentile interval from 10,000 resamples of whole task families with replacement, pooling tasks within each draw. The seed was 1212. A two-sided exact McNemar calculation is descriptive because individual tasks can share templates.
+
+\subsection{Build and interaction probes}
+We selected B001, I001 and A001 by index, one from each tier. We also recovered the earlier B001 agent source. We resolved dependencies offline and ran Dart analysis and Flutter web compilation. The deterministic projects used the same minimal HTML bootstrap copied from the retained project. Its static browser title was excluded from evaluation. The agent build included a WebAssembly dry run, while the other three disabled that extra check. Times are not matched treatment comparisons.
+
+The standard widget-test harness failed while opening a loopback socket. We used the Flutter frontend compiler and headless tester directly to launch each entry point. The probe initialized empty mock preferences where needed, yielded through eight event-loop turns and traversed mounted text, icon and tooltip widgets. Mounted widgets can include offstage content. This procedure does not establish which elements are visible or tappable, nor does it exercise subsequent navigation. We compared the resulting records with the requested opening action and inspected the corresponding source. We did not score blocked tests as behavioral failures.
+
+The work used macOS on arm64, Node.js 26.3.0, Flutter 3.47.5 and Dart 3.13.4. OpenAI Codex assisted with source inspection, evaluation scripts, log analysis, figures and drafting. The historical agent used the local Qwen3.5 4B model. No generative model assigned the quantitative term scores.
+
+\section{Analysis}
+\subsection{Prompt sensitivity}
+All 1,500 timed invocations returned Dart source. Each task and condition produced a single stable digest across repetitions and the audit. The structural checker reported no issues in 300 audits. Removing the description changed the digest for every task. In 63 pairs, however, the library file paths stayed identical. In 67 pairs the ordered entity names were unchanged. A source diff would flag all these pairs even where the generator preserved the entity vocabulary.
+
+\begin{table}[htbp]\centering
+\caption{Paired source outcomes. The first two numeric columns count projects with all terms. The last two count pairs retaining the domain or file paths.}\label{tab:pairs}
+\begin{tabular}{lrrrr}\toprule
+Tier & Full & Name only & Same domain & Same paths\\\midrule
+Basic &46&32&17&15\\
+Intermediate &48&38&25&22\\
+Advanced &42&30&28&26\\\midrule
+Total &136&100&70&63\\\bottomrule
+\end{tabular}\end{table}
+
+The term indicator was positive under both conditions for 100 tasks and negative under both for 14. The remaining 36 favored the full description. The difference was 24.0 percentage points with a 95\% family bootstrap interval of 15.6 to 32.4 points. The unclustered exact calculation gives $2(1/2)^{36}$, approximately $2.91\times10^{-11}$. This probability concerns a lexical outcome under an independence assumption. Related prompts and shared templates limit its interpretation.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{contrast.pdf}
+\caption{Term matches by tier and cumulative distributions of task median generation times. Gray denotes name only and green denotes full prompts.}
+\end{figure}
+
+The median full-prompt time across tasks was 0.699 ms with quartiles 0.631 and 0.809 ms. The control median was 0.555 ms. Mean full-prompt time was 0.747 ms with standard deviation 0.174 ms. The median full project contained 3,103 library lines by newline splitting, ranging from 2,959 to 4,173. These counts include comments and blank lines.
+
+\subsection{Four executable projects}
+Each build completed without analyzer errors. Each deterministic sample had one warning. The agent sample had no diagnostics. Table~\ref{tab:apps} records the cues found by the headless probe.
+
+\begin{table}[htbp]\centering
+\caption{Headless observations and web compiler time. D denotes deterministic generation and H denotes historical agent source rebuilt in this study.}\label{tab:apps}
+\begin{tabular}{lllr}\toprule
+Case & Request & Mounted cue & Seconds\\\midrule
+B001 D & Tap counter & New Event & 15.2\\
+I001 D & Campus sign-in & New Course & 15.6\\
+A001 D & Slot booking & New Book & 16.3\\
+B001 H & Tap counter & Local demo sign-in & 27.8\\\bottomrule
+\end{tabular}\end{table}
+
+In B001 the phrase about counting events led to an event and attendee model. The application reported twelve events and a total capacity. The target substring Count occurs even in the name TapCounter. The second B001 project described large buttons but presented sample accounts. Its own widget test signs in, assigns a task and marks it done. Even a successful execution of that test would establish no counter behavior.
+
+I001 required rejection of an incorrect password and retention of a valid session. Its generated entity was a course. The dashboard summarized courses and progress. In A001 the compiler produced book and media entities. The text Slot Booking coexisted with controls for adding books. A test searching for Booking could pass without creating a single appointment.
+
+\subsection{Agent execution and engineering checks}
+The archived run recorded five model calls, five tool calls, 6,236 prompt tokens and 675 completion tokens. It stopped after 360.288 seconds against a 360-second budget without final verification. The driver filtered for a generic tool event while the runtime recorded start and end events. We use the usage counters and event totals. An empty tool list in that export cannot establish that the agent used no tools.
+
+A new attempt stopped at the Docker isolation prerequisite after 152 ms. A separate local endpoint check returned a permission error. No new model output was obtained and no paid inference was used. Of 65 engine tests, 63 passed. Two preview tests could not bind a local listener. Their failures and four blocked Flutter test invocations document execution restrictions and cannot estimate application defect rates.
+
+\subsection{Archive fidelity and packaging latency}
+Table~\ref{tab:export} reports the archive observations. All 24 archives opened and all 666 repeated input comparisons succeeded. The four input trees contained 111 files in total. The same files recur in each repetition, so the comparison count must not be treated as 666 independent examples. The existing exporter regression test also passed its checks for an empty asset, a supplied helper, a missing helper and an escaped page title.
+
+\begin{table}[htbp]\centering
+\caption{ZIP construction in milliseconds. The interval spans the minimum and maximum of the five subsequent calls. File counts exclude directory entries.}\label{tab:export}
+\begin{tabular}{lrrrrr}\toprule
+Case & Input & Output & First & Median & Interval\\\midrule
+B001 D &36&39&28.41&10.06&9.56--18.20\\
+I001 D &30&33&9.43&9.03&7.29--9.44\\
+A001 D &36&39&10.97&10.46&9.56--12.28\\
+B001 H &9&11&3.50&1.88&1.81--2.70\\\bottomrule
+\end{tabular}\end{table}
+
+The three deterministic trees gained a web entry point and two runner helpers. The historical tree already contained a web entry point and gained only the helpers. Its smaller file set makes the lower construction time unsurprising. The first B001 call also occurred first in the process, so startup and project effects cannot be separated. No inference about model speed follows from this ordering.
+
+The export test addresses a different failure mode from the headless probe. For the booking task, the ZIP preserved the very source that implemented a reading list. A perfect transport result can therefore coexist with a severe task mismatch. In a release workflow the next step would be to unpack the archive into a clean directory, restore dependencies, build the selected target and run the same independent acceptance suite against that copy.
+
+\subsection{What the timing measurements include}
+For the deterministic B001 sample the observed web compilation took 15.2 seconds while median archive construction took about 0.010 seconds. Even eliminating compression entirely would change the sum of those two components by less than one tenth of one percent. This simple bound identifies where a performance investigation should begin for this sample. It does not estimate the latency of an interactive session.
+
+The compiler measurements exclude prompt entry, network and queue delay, model loading, token generation, project synchronization, human review and corrective turns. The web and export measurements came from separate executions. Adding their medians to a model timeout would produce a duration that no user experienced. A complete trace requires timestamps from the same run for submission, admission, first model output, first source change, first successful preview, independent acceptance and download completion.
+
+\subsection{Replication and identity sensitivity}
+A subsequent source-snapshot rerun repeated the 1,500 timed emissions and 300 audits. Every audited digest matched the retained experiment. We also removed exact application-name and package-name occurrences from each emitted source before recomputing the term indicator. Counts remained 136/150 and 100/150. This post-hoc sensitivity does not remove every related identifier, comment or template phrase; it shows only that deleting those exact identity strings is insufficient to change the aggregate result.
+
+The export experiment was rerun successfully for all four input trees: 24 archives and 666 repeated input comparisons. An initial replication attempt failed because the copied artifact omitted the historical source tree; this packaging error was corrected and its failed log retained. The replication package now includes the relevant engine source, dependency lockfile, historical evidence and file-level SHA-256 manifest. The source snapshot is anchored to commit \textnormal{b127fefb42e8} plus captured working-tree contents; the commit alone does not describe the evaluated code.
+
+The local model endpoint was unreachable during this rerun. The Flutter launcher could not write its SDK-cache metadata under the execution permissions. Consequently this rerun contributes no new model output or web-build observation. The four web builds and mounted-widget probes remain retained evidence from the earlier experiment, not newly repeated builds.
+
+\subsection{Acceptance-oracle audit}
+Inspection of the supplied generic acceptance suite found that its counter check accepted any text change after an increment-labelled action; its authentication check accepted a click without an exception; and its search check required only an exception-free input. These predicates do not establish numeric increment, rejection of invalid credentials, session persistence or correct filtering. The calculator helper also failed to enter a complete two-operand expression. We therefore exclude these generic suite outputs from functional-correctness estimates. A test's independence from generated code is necessary but insufficient: its assertions must discriminate required behavior from plausible wrong behavior. A task-specific counter contract is supplied separately, without claiming successful execution in this environment.
+
+\section{Discussion}
+\subsection{Answers to the research questions}
+RQ1: Adding the description increased the lexical indicator from 100/150 to 136/150. The paired improvement is 24 percentage points, with a family-bootstrap interval of 15.6--32.4 points. This measures additional descriptive signal relative to informative names; it does not measure functional accuracy.
+
+RQ2: The selected counter cases connect successful compilation to the absence of the requested opening controls. The course and book interpretations further illustrate requirement drift. The cases are diagnostic, and headless mounted-widget observations do not substitute for interaction tests. No overall behavioral success rate follows.
+
+RQ3: Stable hashes establish deterministic source repeatability within the measured conditions, while archive readback establishes preservation of supplied text. Neither establishes maintainability, authentication security or user effort. A repair edge in the engine establishes an implemented opportunity for feedback, not evidence of successful repair.
+
+\subsection{Design implications and threats to validity}
+An acceptance test should distinguish two programs with the same title. For B001 record the initial number, increment once, decrement twice and check the sequence $0,1,0,0$. Report the nonnegative boundary separately because it appears in the metadata but is absent from the short prompt. Otherwise the evaluator might penalize a generator for an unstated constraint. For A001 attempt two bookings with the same service and slot and check that the persistent count remains one. Such checks should be authored independently and withheld during final evaluation.
+
+A shared vocabulary between task authors and the compiler can inflate text scores. Synonyms can cause false negatives. The first task per tier is a diagnostic sample and the archived project is incomplete. The working tree contained local changes. Web compilation provides no evidence of Android or iOS behavior. These limitations preclude a ranking of models or a claim that the agent caused the observed failures.
+
+\subsection{Implications for subsequent evaluation}
+A controlled agent comparison should use identical tasks and model versions, common resource ceilings, separate development-feedback and hidden acceptance tests, and clean workspaces. A repair comparison should fork the same failing revision and measure both corrected requirements and regressions. An end-to-end trace must associate acceptance with the exact source revision delivered to the user. Developer productivity requires a separate counterbalanced participant study measuring review and correction effort. None of these effects can be inferred from deterministic emission speed.
+
+\section{Conclusions and Further Works}
+Descriptions changed the source on every task and improved a term check by 24 percentage points. The counter and booking cases explain why this improvement is insufficient for release decisions. The next experiment should pair direct and tool-assisted generation on identical tasks, pin the model digest, preserve every trajectory and run independent interactions on each retained revision. A repair study should compare the same failing revision before and after feedback. A separate randomized crossover study could measure developer completion time and correction effort.
+
+\Funding{This research received no external funding.}
+\Data{The accompanying replication ZIP contains prompts, scripts, acceptance test sources, raw and processed measurements, configurations and selected projects. The supplementary package includes the captured implementation source, dependency lockfile, file hashes and reproduction commands. No public archive has been established. Model and Flutter re-execution require a compatible environment; fresh agent effectiveness is not claimed.}
+\CompetingInterests{The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.}
+\Credits{Ulavayya K. Karaguppi: Conceptualization, Methodology, Software, Writing -- original draft. Srushti Churamari: Software. Shradha Takkekar: Software, Visualization. Vijeta Kotnikallamath: Software, Validation. Sahana S. Bisalapur: Supervision.}
+\AIDeclaration{Generative artificial intelligence technologies were used as part of the FlutterForge system for automated source-code generation and agent-assisted software development. OpenAI Codex assisted with evaluation code, analysis, figures and manuscript preparation. Details of their use in the research process are described in the Methods section. The authors are responsible for verifying the research artifacts, cited sources and final text.}
+\bibliographystyle{IEEEtran_for_EI}
+\bibliography{references}
+\end{document}

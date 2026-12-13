@@ -1,0 +1,38 @@
+{
+  "time_utc": "2026-12-13T07:18:25.236761+00:00",
+  "status": "infrastructure_blocked",
+  "completed_model_trials": 0,
+  "completed_flutter_builds": 0,
+  "records": [
+    {
+      "command": [
+        "curl",
+        "-s",
+        "--max-time",
+        "5",
+        "http://127.0.0.1:11434/api/tags"
+      ],
+      "exit_code": 7,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "ollama",
+        "serve"
+      ],
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: listen tcp 127.0.0.1:11434: bind: operation not permitted\n"
+    },
+    {
+      "command": [
+        "flutter",
+        "--version"
+      ],
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "/opt/homebrew/share/flutter/bin/internal/update_engine_version.sh: line 71: /opt/homebrew/share/flutter/bin/cache/engine.stamp.tmp.25981: Operation not permitted\n/opt/homebrew/share/flutter/bin/internal/update_engine_version.sh: line 78: /opt/homebrew/share/flutter/bin/cache/engine.realm: Operation not permitted\n"
+    }
+  ]
+}

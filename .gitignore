@@ -68,3 +68,24 @@ coverage/
 # Hosted engine secrets and desktop staging
 deploy/hosted.env
 .desktop-app/
+
+# Python research environment and scratch output
+research/.venv/
+**/__pycache__/
+*.pyc
+research/tmp/
+
+# LaTeX intermediate files
+paper/**/*.aux
+paper/**/*.out
+paper/**/*.toc
+paper/**/*.lof
+paper/**/*.lot
+paper/**/*.fls
+paper/**/*.fdb_latexmk
+paper/**/*.synctex.gz
+paper/**/*.bbl
+paper/**/*.blg
+
+# Editor lock files
+*.folio-lock

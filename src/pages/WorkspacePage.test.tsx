@@ -112,3 +112,14 @@ describe('WorkspacePage routing', () => {
   });
 
 });
+
+it('offers recovery when project loading rejects instead of spinning indefinitely', async () => {
+  const loadProject = vi.fn().mockRejectedValue(new Error('Connection interrupted'));
+  mockUseProjectStore.mockReturnValue({ currentProject: null, loadProject, clearCurrent: vi.fn() });
+  render(<MemoryRouter initialEntries={['/project/proj-1']}><Routes><Route path="/project/:projectId" element={<WorkspacePage />} /></Routes></MemoryRouter>);
+  expect((await screen.findByRole('alert')).textContent).toContain('Connection interrupted');
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(loadProject).toHaveBeenCalledTimes(2);
+  await screen.findByRole('alert');
+  cleanup();
+});

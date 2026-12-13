@@ -1,3 +1,4 @@
+import { IndiaFlourish } from '@/components/IndiaFlourish';
 import { type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Code2, Eye, Sparkles, Zap } from 'lucide-react';
@@ -51,7 +52,7 @@ export function AuthLayout({
           </Link>
 
           <div className="ff-auth-left-main">
-            <p className="ff-auth-eyebrow">{badge}</p>
+            <IndiaFlourish /><p className="ff-auth-eyebrow">{badge}</p>
             <h2 className="ff-auth-headline">{posterTitle || defaultTitle}</h2>
             <p className="ff-auth-sub">{posterSubtitle || defaultSubtitle}</p>
 

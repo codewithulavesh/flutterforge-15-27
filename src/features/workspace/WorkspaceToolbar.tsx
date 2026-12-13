@@ -12,7 +12,6 @@ import {
   LayoutGrid,
   MoreHorizontal,
   Package,
-  Play,
   CheckCircle2,
   AlertCircle,
   Settings as SettingsIcon,
@@ -116,11 +115,6 @@ export function WorkspaceToolbar() {
     window.dispatchEvent(new Event('ff:retry-last'));
   }
 
-  async function handleBuild() {
-    try { await build(() => setLayoutMode('build')); }
-    catch (error) { toast('error', error instanceof Error ? error.message : 'Build failed.'); }
-  }
-
   return (
     <header className="studio-toolbar sticky top-0 z-30 shrink-0 border-b border-[var(--studio-line)] bg-[linear-gradient(180deg,#001525_0%,var(--studio-surface)_100%)] backdrop-blur-xl shadow-[0_1px_0_rgba(248,255,248,0.07)]">
       <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-h-[60px] px-3 sm:px-4 py-2">
@@ -147,7 +141,8 @@ export function WorkspaceToolbar() {
         {/* ── Center: primary nav ───────────────────────────── */}
         <div className="flex items-center order-last w-full sm:order-none sm:w-auto sm:contents">
           <div className="workspace-mode-switch" role="group" aria-label="Workspace layout">
-            {([{ id: 'build', label: 'Preview', Icon: Eye }, { id: 'code', label: 'Code', Icon: Code2 }, { id: 'split', label: 'Split', Icon: Columns3 }, { id: 'focus', label: 'Focus', Icon: Maximize2 }] as const).map(({ id, label, Icon }) => <button key={id} aria-pressed={selectedLayout === id} onClick={() => setLayoutMode(id)} title={`${label} layout`}><Icon size={15} /><span>{label}</span></button>)}
+            <button aria-pressed={activeView === 'ai-builder'} onClick={() => setActiveView('ai-builder')}><Sparkles size={15} /><span>Chat</span></button>
+            {([{ id: 'build', label: 'Preview', Icon: Eye }, { id: 'code', label: 'Code', Icon: Code2 }] as const).map(({ id, label, Icon }) => <button key={id} aria-pressed={selectedLayout === id} onClick={() => setLayoutMode(id)} title={`${label} layout`}><Icon size={15} /><span>{label}</span></button>)}
           </div>
 
           {/* More dropdown - outside scroll container to avoid clipping */}
@@ -168,6 +163,12 @@ export function WorkspaceToolbar() {
                 </button>
               }
             >
+              <DropdownItem icon={<Columns3 size={14} />} onClick={() => setLayoutMode('split')}>Split view</DropdownItem>
+              <DropdownItem icon={<Maximize2 size={14} />} onClick={() => setLayoutMode('focus')}>Focus view</DropdownItem>
+              <DropdownItem icon={<Command size={14} />} onClick={() => setCommandPaletteOpen(true)}>Search commands</DropdownItem>
+              <DropdownItem icon={<Hammer size={14} />} disabled={!canBuild || !files.some(file => file.path.endsWith('.dart'))} onClick={() => { void build(() => setLayoutMode('build')).catch(err => toast('error', err instanceof Error ? err.message : 'Build failed.')); }}>Build current project</DropdownItem>
+              <DropdownItem icon={<TerminalSquare size={14} />} onClick={() => { setLayoutMode('build'); setBottomPanelTab('build'); }}>View build output</DropdownItem>
+              <DropdownItem icon={<Download size={14} />} onClick={handleExportZip}>Export as ZIP</DropdownItem>
               {WORKSPACE_NAV_ITEMS.filter((item) => !PRIMARY_NAV_ITEMS.has(item.id)).map((item) => {
                 const Icon = NAV_ICONS[item.icon] ?? Circle;
                 const isActive = activeView === item.id;
@@ -188,41 +189,10 @@ export function WorkspaceToolbar() {
         {/* ── Right: command + build actions ───────────────── */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto sm:ml-0">
           <ThemeToggle className="rounded-full !border-[var(--studio-line)] !bg-[var(--studio-raised)] text-[var(--studio-muted)] hover:text-[var(--studio-text)] hover:!bg-[var(--studio-line)]" />
-          <button
-            onClick={() => setCommandPaletteOpen(true)}
-            className="workspace-command-search hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full border border-[rgba(248,255,248,0.12)] bg-[var(--studio-raised)] text-xs text-[var(--studio-muted)] hover:border-[rgba(248,255,248,0.25)] hover:text-[var(--studio-text)] transition-colors w-36 shrink-0"
-          >
-            <Command size={11} />
-            <span className="flex-1 text-left truncate">Search commands...</span>
-            <kbd className="rounded-full border border-[rgba(248,255,248,0.12)] px-1.5 py-0.5 font-mono text-[9px]">⌘K</kbd>
-          </button>
 
-          <button
-            onClick={handleBuild}
-            disabled={!canBuild}
-            className="workspace-build-action flex items-center gap-2 h-9 px-4 rounded-full bg-[var(--studio-accent)] text-[var(--studio-surface)] text-[11px] font-bold transition-all hover:brightness-105 hover:-translate-y-px active:scale-95 shadow-sm"
-          >
-            {running ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
-            <span>{running ? 'Working…' : 'Build app'}</span>
-          </button>
-
-          <Dropdown
-            trigger={
-              <button
-                aria-label="Download options"
-                className="p-2 rounded-full text-[var(--studio-muted)] hover:bg-[rgba(248,255,248,0.07)] hover:text-[var(--studio-text)] transition-colors border border-transparent hover:border-[rgba(248,255,248,0.12)]"
-              >
-                <Download size={13} />
-              </button>
-            }
-          >
-            <DropdownItem icon={<Download size={14} />} onClick={handleExportZip}>
-              Export as ZIP
-            </DropdownItem>
-          </Dropdown>
         </div>
       </div>
-      <div className="workspace-workflow">
+      {(running || waiting || dirty || error || state?.status === 'failed') && <div className="workspace-workflow">
         <div className="workspace-workflow-status" role="status">
           <StatusIcon size={15} className={running ? 'animate-spin' : undefined} />
           <span>{status}</span>
@@ -230,7 +200,7 @@ export function WorkspaceToolbar() {
         </div>
         {error && <div className="studio-connection-actions"><button disabled={reconnecting} onClick={async () => { setReconnecting(true); try { await refresh(); } finally { setReconnecting(false); } }}>{reconnecting ? 'Checking…' : 'Retry connection'}</button><details><summary>Connection help</summary><p>{error}</p><p>Your project files remain available. Reconnect the local engine to generate or compile.</p></details></div>}
 
-      </div>
+      </div>}
     </header>
   );
 }

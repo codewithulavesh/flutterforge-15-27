@@ -1,0 +1,13 @@
+claim,status,evidence,interpretation
+150 tasks and 30 families,verified experimentally,results/summary.json,lexical corpus only
+136 versus 100 term matches,verified experimentally,results/audit.jsonl,not functional correctness
+24 point difference,verified experimentally,analysis/reproduce.py,family bootstrap 15.6 to 32.4
+300 matching source hashes,verified experimentally,results/audit.jsonl,retained and fresh digests match
+24 archives preserve text,verified experimentally,results/export_retry.log,666 repeated comparisons
+Four web builds,retained evidence,snapshot/research/study/checks,not rebuilt this turn
+Agent superiority,unsupported,no matched completed trials,excluded
+Repair effectiveness,unsupported,no controlled repair trial,excluded
+Multi-agent benefit,unsupported,planner and reviewer stubs in graph.ts,excluded
+BLEU 78.4 and CodeBLEU 82.7 and accuracy 67.8,unsupported,no reconstructable metric evidence located,excluded
+Production authentication,unsupported,generic oracle only checked click without exception,excluded
+Developer productivity,proposed future work,no participants,excluded

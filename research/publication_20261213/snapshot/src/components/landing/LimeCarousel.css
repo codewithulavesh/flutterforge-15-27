@@ -1,0 +1,196 @@
+.lv-carousel {
+  --lv-carousel-slide: 330px;
+  --lv-carousel-duration: 1400ms;
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  inline-size: 100%;
+  min-inline-size: 0;
+  color: #00101e;
+  font-family: var(--lv-body, 'Satoshi', sans-serif);
+}
+
+.lv-carousel,
+.lv-carousel * {
+  box-sizing: border-box;
+}
+
+.lv-carousel .lv-carousel__viewport {
+  position: relative;
+  block-size: var(--lv-carousel-slide);
+  margin-inline-end: 62px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+}
+
+.lv-carousel .lv-carousel__track {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  transform: translate3d(0, calc(-1 * var(--lv-carousel-index, 1) * var(--lv-carousel-slide)), 0);
+  transition: transform var(--lv-carousel-duration) cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
+}
+
+.lv-carousel .lv-carousel__track[data-instant] {
+  transition: none;
+}
+
+/* Fixed-height slides keep every step exactly one viewport tall. */
+.lv-carousel .lv-carousel__slide {
+  display: flex;
+  flex: 0 0 var(--lv-carousel-slide);
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+  block-size: var(--lv-carousel-slide);
+  min-inline-size: 0;
+  padding-block: 30px;
+}
+
+.lv-carousel .lv-carousel__title {
+  margin: 0;
+  color: #00101e;
+  font-family: var(--lv-display, 'Panchang', sans-serif);
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.lv-carousel .lv-carousel__body {
+  margin: 0;
+  color: #2f4858;
+  font-family: var(--lv-body, 'Satoshi', sans-serif);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.lv-carousel .lv-carousel__eyebrow {
+  margin: 0;
+  color: #2f4858;
+  font-family: var(--lv-body, 'Satoshi', sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lv-carousel .lv-carousel__controls {
+  position: absolute;
+  inset-block-start: 34px;
+  inset-inline-end: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.lv-carousel .lv-carousel__control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  inline-size: 44px;
+  block-size: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.lv-carousel .lv-carousel__control::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: #00101e;
+  transition: background-color 200ms;
+}
+
+.lv-carousel .lv-carousel__control svg {
+  position: relative;
+  z-index: 1;
+}
+
+.lv-carousel .lv-carousel__control:hover:not(:disabled)::before {
+  background: #2f4858;
+}
+
+.lv-carousel .lv-carousel__control:focus-visible {
+  outline: 2px solid #00101e;
+  outline-offset: 4px;
+}
+
+.lv-carousel .lv-carousel__control:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Also adapt in narrow desktop columns, independently of the page viewport. */
+@container (max-width: 480px) {
+  .lv-carousel {
+    --lv-carousel-slide: 320px;
+  }
+
+  .lv-carousel .lv-carousel__viewport {
+    margin-inline-end: 64px;
+  }
+
+  .lv-carousel .lv-carousel__slide {
+    gap: 20px;
+    padding-block: 24px;
+  }
+
+  .lv-carousel .lv-carousel__title {
+    font-size: 22px;
+  }
+
+  .lv-carousel .lv-carousel__body {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 640px) {
+  .lv-carousel {
+    --lv-carousel-slide: 320px;
+  }
+
+  .lv-carousel .lv-carousel__viewport {
+    margin-inline-end: 64px;
+  }
+
+  .lv-carousel .lv-carousel__slide {
+    gap: 20px;
+    padding-block: 24px;
+  }
+
+  .lv-carousel .lv-carousel__title {
+    font-size: 22px;
+  }
+
+  .lv-carousel .lv-carousel__body {
+    font-size: 18px;
+  }
+}
+
+.lv-carousel[data-reduced-motion='true'] .lv-carousel__track {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-carousel .lv-carousel__track {
+    transition: none;
+  }
+}

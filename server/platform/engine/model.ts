@@ -6,7 +6,7 @@
  * OpenAI-compatible endpoint) but moves the call into LangChain so tools,
  * tracing, retries and token accounting are handled uniformly.
  */
-import { ChatOpenAI, type ChatOpenAICallOptions } from '@langchain/openai';
+import { ChatOpenAI } from '@langchain/openai';
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
 import type { StructuredToolInterface } from '@langchain/core/tools';
 import type { EngineerModelConfig } from './types.js';
@@ -31,6 +31,14 @@ function envValue(env: NodeJS.ProcessEnv, name: string): string | undefined {
 }
 
 export function resolveModelConfig(env: NodeJS.ProcessEnv = process.env, overrideModel?: string): EngineerModelConfig | null {
+  const local = envValue(env, 'FLUTTERFORGE_OLLAMA_MODEL');
+  if (local) {
+    return {
+      provider: 'openai-compatible', model: overrideModel ?? local, baseUrl: 'http://127.0.0.1:11434/v1',
+      apiKey: 'local', apiKeys: ['local'], headers: {}, fallbackModels: [], timeoutMs: 300000, maxRetries: 0,
+      reasoningEffort: envValue(env, 'FLUTTERFORGE_LLM_REASONING_EFFORT'),
+    };
+  }
   const requested = envValue(env, 'FLUTTERFORGE_LLM_PROVIDER')?.toLowerCase();
   const provider: EngineerModelConfig['provider'] = requested === 'deepseek'
     ? 'deepseek'
@@ -79,6 +87,7 @@ export function resolveModelConfig(env: NodeJS.ProcessEnv = process.env, overrid
     headers,
     timeoutMs: Number(envValue(env, 'FLUTTERFORGE_LLM_TIMEOUT_MS') ?? 120_000),
     maxRetries: Number(envValue(env, 'FLUTTERFORGE_LLM_MAX_RETRIES') ?? 2),
+    reasoningEffort: envValue(env, 'FLUTTERFORGE_LLM_REASONING_EFFORT'),
   };
 }
 
@@ -90,6 +99,7 @@ function instantiate(config: EngineerModelConfig, model: string, pool: ServerKey
     maxTokens,
     timeout: Number.isFinite(config.timeoutMs) ? config.timeoutMs : 120_000,
     maxRetries: 0, // The pool bounds credential retries; do not retry an exhausted pool in the SDK.
+    modelKwargs: config.reasoningEffort ? { reasoning_effort: config.reasoningEffort } : undefined,
     configuration: {
       baseURL: config.baseUrl,
       fetch: pool.fetch(),
@@ -104,15 +114,15 @@ function instantiate(config: EngineerModelConfig, model: string, pool: ServerKey
  */
 export function createEngineerModel(config: EngineerModelConfig, tools: StructuredToolInterface[], pool = new ServerKeyPool(config.apiKeys ?? [config.apiKey]), maxTokens = 8192): BaseChatModel {
   const primary = instantiate(config, config.model, pool, maxTokens);
-  const toolOptions: Partial<ChatOpenAICallOptions> = { parallel_tool_calls: false };
+  // Allow provider-native batches. The graph still checks and executes each call in order.
   const boundPrimary = tools.length > 0
-    ? primary.bindTools(tools, toolOptions)
+    ? primary.bindTools(tools)
     : primary;
   if (config.fallbackModels.length === 0) return boundPrimary as unknown as BaseChatModel;
 
   const fallbacks = config.fallbackModels.map((model) => {
     const fallback = instantiate(config, model, pool, maxTokens);
-    return tools.length > 0 ? fallback.bindTools(tools, toolOptions) : fallback;
+    return tools.length > 0 ? fallback.bindTools(tools) : fallback;
   });
   return (boundPrimary as unknown as { withFallbacks: (input: unknown) => BaseChatModel })
     .withFallbacks(fallbacks) as unknown as BaseChatModel;

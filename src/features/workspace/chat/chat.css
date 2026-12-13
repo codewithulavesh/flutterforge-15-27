@@ -997,9 +997,9 @@ button.chat-file-chip:active {
 
 .chat-bubble--assistant p,
 .chat-bubble--assistant li {
-  text-align: justify;
+  text-align: start;
   text-justify: inter-word;
-  hyphens: auto;
+  hyphens: manual;
 }
 
 .chat-bubble--assistant p + p,
@@ -1154,3 +1154,26 @@ button.chat-file-chip:active {
   border-color: rgba(255, 255, 255, 0.1);
   color: var(--chat-text);
 }
+
+.chat-attempt-history {
+  margin-block: 14px;
+  border-block-start: 1px solid var(--studio-line);
+  color: var(--studio-muted);
+  font-size: 12px;
+}
+.chat-attempt-history > summary {cursor: pointer; padding-block: 12px}
+.chat-attempt-history[open] > summary {margin-bottom: 8px}
+
+/* Long user prompts stay scannable; the full text is one click away. */
+.chat-content-toggle {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--chat-primary);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.chat-content-toggle:hover {opacity: .8}

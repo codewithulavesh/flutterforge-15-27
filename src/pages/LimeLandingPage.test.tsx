@@ -115,7 +115,7 @@ describe('Homepage', () => {
   it('starts a build from the hero prompt input', async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.type(screen.getByRole('textbox', { name: 'Describe your app idea' }), 'Build a habit tracker');
+    await user.type(screen.getByRole('textbox', { name: 'App prompt' }), 'Build a habit tracker');
     await user.click(screen.getByRole('button', { name: 'Get Started' }));
     expect(screen.getByLabelText('Destination')).toHaveTextContent('/signup: Build a habit tracker');
     expect(sessionStorage.getItem(HERO_PROMPT_KEY)).toBe('Build a habit tracker');
@@ -124,7 +124,7 @@ describe('Homepage', () => {
   it('fills the prompt from a suggestion chip', async () => {
     const user = userEvent.setup();
     renderPage();
-    const input = screen.getByRole('textbox', { name: 'Describe your app idea' });
+    const input = screen.getByRole('textbox', { name: 'App prompt' });
     await user.click(screen.getByRole('button', { name: 'Analytics dashboard' }));
     expect(input).toHaveValue('Analytics dashboard');
   });

@@ -1,0 +1,3045 @@
+{
+  "name": "FlutterForgeBench",
+  "version": "1.0.0",
+  "license": "CC-BY-4.0",
+  "counts": {
+    "total": 150,
+    "basic": 50,
+    "intermediate": 50,
+    "advanced": 50
+  },
+  "families": [
+    "a11y",
+    "analytics",
+    "api",
+    "async",
+    "auth",
+    "calculator",
+    "counter",
+    "crud",
+    "database",
+    "expense",
+    "export",
+    "forms",
+    "i18n",
+    "json",
+    "multiscreen",
+    "navigation",
+    "notes",
+    "offline",
+    "performance",
+    "realtime",
+    "repair",
+    "responsive",
+    "search",
+    "security",
+    "settings",
+    "state",
+    "storage",
+    "timer",
+    "todo",
+    "workflow"
+  ],
+  "tasks": [
+    {
+      "id": "B001",
+      "tier": "basic",
+      "family": "counter",
+      "title": "TapCounter: count events with a single tap",
+      "appName": "TapCounter",
+      "prompt": "Build a Flutter application called TapCounter that helps a user count events with a single tap. The primary screen shows the current count with a large numeric label and provides buttons to increment and decrement it.",
+      "entity": "Session",
+      "sampleValue": "Morning run",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Count"
+      ],
+      "requirements": [
+        "start at zero",
+        "increment by one",
+        "decrement by one",
+        "never display a negative count"
+      ]
+    },
+    {
+      "id": "B002",
+      "tier": "basic",
+      "family": "counter",
+      "title": "HabitTally: tally repetitions of a daily habit",
+      "appName": "HabitTally",
+      "prompt": "Build a Flutter application called HabitTally that helps a user tally repetitions of a daily habit. Each habit keeps its own tally, and the tally for the selected habit is shown on the detail screen.",
+      "entity": "Habit",
+      "sampleValue": "Push ups",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Habit"
+      ],
+      "requirements": [
+        "list habits",
+        "select a habit",
+        "increment the selected tally",
+        "decrement the selected tally"
+      ]
+    },
+    {
+      "id": "B003",
+      "tier": "basic",
+      "family": "counter",
+      "title": "ScoreKeeper: keep the score of a two player game",
+      "appName": "ScoreKeeper",
+      "prompt": "Build a Flutter application called ScoreKeeper that helps a user keep the score of a two player game. Two score panels are visible side by side and each panel has its own increment control.",
+      "entity": "Player",
+      "sampleValue": "Team A",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Score"
+      ],
+      "requirements": [
+        "show two scores",
+        "increment either score",
+        "reset both scores",
+        "show the leading side"
+      ]
+    },
+    {
+      "id": "B004",
+      "tier": "basic",
+      "family": "counter",
+      "title": "WaterLog: count glasses of water during the day",
+      "appName": "WaterLog",
+      "prompt": "Build a Flutter application called WaterLog that helps a user count glasses of water during the day. A daily goal is displayed next to the count and the goal progress updates after each increment.",
+      "entity": "Drink",
+      "sampleValue": "Glass of water",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Drink"
+      ],
+      "requirements": [
+        "count glasses",
+        "show a daily goal",
+        "show progress towards the goal",
+        "reset the daily count"
+      ]
+    },
+    {
+      "id": "B005",
+      "tier": "basic",
+      "family": "counter",
+      "title": "VisitorTally: count visitors at an event stand",
+      "appName": "VisitorTally",
+      "prompt": "Build a Flutter application called VisitorTally that helps a user count visitors at an event stand. The counter can be incremented, decremented and labelled with the stand name.",
+      "entity": "Visitor",
+      "sampleValue": "Walk-in visitor",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Visitor"
+      ],
+      "requirements": [
+        "count visitors",
+        "label the stand",
+        "decrement when a visitor leaves",
+        "show the running total"
+      ]
+    },
+    {
+      "id": "B006",
+      "tier": "basic",
+      "family": "todo",
+      "title": "TaskMate: capture and complete household chores",
+      "appName": "TaskMate",
+      "prompt": "Build a Flutter application called TaskMate that helps a user capture and complete household chores. Tasks can be added, marked complete and deleted, and the list is preserved on the device.",
+      "entity": "Task",
+      "sampleValue": "Buy milk",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Task"
+      ],
+      "requirements": [
+        "add a task with a title",
+        "mark a task complete",
+        "delete a task",
+        "persist tasks between launches"
+      ]
+    },
+    {
+      "id": "B007",
+      "tier": "basic",
+      "family": "todo",
+      "title": "StudyPlan: track coursework assignments",
+      "appName": "StudyPlan",
+      "prompt": "Build a Flutter application called StudyPlan that helps a user track coursework assignments. Each assignment stores a subject and a due date and the list shows both values.",
+      "entity": "Assignment",
+      "sampleValue": "Finish algebra sheet",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Assignment"
+      ],
+      "requirements": [
+        "add an assignment",
+        "store a subject",
+        "store a due date",
+        "list assignments ordered by due date"
+      ]
+    },
+    {
+      "id": "B008",
+      "tier": "basic",
+      "family": "todo",
+      "title": "GroceryRun: plan a grocery shopping trip",
+      "appName": "GroceryRun",
+      "prompt": "Build a Flutter application called GroceryRun that helps a user plan a grocery shopping trip. Items can be ticked off while shopping and the remaining item count stays visible.",
+      "entity": "Item",
+      "sampleValue": "Two litres of milk",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Item"
+      ],
+      "requirements": [
+        "add a grocery item",
+        "tick off an item",
+        "show remaining count",
+        "clear the completed items"
+      ]
+    },
+    {
+      "id": "B009",
+      "tier": "basic",
+      "family": "todo",
+      "title": "ChoreBoard: share household chores between flatmates",
+      "appName": "ChoreBoard",
+      "prompt": "Build a Flutter application called ChoreBoard that helps a user share household chores between flatmates. A chore can be assigned to a flatmate and the assignee is shown in the list row.",
+      "entity": "Chore",
+      "sampleValue": "Clean the kitchen",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Chore"
+      ],
+      "requirements": [
+        "add a chore",
+        "assign a flatmate",
+        "show the assignee",
+        "filter chores by assignee"
+      ]
+    },
+    {
+      "id": "B010",
+      "tier": "basic",
+      "family": "todo",
+      "title": "ReadingList: keep a list of books to read",
+      "appName": "ReadingList",
+      "prompt": "Build a Flutter application called ReadingList that helps a user keep a list of books to read. Books carry an author name and a read flag, and the read flag toggles from the list.",
+      "entity": "Book",
+      "sampleValue": "The Pragmatic Programmer",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Book"
+      ],
+      "requirements": [
+        "add a book",
+        "store the author",
+        "toggle a read flag",
+        "show unread books first"
+      ]
+    },
+    {
+      "id": "B011",
+      "tier": "basic",
+      "family": "todo",
+      "title": "PackingList: prepare a travel packing list",
+      "appName": "PackingList",
+      "prompt": "Build a Flutter application called PackingList that helps a user prepare a travel packing list. Packing items are grouped by category and the packed state is stored on the device.",
+      "entity": "PackingItem",
+      "sampleValue": "Passport",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Packing"
+      ],
+      "requirements": [
+        "add a packing item",
+        "store a category",
+        "mark an item packed",
+        "persist the list"
+      ]
+    },
+    {
+      "id": "B012",
+      "tier": "basic",
+      "family": "notes",
+      "title": "QuickNotes: write short notes on the phone",
+      "appName": "QuickNotes",
+      "prompt": "Build a Flutter application called QuickNotes that helps a user write short notes on the phone. A note stores a title and a body and the most recently edited note appears first.",
+      "entity": "Note",
+      "sampleValue": "Call the plumber",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Note"
+      ],
+      "requirements": [
+        "create a note with title and body",
+        "edit an existing note",
+        "delete a note",
+        "order notes by last edit"
+      ]
+    },
+    {
+      "id": "B013",
+      "tier": "basic",
+      "family": "notes",
+      "title": "LectureNotes: record lecture summaries",
+      "appName": "LectureNotes",
+      "prompt": "Build a Flutter application called LectureNotes that helps a user record lecture summaries. Lectures store a course code and are grouped by course on the list screen.",
+      "entity": "Lecture",
+      "sampleValue": "Week three: recursion",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Lecture"
+      ],
+      "requirements": [
+        "create a lecture note",
+        "store a course code",
+        "group notes by course",
+        "search notes by text"
+      ]
+    },
+    {
+      "id": "B014",
+      "tier": "basic",
+      "family": "notes",
+      "title": "Journal: keep a short daily journal",
+      "appName": "Journal",
+      "prompt": "Build a Flutter application called Journal that helps a user keep a short daily journal. Journal entries carry a mood value that is shown as a label on each row.",
+      "entity": "Entry",
+      "sampleValue": "A quiet day in the lab",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Entry"
+      ],
+      "requirements": [
+        "create an entry",
+        "store a mood",
+        "show the mood label",
+        "list entries newest first"
+      ]
+    },
+    {
+      "id": "B015",
+      "tier": "basic",
+      "family": "notes",
+      "title": "RecipeBox: store recipes with ingredients",
+      "appName": "RecipeBox",
+      "prompt": "Build a Flutter application called RecipeBox that helps a user store recipes with ingredients. A recipe stores a list of ingredients and a preparation time in minutes.",
+      "entity": "Recipe",
+      "sampleValue": "Lemon rice",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Recipe"
+      ],
+      "requirements": [
+        "create a recipe",
+        "store ingredients",
+        "store preparation minutes",
+        "open a recipe detail screen"
+      ]
+    },
+    {
+      "id": "B016",
+      "tier": "basic",
+      "family": "notes",
+      "title": "MeetingNotes: capture meeting minutes",
+      "appName": "MeetingNotes",
+      "prompt": "Build a Flutter application called MeetingNotes that helps a user capture meeting minutes. Meetings store an attendee list and a decision summary that is visible in the detail view.",
+      "entity": "Meeting",
+      "sampleValue": "Sprint review",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Meeting"
+      ],
+      "requirements": [
+        "create a meeting",
+        "store attendees",
+        "store a decision summary",
+        "show the summary in detail"
+      ]
+    },
+    {
+      "id": "B017",
+      "tier": "basic",
+      "family": "timer",
+      "title": "FocusTimer: run a pomodoro focus timer",
+      "appName": "FocusTimer",
+      "prompt": "Build a Flutter application called FocusTimer that helps a user run a pomodoro focus timer. The timer counts down from 25 minutes and exposes start, pause and reset controls.",
+      "entity": "FocusSession",
+      "sampleValue": "Deep work",
+      "primaryAction": "Start",
+      "visibleTerms": [
+        "Timer"
+      ],
+      "requirements": [
+        "show a countdown",
+        "start the countdown",
+        "pause the countdown",
+        "reset the countdown"
+      ]
+    },
+    {
+      "id": "B018",
+      "tier": "basic",
+      "family": "timer",
+      "title": "WorkoutInterval: time workout intervals",
+      "appName": "WorkoutInterval",
+      "prompt": "Build a Flutter application called WorkoutInterval that helps a user time workout intervals. Intervals are configurable between 30 and 120 seconds and the elapsed time is shown as text.",
+      "entity": "Interval",
+      "sampleValue": "Sprint interval",
+      "primaryAction": "Start",
+      "visibleTerms": [
+        "Interval"
+      ],
+      "requirements": [
+        "configure interval length",
+        "start an interval",
+        "show elapsed seconds",
+        "stop the interval"
+      ]
+    },
+    {
+      "id": "B019",
+      "tier": "basic",
+      "family": "timer",
+      "title": "KitchenTimer: set several kitchen timers",
+      "appName": "KitchenTimer",
+      "prompt": "Build a Flutter application called KitchenTimer that helps a user set several kitchen timers. Several named timers can exist at the same time and each one shows its remaining time.",
+      "entity": "Alarm",
+      "sampleValue": "Pasta",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Alarm"
+      ],
+      "requirements": [
+        "add a named timer",
+        "store a duration",
+        "show remaining time",
+        "remove a timer"
+      ]
+    },
+    {
+      "id": "B020",
+      "tier": "basic",
+      "family": "calculator",
+      "title": "BudgetCalc: do quick arithmetic",
+      "appName": "BudgetCalc",
+      "prompt": "Build a Flutter application called BudgetCalc that helps a user do quick arithmetic. The screen provides digit buttons, the four operators, an equals button and a result label.",
+      "entity": "Calculation",
+      "sampleValue": "12 + 30",
+      "primaryAction": "Evaluate",
+      "visibleTerms": [
+        "Result"
+      ],
+      "requirements": [
+        "evaluate addition",
+        "evaluate subtraction",
+        "evaluate multiplication",
+        "evaluate division"
+      ]
+    },
+    {
+      "id": "B021",
+      "tier": "basic",
+      "family": "calculator",
+      "title": "TipSplitter: split a restaurant bill with tip",
+      "appName": "TipSplitter",
+      "prompt": "Build a Flutter application called TipSplitter that helps a user split a restaurant bill with tip. The user enters the bill amount, the tip percentage and the number of people, and the per-person total is displayed.",
+      "entity": "BillShare",
+      "sampleValue": "1200",
+      "primaryAction": "Calculate",
+      "visibleTerms": [
+        "Total"
+      ],
+      "requirements": [
+        "accept a bill amount",
+        "accept a tip percentage",
+        "accept a headcount",
+        "display the per-person total"
+      ]
+    },
+    {
+      "id": "B022",
+      "tier": "basic",
+      "family": "calculator",
+      "title": "UnitConv: convert between units",
+      "appName": "UnitConv",
+      "prompt": "Build a Flutter application called UnitConv that helps a user convert between units. Conversions between kilometres and miles and between Celsius and Fahrenheit are both supported.",
+      "entity": "Conversion",
+      "sampleValue": "5 km",
+      "primaryAction": "Convert",
+      "visibleTerms": [
+        "Conversion"
+      ],
+      "requirements": [
+        "convert kilometres to miles",
+        "convert celsius to fahrenheit",
+        "show the converted value",
+        "clear the inputs"
+      ]
+    },
+    {
+      "id": "B023",
+      "tier": "basic",
+      "family": "calculator",
+      "title": "GradeAvg: average subject grades",
+      "appName": "GradeAvg",
+      "prompt": "Build a Flutter application called GradeAvg that helps a user average subject grades. Grades are entered per subject and the average of all entered grades is displayed.",
+      "entity": "Subject",
+      "sampleValue": "Mathematics 78",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Average"
+      ],
+      "requirements": [
+        "add a subject grade",
+        "store the mark",
+        "compute the average",
+        "display the average"
+      ]
+    },
+    {
+      "id": "B024",
+      "tier": "basic",
+      "family": "forms",
+      "title": "SignupForm: collect registration details",
+      "appName": "SignupForm",
+      "prompt": "Build a Flutter application called SignupForm that helps a user collect registration details. The form validates a required name, a syntactically valid email and a password of at least eight characters.",
+      "entity": "Registration",
+      "sampleValue": "Asha",
+      "primaryAction": "Register",
+      "visibleTerms": [
+        "Email"
+      ],
+      "requirements": [
+        "require a name",
+        "validate the email format",
+        "require a password of eight characters",
+        "show validation messages"
+      ]
+    },
+    {
+      "id": "B025",
+      "tier": "basic",
+      "family": "forms",
+      "title": "FeedbackForm: collect student feedback",
+      "appName": "FeedbackForm",
+      "prompt": "Build a Flutter application called FeedbackForm that helps a user collect student feedback. A rating between one and five is required and submitting without it shows an inline error message.",
+      "entity": "Feedback",
+      "sampleValue": "The lab was useful",
+      "primaryAction": "Submit",
+      "visibleTerms": [
+        "Feedback"
+      ],
+      "requirements": [
+        "accept free text",
+        "require a rating",
+        "show an inline error",
+        "accept a valid submission"
+      ]
+    },
+    {
+      "id": "B026",
+      "tier": "basic",
+      "family": "forms",
+      "title": "AppointmentForm: book a clinic appointment",
+      "appName": "AppointmentForm",
+      "prompt": "Build a Flutter application called AppointmentForm that helps a user book a clinic appointment. The form requires a patient name, a phone number of ten digits and an appointment date.",
+      "entity": "Appointment",
+      "sampleValue": "Dental check",
+      "primaryAction": "Book",
+      "visibleTerms": [
+        "Appointment"
+      ],
+      "requirements": [
+        "require a patient name",
+        "validate a ten digit phone",
+        "require a date",
+        "confirm the booking"
+      ]
+    },
+    {
+      "id": "B027",
+      "tier": "basic",
+      "family": "forms",
+      "title": "JobApplication: apply for an internship",
+      "appName": "JobApplication",
+      "prompt": "Build a Flutter application called JobApplication that helps a user apply for an internship. An application requires a name, an email and a motivation text of at least forty characters.",
+      "entity": "Application",
+      "sampleValue": "Flutter intern",
+      "primaryAction": "Apply",
+      "visibleTerms": [
+        "Application"
+      ],
+      "requirements": [
+        "require a name",
+        "validate the email",
+        "require a minimum motivation length",
+        "show a confirmation"
+      ]
+    },
+    {
+      "id": "B028",
+      "tier": "basic",
+      "family": "navigation",
+      "title": "CityGuide: browse city attractions",
+      "appName": "CityGuide",
+      "prompt": "Build a Flutter application called CityGuide that helps a user browse city attractions. A list screen opens a detail screen for the selected place and a back action returns to the list.",
+      "entity": "Place",
+      "sampleValue": "Old town square",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Place"
+      ],
+      "requirements": [
+        "show a list of places",
+        "open place detail",
+        "return to the list",
+        "keep the selected place visible"
+      ]
+    },
+    {
+      "id": "B029",
+      "tier": "basic",
+      "family": "navigation",
+      "title": "CourseBrowser: browse course modules",
+      "appName": "CourseBrowser",
+      "prompt": "Build a Flutter application called CourseBrowser that helps a user browse course modules. The app exposes a bottom navigation bar with at least three destinations.",
+      "entity": "Course",
+      "sampleValue": "Algorithms",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Course"
+      ],
+      "requirements": [
+        "provide bottom navigation",
+        "navigate between destinations",
+        "preserve state across destinations",
+        "show a detail route"
+      ]
+    },
+    {
+      "id": "B030",
+      "tier": "basic",
+      "family": "navigation",
+      "title": "RecipeNav: navigate a recipe catalogue",
+      "appName": "RecipeNav",
+      "prompt": "Build a Flutter application called RecipeNav that helps a user navigate a recipe catalogue. Tapping a recipe row opens a route whose title matches the recipe name.",
+      "entity": "Dish",
+      "sampleValue": "Vegetable curry",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Dish"
+      ],
+      "requirements": [
+        "show a recipe list",
+        "open a recipe route",
+        "show the recipe name as the route title",
+        "navigate back"
+      ]
+    },
+    {
+      "id": "B031",
+      "tier": "basic",
+      "family": "navigation",
+      "title": "MuseumMap: browse museum exhibits",
+      "appName": "MuseumMap",
+      "prompt": "Build a Flutter application called MuseumMap that helps a user browse museum exhibits. Exhibits are grouped by floor and choosing a floor filters the visible exhibits.",
+      "entity": "Exhibit",
+      "sampleValue": "Sculpture hall",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Exhibit"
+      ],
+      "requirements": [
+        "group exhibits by floor",
+        "select a floor",
+        "filter the list",
+        "open an exhibit detail"
+      ]
+    },
+    {
+      "id": "B032",
+      "tier": "basic",
+      "family": "responsive",
+      "title": "NewsReader: read saved articles",
+      "appName": "NewsReader",
+      "prompt": "Build a Flutter application called NewsReader that helps a user read saved articles. On wide screens the list and the detail pane are visible at the same time, on narrow screens only one pane is visible.",
+      "entity": "Article",
+      "sampleValue": "Flutter 3.47 release notes",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Article"
+      ],
+      "requirements": [
+        "render a wide two pane layout",
+        "render a narrow single pane layout",
+        "avoid overflow at 390x844",
+        "avoid overflow at 1440x900"
+      ]
+    },
+    {
+      "id": "B033",
+      "tier": "basic",
+      "family": "responsive",
+      "title": "MailBox: read saved messages",
+      "appName": "MailBox",
+      "prompt": "Build a Flutter application called MailBox that helps a user read saved messages. The navigation affordance moves from a bottom bar on narrow screens to a side rail on wide screens.",
+      "entity": "Message",
+      "sampleValue": "Weekly status",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Message"
+      ],
+      "requirements": [
+        "use a bottom bar when narrow",
+        "use a side rail when wide",
+        "keep navigation reachable",
+        "avoid overflow at both sizes"
+      ]
+    },
+    {
+      "id": "B034",
+      "tier": "basic",
+      "family": "responsive",
+      "title": "ShopGrid: browse a product catalogue",
+      "appName": "ShopGrid",
+      "prompt": "Build a Flutter application called ShopGrid that helps a user browse a product catalogue. The product grid uses one column on a phone and at least three columns on a desktop width.",
+      "entity": "Product",
+      "sampleValue": "Cotton shirt",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Product"
+      ],
+      "requirements": [
+        "one column on a phone",
+        "three or more columns on desktop",
+        "keep cards legible",
+        "avoid overflow at both sizes"
+      ]
+    },
+    {
+      "id": "B035",
+      "tier": "basic",
+      "family": "storage",
+      "title": "OfflineNotes: write notes without a network connection",
+      "appName": "OfflineNotes",
+      "prompt": "Build a Flutter application called OfflineNotes that helps a user write notes without a network connection. Notes written while offline are still available after the application is restarted.",
+      "entity": "Note",
+      "sampleValue": "Offline reminder",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Note"
+      ],
+      "requirements": [
+        "create a note offline",
+        "persist locally",
+        "reload after restart",
+        "delete a persisted note"
+      ]
+    },
+    {
+      "id": "B036",
+      "tier": "basic",
+      "family": "storage",
+      "title": "DailyWater: remember water intake per day",
+      "appName": "DailyWater",
+      "prompt": "Build a Flutter application called DailyWater that helps a user remember water intake per day. Each stored intake carries a date and only the current day's total is displayed by default.",
+      "entity": "Intake",
+      "sampleValue": "500 ml",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Intake"
+      ],
+      "requirements": [
+        "store an intake with a date",
+        "show the current day total",
+        "persist between launches",
+        "reset the current day"
+      ]
+    },
+    {
+      "id": "B037",
+      "tier": "basic",
+      "family": "storage",
+      "title": "ShoppingCart: keep a shopping cart between sessions",
+      "appName": "ShoppingCart",
+      "prompt": "Build a Flutter application called ShoppingCart that helps a user keep a shopping cart between sessions. The cart content and the computed total survive an application restart.",
+      "entity": "CartLine",
+      "sampleValue": "Two notebooks",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Cart"
+      ],
+      "requirements": [
+        "add a cart line",
+        "compute the total",
+        "persist the cart",
+        "reload the cart after restart"
+      ]
+    },
+    {
+      "id": "B038",
+      "tier": "basic",
+      "family": "storage",
+      "title": "Bookmarks: save links for later",
+      "appName": "Bookmarks",
+      "prompt": "Build a Flutter application called Bookmarks that helps a user save links for later. Bookmarks persist and a stored bookmark can be opened again from the list.",
+      "entity": "Bookmark",
+      "sampleValue": "flutter.dev",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Bookmark"
+      ],
+      "requirements": [
+        "save a bookmark",
+        "validate the url",
+        "persist bookmarks",
+        "remove a bookmark"
+      ]
+    },
+    {
+      "id": "B039",
+      "tier": "basic",
+      "family": "crud",
+      "title": "ContactBook: manage personal contacts",
+      "appName": "ContactBook",
+      "prompt": "Build a Flutter application called ContactBook that helps a user manage personal contacts. Contacts can be created, edited and deleted and every change is visible in the list immediately.",
+      "entity": "Contact",
+      "sampleValue": "Sahana Rao",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Contact"
+      ],
+      "requirements": [
+        "create a contact",
+        "edit a contact",
+        "delete a contact",
+        "show the updated list"
+      ]
+    },
+    {
+      "id": "B040",
+      "tier": "basic",
+      "family": "crud",
+      "title": "InventoryLite: track small stock counts",
+      "appName": "InventoryLite",
+      "prompt": "Build a Flutter application called InventoryLite that helps a user track small stock counts. A stock item stores a quantity and the quantity can be adjusted up and down.",
+      "entity": "StockItem",
+      "sampleValue": "Blue pens",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Stock"
+      ],
+      "requirements": [
+        "create a stock item",
+        "store a quantity",
+        "increase the quantity",
+        "decrease the quantity"
+      ]
+    },
+    {
+      "id": "B041",
+      "tier": "basic",
+      "family": "crud",
+      "title": "StudentRegister: maintain a student register",
+      "appName": "StudentRegister",
+      "prompt": "Build a Flutter application called StudentRegister that helps a user maintain a student register. Students store a roll number and a programme, and duplicate roll numbers are rejected.",
+      "entity": "Student",
+      "sampleValue": "Ananya Sharma",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Student"
+      ],
+      "requirements": [
+        "create a student",
+        "store a roll number",
+        "reject a duplicate roll number",
+        "list students"
+      ]
+    },
+    {
+      "id": "B042",
+      "tier": "basic",
+      "family": "crud",
+      "title": "LibraryDesk: track library loans",
+      "appName": "LibraryDesk",
+      "prompt": "Build a Flutter application called LibraryDesk that helps a user track library loans. A loan records the borrower and a due date and overdue loans are visually distinguished.",
+      "entity": "Loan",
+      "sampleValue": "Design Patterns",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Loan"
+      ],
+      "requirements": [
+        "create a loan",
+        "store the borrower",
+        "store a due date",
+        "mark overdue loans"
+      ]
+    },
+    {
+      "id": "B043",
+      "tier": "basic",
+      "family": "crud",
+      "title": "ClinicRegister: register clinic patients",
+      "appName": "ClinicRegister",
+      "prompt": "Build a Flutter application called ClinicRegister that helps a user register clinic patients. Patients store an age and a complaint, and the list can be searched by name.",
+      "entity": "Patient",
+      "sampleValue": "Ravi Kumar",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Patient"
+      ],
+      "requirements": [
+        "create a patient",
+        "store an age",
+        "store a complaint",
+        "search patients by name"
+      ]
+    },
+    {
+      "id": "B044",
+      "tier": "basic",
+      "family": "crud",
+      "title": "VehicleLog: log vehicle services",
+      "appName": "VehicleLog",
+      "prompt": "Build a Flutter application called VehicleLog that helps a user log vehicle services. Service records store a vehicle registration and an odometer reading.",
+      "entity": "Service",
+      "sampleValue": "Oil change",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Service"
+      ],
+      "requirements": [
+        "create a service record",
+        "store a registration",
+        "store an odometer reading",
+        "list records by date"
+      ]
+    },
+    {
+      "id": "B045",
+      "tier": "basic",
+      "family": "expense",
+      "title": "SpendTrack: track small daily expenses",
+      "appName": "SpendTrack",
+      "prompt": "Build a Flutter application called SpendTrack that helps a user track small daily expenses. Each expense stores an amount and a category and the total of all expenses is displayed.",
+      "entity": "Expense",
+      "sampleValue": "Bus fare",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Expense"
+      ],
+      "requirements": [
+        "add an expense",
+        "store an amount",
+        "store a category",
+        "display the total"
+      ]
+    },
+    {
+      "id": "B046",
+      "tier": "basic",
+      "family": "expense",
+      "title": "TripBudget: track costs of a trip",
+      "appName": "TripBudget",
+      "prompt": "Build a Flutter application called TripBudget that helps a user track costs of a trip. Costs are grouped per day of the trip and a daily subtotal is shown.",
+      "entity": "Cost",
+      "sampleValue": "Train ticket",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Cost"
+      ],
+      "requirements": [
+        "add a cost",
+        "assign a trip day",
+        "show a daily subtotal",
+        "show the trip total"
+      ]
+    },
+    {
+      "id": "B047",
+      "tier": "basic",
+      "family": "expense",
+      "title": "MessLedger: split hostel mess bills",
+      "appName": "MessLedger",
+      "prompt": "Build a Flutter application called MessLedger that helps a user split hostel mess bills. Bills are recorded per month and the balance per member is displayed.",
+      "entity": "Bill",
+      "sampleValue": "Monthly mess charge",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Bill"
+      ],
+      "requirements": [
+        "record a bill",
+        "assign a month",
+        "show the balance",
+        "list bills for the current month"
+      ]
+    },
+    {
+      "id": "B048",
+      "tier": "basic",
+      "family": "json",
+      "title": "JsonViewer: inspect JSON payloads",
+      "appName": "JsonViewer",
+      "prompt": "Build a Flutter application called JsonViewer that helps a user inspect JSON payloads. The app parses a pasted JSON object and displays its keys and values as a list; invalid JSON shows an error message.",
+      "entity": "Document",
+      "sampleValue": "{\"id\":1,\"name\":\"alpha\"}",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "JSON"
+      ],
+      "requirements": [
+        "accept pasted json",
+        "parse into key value rows",
+        "reject invalid json",
+        "show a parse error"
+      ]
+    },
+    {
+      "id": "B049",
+      "tier": "basic",
+      "family": "json",
+      "title": "ConfigLoader: manage configuration profiles",
+      "appName": "ConfigLoader",
+      "prompt": "Build a Flutter application called ConfigLoader that helps a user manage configuration profiles. A configuration profile is stored as JSON and can be re-imported later.",
+      "entity": "Config",
+      "sampleValue": "{\"theme\":\"dark\"}",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Config"
+      ],
+      "requirements": [
+        "store a profile as json",
+        "list profiles",
+        "re-import a profile",
+        "report malformed input"
+      ]
+    },
+    {
+      "id": "B050",
+      "tier": "basic",
+      "family": "json",
+      "title": "QuizImport: import quiz questions from JSON",
+      "appName": "QuizImport",
+      "prompt": "Build a Flutter application called QuizImport that helps a user import quiz questions from JSON. Imported questions are listed with their answers and the import count is reported.",
+      "entity": "Question",
+      "sampleValue": "{\"q\":\"2+2\",\"a\":\"4\"}",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Question"
+      ],
+      "requirements": [
+        "import questions from json",
+        "list imported questions",
+        "report the import count",
+        "reject malformed json"
+      ]
+    },
+    {
+      "id": "I001",
+      "tier": "intermediate",
+      "family": "auth",
+      "title": "CampusLogin: sign students in to a campus app",
+      "appName": "CampusLogin",
+      "prompt": "Build a Flutter application called CampusLogin that helps a user sign students in to a campus app. A registered user signs in with an email and password, an invalid password shows an error and the signed in state survives a reload.",
+      "entity": "Account",
+      "sampleValue": "asha@campus.edu",
+      "primaryAction": "Sign in",
+      "visibleTerms": [
+        "Sign in"
+      ],
+      "requirements": [
+        "register an account",
+        "sign in with valid credentials",
+        "reject an invalid password",
+        "persist the signed in session"
+      ]
+    },
+    {
+      "id": "I002",
+      "tier": "intermediate",
+      "family": "auth",
+      "title": "StaffPortal: give staff role based access",
+      "appName": "StaffPortal",
+      "prompt": "Build a Flutter application called StaffPortal that helps a user give staff role based access. Two roles exist and a staff member sees the administration destination while a student does not.",
+      "entity": "StaffUser",
+      "sampleValue": "warden@campus.edu",
+      "primaryAction": "Sign in",
+      "visibleTerms": [
+        "Role"
+      ],
+      "requirements": [
+        "sign in as staff",
+        "sign in as student",
+        "show role specific destinations",
+        "sign out"
+      ]
+    },
+    {
+      "id": "I003",
+      "tier": "intermediate",
+      "family": "auth",
+      "title": "PinVault: protect notes behind a PIN",
+      "appName": "PinVault",
+      "prompt": "Build a Flutter application called PinVault that helps a user protect notes behind a PIN. The vault unlocks with a four digit PIN and three wrong attempts display a lock message.",
+      "entity": "Vault",
+      "sampleValue": "4821",
+      "primaryAction": "Unlock",
+      "visibleTerms": [
+        "PIN"
+      ],
+      "requirements": [
+        "require a four digit pin",
+        "unlock with the correct pin",
+        "reject a wrong pin",
+        "lock after three failures"
+      ]
+    },
+    {
+      "id": "I004",
+      "tier": "intermediate",
+      "family": "auth",
+      "title": "ProfileGate: complete a profile before entering",
+      "appName": "ProfileGate",
+      "prompt": "Build a Flutter application called ProfileGate that helps a user complete a profile before entering. A first time user is asked to complete a profile before the main destination becomes reachable.",
+      "entity": "Profile",
+      "sampleValue": "Vijeta K",
+      "primaryAction": "Save",
+      "visibleTerms": [
+        "Profile"
+      ],
+      "requirements": [
+        "collect a profile",
+        "gate the main destination",
+        "persist the profile",
+        "edit the profile later"
+      ]
+    },
+    {
+      "id": "I005",
+      "tier": "intermediate",
+      "family": "state",
+      "title": "CartState: share cart state between screens",
+      "appName": "CartState",
+      "prompt": "Build a Flutter application called CartState that helps a user share cart state between screens. Adding an item on one screen updates the cart badge on another screen without a reload.",
+      "entity": "CartItem",
+      "sampleValue": "Notebook",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Cart"
+      ],
+      "requirements": [
+        "update cart from a screen",
+        "reflect the change everywhere",
+        "show a cart badge",
+        "remove an item"
+      ]
+    },
+    {
+      "id": "I006",
+      "tier": "intermediate",
+      "family": "state",
+      "title": "ThemeSwitch: switch the application theme",
+      "appName": "ThemeSwitch",
+      "prompt": "Build a Flutter application called ThemeSwitch that helps a user switch the application theme. The chosen theme applies immediately to every screen and is preserved after restart.",
+      "entity": "Theme",
+      "sampleValue": "Dark",
+      "primaryAction": "Apply",
+      "visibleTerms": [
+        "Theme"
+      ],
+      "requirements": [
+        "switch to dark",
+        "switch to light",
+        "propagate immediately",
+        "persist the choice"
+      ]
+    },
+    {
+      "id": "I007",
+      "tier": "intermediate",
+      "family": "state",
+      "title": "FilterState: share list filters between screens",
+      "appName": "FilterState",
+      "prompt": "Build a Flutter application called FilterState that helps a user share list filters between screens. A filter applied on the list screen stays active when a detail screen is opened and closed.",
+      "entity": "Filter",
+      "sampleValue": "Open only",
+      "primaryAction": "Apply",
+      "visibleTerms": [
+        "Filter"
+      ],
+      "requirements": [
+        "apply a filter",
+        "keep the filter on navigation",
+        "clear the filter",
+        "show the active filter"
+      ]
+    },
+    {
+      "id": "I008",
+      "tier": "intermediate",
+      "family": "state",
+      "title": "FormDraft: preserve form drafts across navigation",
+      "appName": "FormDraft",
+      "prompt": "Build a Flutter application called FormDraft that helps a user preserve form drafts across navigation. Text typed into a form survives navigating away and back.",
+      "entity": "Draft",
+      "sampleValue": "Half written note",
+      "primaryAction": "Save",
+      "visibleTerms": [
+        "Draft"
+      ],
+      "requirements": [
+        "type into a form",
+        "navigate away",
+        "return",
+        "restore the typed text"
+      ]
+    },
+    {
+      "id": "I009",
+      "tier": "intermediate",
+      "family": "api",
+      "title": "WeatherNow: show a weather forecast from an API",
+      "appName": "WeatherNow",
+      "prompt": "Build a Flutter application called WeatherNow that helps a user show a weather forecast from an API. The app requests a forecast from a REST endpoint, shows a loading indicator and reports a network failure without crashing.",
+      "entity": "Forecast",
+      "sampleValue": "Belagavi",
+      "primaryAction": "Load",
+      "visibleTerms": [
+        "Forecast"
+      ],
+      "requirements": [
+        "request a forecast",
+        "show a loading state",
+        "render the response",
+        "handle a network error"
+      ]
+    },
+    {
+      "id": "I010",
+      "tier": "intermediate",
+      "family": "api",
+      "title": "QuoteFeed: browse quotes from a REST service",
+      "appName": "QuoteFeed",
+      "prompt": "Build a Flutter application called QuoteFeed that helps a user browse quotes from a REST service. Quotes are fetched from an endpoint and a retry control is available after a failure.",
+      "entity": "Quote",
+      "sampleValue": "Keep it simple",
+      "primaryAction": "Load",
+      "visibleTerms": [
+        "Quote"
+      ],
+      "requirements": [
+        "fetch quotes",
+        "list the results",
+        "offer a retry",
+        "report an error message"
+      ]
+    },
+    {
+      "id": "I011",
+      "tier": "intermediate",
+      "family": "api",
+      "title": "RepoSearch: search repositories through an API",
+      "appName": "RepoSearch",
+      "prompt": "Build a Flutter application called RepoSearch that helps a user search repositories through an API. A search field issues queries and empty results show an empty state message.",
+      "entity": "Repository",
+      "sampleValue": "flutter",
+      "primaryAction": "Search",
+      "visibleTerms": [
+        "Repository"
+      ],
+      "requirements": [
+        "accept a search term",
+        "issue the request",
+        "list results",
+        "show an empty state"
+      ]
+    },
+    {
+      "id": "I012",
+      "tier": "intermediate",
+      "family": "api",
+      "title": "CurrencyRates: convert currency with live rates",
+      "appName": "CurrencyRates",
+      "prompt": "Build a Flutter application called CurrencyRates that helps a user convert currency with live rates. Rates are fetched once and reused, and a failed fetch keeps the last successful value visible.",
+      "entity": "Rate",
+      "sampleValue": "USD to INR",
+      "primaryAction": "Convert",
+      "visibleTerms": [
+        "Rate"
+      ],
+      "requirements": [
+        "fetch rates",
+        "store the last value",
+        "convert an amount",
+        "keep the last value on failure"
+      ]
+    },
+    {
+      "id": "I013",
+      "tier": "intermediate",
+      "family": "api",
+      "title": "NewsFeed: read headlines from a REST feed",
+      "appName": "NewsFeed",
+      "prompt": "Build a Flutter application called NewsFeed that helps a user read headlines from a REST feed. Headlines are pulled to refresh and the refresh indicator is visible while loading.",
+      "entity": "Headline",
+      "sampleValue": "Campus wins hackathon",
+      "primaryAction": "Load",
+      "visibleTerms": [
+        "Headline"
+      ],
+      "requirements": [
+        "fetch headlines",
+        "refresh by pull",
+        "show a spinner",
+        "handle an empty feed"
+      ]
+    },
+    {
+      "id": "I014",
+      "tier": "intermediate",
+      "family": "async",
+      "title": "UploadQueue: queue file uploads",
+      "appName": "UploadQueue",
+      "prompt": "Build a Flutter application called UploadQueue that helps a user queue file uploads. Uploads run one after another and the queue shows pending, running and finished states.",
+      "entity": "Upload",
+      "sampleValue": "notes.pdf",
+      "primaryAction": "Start",
+      "visibleTerms": [
+        "Upload"
+      ],
+      "requirements": [
+        "enqueue an upload",
+        "run uploads sequentially",
+        "show per item status",
+        "report completion"
+      ]
+    },
+    {
+      "id": "I015",
+      "tier": "intermediate",
+      "family": "async",
+      "title": "SlowQuery: run long running searches",
+      "appName": "SlowQuery",
+      "prompt": "Build a Flutter application called SlowQuery that helps a user run long running searches. A long running search must not block the interface and the user can cancel it.",
+      "entity": "Query",
+      "sampleValue": "students by city",
+      "primaryAction": "Run",
+      "visibleTerms": [
+        "Query"
+      ],
+      "requirements": [
+        "start a long search",
+        "show progress",
+        "cancel the search",
+        "keep the ui responsive"
+      ]
+    },
+    {
+      "id": "I016",
+      "tier": "intermediate",
+      "family": "async",
+      "title": "SyncCenter: synchronise records periodically",
+      "appName": "SyncCenter",
+      "prompt": "Build a Flutter application called SyncCenter that helps a user synchronise records periodically. Synchronisation runs asynchronously, reports the number of synchronised records and rejects overlapping runs.",
+      "entity": "SyncJob",
+      "sampleValue": "Nightly sync",
+      "primaryAction": "Start",
+      "visibleTerms": [
+        "Sync"
+      ],
+      "requirements": [
+        "start a sync",
+        "report record counts",
+        "prevent overlapping runs",
+        "show the last sync time"
+      ]
+    },
+    {
+      "id": "I017",
+      "tier": "intermediate",
+      "family": "async",
+      "title": "DebouncedSearch: search while typing",
+      "appName": "DebouncedSearch",
+      "prompt": "Build a Flutter application called DebouncedSearch that helps a user search while typing. Search requests are debounced so that rapid typing produces a single request and a stale response is ignored.",
+      "entity": "Result",
+      "sampleValue": "alg",
+      "primaryAction": "Search",
+      "visibleTerms": [
+        "Result"
+      ],
+      "requirements": [
+        "debounce typing",
+        "issue one request",
+        "ignore stale responses",
+        "show final results"
+      ]
+    },
+    {
+      "id": "I018",
+      "tier": "intermediate",
+      "family": "multiscreen",
+      "title": "TripPlanner: plan trips with several screens",
+      "appName": "TripPlanner",
+      "prompt": "Build a Flutter application called TripPlanner that helps a user plan trips with several screens. The app has a trip list, a trip detail screen and an itinerary screen reachable from the detail screen.",
+      "entity": "Trip",
+      "sampleValue": "Goa weekend",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Trip"
+      ],
+      "requirements": [
+        "list trips",
+        "open trip detail",
+        "open itinerary",
+        "return through the stack"
+      ]
+    },
+    {
+      "id": "I019",
+      "tier": "intermediate",
+      "family": "multiscreen",
+      "title": "WardRounds: support hospital ward rounds",
+      "appName": "WardRounds",
+      "prompt": "Build a Flutter application called WardRounds that helps a user support hospital ward rounds. Wards list, ward detail and patient screen form a three level navigation stack.",
+      "entity": "Ward",
+      "sampleValue": "Ward B",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Ward"
+      ],
+      "requirements": [
+        "list wards",
+        "open a ward",
+        "open a patient",
+        "preserve the back stack"
+      ]
+    },
+    {
+      "id": "I020",
+      "tier": "intermediate",
+      "family": "multiscreen",
+      "title": "ThesisFlow: track thesis chapters",
+      "appName": "ThesisFlow",
+      "prompt": "Build a Flutter application called ThesisFlow that helps a user track thesis chapters. Chapters open into a section screen and the progress of every chapter is visible on the list.",
+      "entity": "Chapter",
+      "sampleValue": "Literature survey",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Chapter"
+      ],
+      "requirements": [
+        "list chapters",
+        "open chapter sections",
+        "show chapter progress",
+        "update section status"
+      ]
+    },
+    {
+      "id": "I021",
+      "tier": "intermediate",
+      "family": "multiscreen",
+      "title": "InventoryDepot: manage depot stock",
+      "appName": "InventoryDepot",
+      "prompt": "Build a Flutter application called InventoryDepot that helps a user manage depot stock. Depots lead to a stock list and then to an item detail, and the stock count is editable in the detail.",
+      "entity": "Depot",
+      "sampleValue": "Depot 4",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Depot"
+      ],
+      "requirements": [
+        "list depots",
+        "open a stock list",
+        "open an item",
+        "edit the quantity"
+      ]
+    },
+    {
+      "id": "I022",
+      "tier": "intermediate",
+      "family": "multiscreen",
+      "title": "EventDesk: manage campus events",
+      "appName": "EventDesk",
+      "prompt": "Build a Flutter application called EventDesk that helps a user manage campus events. Events lead to a session list and then to a session detail.",
+      "entity": "Event",
+      "sampleValue": "Hackathon 2026",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Event"
+      ],
+      "requirements": [
+        "list events",
+        "open sessions",
+        "open a session detail",
+        "navigate back"
+      ]
+    },
+    {
+      "id": "I023",
+      "tier": "intermediate",
+      "family": "multiscreen",
+      "title": "CourseWork: track module coursework",
+      "appName": "CourseWork",
+      "prompt": "Build a Flutter application called CourseWork that helps a user track module coursework. Modules contain submissions and the submission screen is reachable from the module detail screen.",
+      "entity": "Module",
+      "sampleValue": "Operating systems",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Module"
+      ],
+      "requirements": [
+        "list modules",
+        "open module detail",
+        "open submissions",
+        "record a submission"
+      ]
+    },
+    {
+      "id": "I024",
+      "tier": "intermediate",
+      "family": "database",
+      "title": "ClinicDb: store clinic visits in a database",
+      "appName": "ClinicDb",
+      "prompt": "Build a Flutter application called ClinicDb that helps a user store clinic visits in a database. Visits are stored in a local relational store with a foreign key to patients and a join populates the list.",
+      "entity": "Visit",
+      "sampleValue": "Fever consultation",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Visit"
+      ],
+      "requirements": [
+        "store a patient",
+        "store a visit",
+        "join visits with patients",
+        "list joined rows"
+      ]
+    },
+    {
+      "id": "I025",
+      "tier": "intermediate",
+      "family": "database",
+      "title": "ShopDb: store shop orders in a database",
+      "appName": "ShopDb",
+      "prompt": "Build a Flutter application called ShopDb that helps a user store shop orders in a database. Orders and order lines are stored separately and the order total is computed from the lines.",
+      "entity": "Order",
+      "sampleValue": "Order 1001",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Order"
+      ],
+      "requirements": [
+        "store an order",
+        "store order lines",
+        "compute the total",
+        "query an order with its lines"
+      ]
+    },
+    {
+      "id": "I026",
+      "tier": "intermediate",
+      "family": "database",
+      "title": "MarksDb: store marks in a database",
+      "appName": "MarksDb",
+      "prompt": "Build a Flutter application called MarksDb that helps a user store marks in a database. Marks are stored per student and subject and a subject wise average is queried from the store.",
+      "entity": "Mark",
+      "sampleValue": "DBMS 82",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Mark"
+      ],
+      "requirements": [
+        "store a mark",
+        "group by subject",
+        "compute averages",
+        "query the highest mark"
+      ]
+    },
+    {
+      "id": "I027",
+      "tier": "intermediate",
+      "family": "database",
+      "title": "LibraryDb: store library titles",
+      "appName": "LibraryDb",
+      "prompt": "Build a Flutter application called LibraryDb that helps a user store library titles. Titles and loans are stored in separate tables and the number of open loans per title is queried.",
+      "entity": "Title",
+      "sampleValue": "Clean Code",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Title"
+      ],
+      "requirements": [
+        "store a title",
+        "store a loan",
+        "count open loans",
+        "query available titles"
+      ]
+    },
+    {
+      "id": "I028",
+      "tier": "intermediate",
+      "family": "expense",
+      "title": "PocketMoney: track pocket money spending",
+      "appName": "PocketMoney",
+      "prompt": "Build a Flutter application called PocketMoney that helps a user track pocket money spending. Spending is categorised and a monthly summary per category is displayed.",
+      "entity": "Spending",
+      "sampleValue": "Canteen lunch",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Spending"
+      ],
+      "requirements": [
+        "add a spending record",
+        "assign a category",
+        "summarise per category",
+        "show the month total"
+      ]
+    },
+    {
+      "id": "I029",
+      "tier": "intermediate",
+      "family": "expense",
+      "title": "HostelExpense: split hostel expenses",
+      "appName": "HostelExpense",
+      "prompt": "Build a Flutter application called HostelExpense that helps a user split hostel expenses. Expenses are shared between a fixed set of members and the per member share is displayed.",
+      "entity": "Expense",
+      "sampleValue": "WiFi bill",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Expense"
+      ],
+      "requirements": [
+        "add an expense",
+        "choose members",
+        "compute the share",
+        "show the balance"
+      ]
+    },
+    {
+      "id": "I030",
+      "tier": "intermediate",
+      "family": "expense",
+      "title": "FuelLog: track vehicle fuel costs",
+      "appName": "FuelLog",
+      "prompt": "Build a Flutter application called FuelLog that helps a user track vehicle fuel costs. Refuel entries store litres and price and the average cost per litre is displayed.",
+      "entity": "Refuel",
+      "sampleValue": "32 litres",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Refuel"
+      ],
+      "requirements": [
+        "add a refuel",
+        "store litres",
+        "store price",
+        "compute cost per litre"
+      ]
+    },
+    {
+      "id": "I031",
+      "tier": "intermediate",
+      "family": "expense",
+      "title": "BudgetGoal: track spending against a budget",
+      "appName": "BudgetGoal",
+      "prompt": "Build a Flutter application called BudgetGoal that helps a user track spending against a budget. A budget limit is compared with actual spending and the remaining amount is displayed with a warning when exceeded.",
+      "entity": "Budget",
+      "sampleValue": "Monthly food budget",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Budget"
+      ],
+      "requirements": [
+        "set a budget",
+        "record spending",
+        "show the remainder",
+        "warn when exceeded"
+      ]
+    },
+    {
+      "id": "I032",
+      "tier": "intermediate",
+      "family": "search",
+      "title": "BookSearch: search a book catalogue",
+      "appName": "BookSearch",
+      "prompt": "Build a Flutter application called BookSearch that helps a user search a book catalogue. Search matches titles case insensitively and reports the number of matches.",
+      "entity": "Book",
+      "sampleValue": "Refactoring",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Book"
+      ],
+      "requirements": [
+        "search by title",
+        "match case insensitively",
+        "report match count",
+        "clear the search"
+      ]
+    },
+    {
+      "id": "I033",
+      "tier": "intermediate",
+      "family": "search",
+      "title": "TicketFilter: filter support tickets",
+      "appName": "TicketFilter",
+      "prompt": "Build a Flutter application called TicketFilter that helps a user filter support tickets. Tickets can be filtered by status and the active filter is shown above the list.",
+      "entity": "Ticket",
+      "sampleValue": "Login fails",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Ticket"
+      ],
+      "requirements": [
+        "filter by status",
+        "show the active filter",
+        "combine filter and search",
+        "clear filters"
+      ]
+    },
+    {
+      "id": "I034",
+      "tier": "intermediate",
+      "family": "search",
+      "title": "StudentDirectory: search a student directory",
+      "appName": "StudentDirectory",
+      "prompt": "Build a Flutter application called StudentDirectory that helps a user search a student directory. Search results are ranked so that prefix matches appear before substring matches.",
+      "entity": "DirectoryEntry",
+      "sampleValue": "Ananya",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Directory"
+      ],
+      "requirements": [
+        "search entries",
+        "rank prefix matches first",
+        "show no result state",
+        "open an entry"
+      ]
+    },
+    {
+      "id": "I035",
+      "tier": "intermediate",
+      "family": "search",
+      "title": "MenuFinder: filter a canteen menu",
+      "appName": "MenuFinder",
+      "prompt": "Build a Flutter application called MenuFinder that helps a user filter a canteen menu. The menu can be filtered by a vegetarian flag and by maximum price simultaneously.",
+      "entity": "Dish",
+      "sampleValue": "Masala dosa",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Menu"
+      ],
+      "requirements": [
+        "filter by diet",
+        "filter by price",
+        "combine both filters",
+        "show the result count"
+      ]
+    },
+    {
+      "id": "I036",
+      "tier": "intermediate",
+      "family": "search",
+      "title": "ArchiveSearch: search archived records",
+      "appName": "ArchiveSearch",
+      "prompt": "Build a Flutter application called ArchiveSearch that helps a user search archived records. The archive is searched by year and text together and the search is case insensitive.",
+      "entity": "Record",
+      "sampleValue": "2019 audit",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Archive"
+      ],
+      "requirements": [
+        "search by year",
+        "search by text",
+        "combine criteria",
+        "ignore case"
+      ]
+    },
+    {
+      "id": "I037",
+      "tier": "intermediate",
+      "family": "settings",
+      "title": "PrefsPanel: expose application preferences",
+      "appName": "PrefsPanel",
+      "prompt": "Build a Flutter application called PrefsPanel that helps a user expose application preferences. Preferences include a theme, a text scale and a notification toggle and every change persists.",
+      "entity": "Preference",
+      "sampleValue": "Notifications",
+      "primaryAction": "Save",
+      "visibleTerms": [
+        "Settings"
+      ],
+      "requirements": [
+        "toggle notifications",
+        "change theme",
+        "change text scale",
+        "persist preferences"
+      ]
+    },
+    {
+      "id": "I038",
+      "tier": "intermediate",
+      "family": "settings",
+      "title": "LangPref: choose the interface language",
+      "appName": "LangPref",
+      "prompt": "Build a Flutter application called LangPref that helps a user choose the interface language. Two interface languages are selectable and labels on the main screen change accordingly.",
+      "entity": "Language",
+      "sampleValue": "Kannada",
+      "primaryAction": "Save",
+      "visibleTerms": [
+        "Language"
+      ],
+      "requirements": [
+        "list languages",
+        "select a language",
+        "update labels",
+        "persist the selection"
+      ]
+    },
+    {
+      "id": "I039",
+      "tier": "intermediate",
+      "family": "settings",
+      "title": "UnitsPref: choose measurement units",
+      "appName": "UnitsPref",
+      "prompt": "Build a Flutter application called UnitsPref that helps a user choose measurement units. Metric and imperial units change how stored distances are displayed.",
+      "entity": "Unit",
+      "sampleValue": "Metric",
+      "primaryAction": "Save",
+      "visibleTerms": [
+        "Units"
+      ],
+      "requirements": [
+        "choose metric",
+        "choose imperial",
+        "convert displayed values",
+        "persist the choice"
+      ]
+    },
+    {
+      "id": "I040",
+      "tier": "intermediate",
+      "family": "forms",
+      "title": "AdmissionForm: collect admission applications",
+      "appName": "AdmissionForm",
+      "prompt": "Build a Flutter application called AdmissionForm that helps a user collect admission applications. The form validates a name, an email, a percentage between zero and one hundred and a required programme choice.",
+      "entity": "Applicant",
+      "sampleValue": "Srushti C",
+      "primaryAction": "Submit",
+      "visibleTerms": [
+        "Application"
+      ],
+      "requirements": [
+        "validate the name",
+        "validate the percentage range",
+        "require a programme",
+        "submit a valid form"
+      ]
+    },
+    {
+      "id": "I041",
+      "tier": "intermediate",
+      "family": "forms",
+      "title": "LeaveForm: apply for staff leave",
+      "appName": "LeaveForm",
+      "prompt": "Build a Flutter application called LeaveForm that helps a user apply for staff leave. A leave request validates that the end date is not before the start date.",
+      "entity": "LeaveRequest",
+      "sampleValue": "Medical leave",
+      "primaryAction": "Submit",
+      "visibleTerms": [
+        "Leave"
+      ],
+      "requirements": [
+        "choose a start date",
+        "choose an end date",
+        "reject an inverted range",
+        "submit the request"
+      ]
+    },
+    {
+      "id": "I042",
+      "tier": "intermediate",
+      "family": "forms",
+      "title": "PaymentForm: collect a payment reference",
+      "appName": "PaymentForm",
+      "prompt": "Build a Flutter application called PaymentForm that helps a user collect a payment reference. The form validates a sixteen digit card number and a three digit security code without storing them.",
+      "entity": "Payment",
+      "sampleValue": "UPI-8891",
+      "primaryAction": "Pay",
+      "visibleTerms": [
+        "Payment"
+      ],
+      "requirements": [
+        "validate the card number",
+        "validate the security code",
+        "never store card data",
+        "confirm the payment"
+      ]
+    },
+    {
+      "id": "I043",
+      "tier": "intermediate",
+      "family": "forms",
+      "title": "EventRegister: register event attendees",
+      "appName": "EventRegister",
+      "prompt": "Build a Flutter application called EventRegister that helps a user register event attendees. Registration validates a unique email and shows the number of registered attendees.",
+      "entity": "Attendee",
+      "sampleValue": "Kiran",
+      "primaryAction": "Register",
+      "visibleTerms": [
+        "Attendee"
+      ],
+      "requirements": [
+        "validate the email",
+        "reject a duplicate email",
+        "show the attendee count",
+        "confirm the registration"
+      ]
+    },
+    {
+      "id": "I044",
+      "tier": "intermediate",
+      "family": "export",
+      "title": "MarksExport: export marks as CSV",
+      "appName": "MarksExport",
+      "prompt": "Build a Flutter application called MarksExport that helps a user export marks as CSV. The result list is exported to CSV text and the exported row count is reported.",
+      "entity": "Result",
+      "sampleValue": "DBMS 82",
+      "primaryAction": "Export",
+      "visibleTerms": [
+        "Result"
+      ],
+      "requirements": [
+        "list results",
+        "export as csv",
+        "report the row count",
+        "show the exported text"
+      ]
+    },
+    {
+      "id": "I045",
+      "tier": "intermediate",
+      "family": "export",
+      "title": "AttendanceExport: export attendance sheets",
+      "appName": "AttendanceExport",
+      "prompt": "Build a Flutter application called AttendanceExport that helps a user export attendance sheets. Attendance is exported per date with a header row that contains the column names.",
+      "entity": "Attendance",
+      "sampleValue": "Present",
+      "primaryAction": "Export",
+      "visibleTerms": [
+        "Attendance"
+      ],
+      "requirements": [
+        "record attendance",
+        "export per date",
+        "include a header row",
+        "report completion"
+      ]
+    },
+    {
+      "id": "I046",
+      "tier": "intermediate",
+      "family": "export",
+      "title": "ReportBuilder: build a printable report",
+      "appName": "ReportBuilder",
+      "prompt": "Build a Flutter application called ReportBuilder that helps a user build a printable report. A report is assembled from stored records and can be copied to the clipboard.",
+      "entity": "Report",
+      "sampleValue": "Monthly report",
+      "primaryAction": "Build",
+      "visibleTerms": [
+        "Report"
+      ],
+      "requirements": [
+        "build a report",
+        "include stored records",
+        "copy to clipboard",
+        "show a confirmation"
+      ]
+    },
+    {
+      "id": "I047",
+      "tier": "intermediate",
+      "family": "offline",
+      "title": "FieldSurvey: collect field survey responses offline",
+      "appName": "FieldSurvey",
+      "prompt": "Build a Flutter application called FieldSurvey that helps a user collect field survey responses offline. Responses captured without connectivity are queued and preserved across restarts.",
+      "entity": "Survey",
+      "sampleValue": "Household 12",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Survey"
+      ],
+      "requirements": [
+        "capture offline",
+        "queue responses",
+        "persist the queue",
+        "show the queue size"
+      ]
+    },
+    {
+      "id": "I048",
+      "tier": "intermediate",
+      "family": "offline",
+      "title": "StockCount: count stock offline",
+      "appName": "StockCount",
+      "prompt": "Build a Flutter application called StockCount that helps a user count stock offline. Counts are stored locally with a timestamp and survive an application restart.",
+      "entity": "CountLine",
+      "sampleValue": "Shelf 3: 12 units",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Count"
+      ],
+      "requirements": [
+        "record a count",
+        "store a timestamp",
+        "persist the count",
+        "list counts by time"
+      ]
+    },
+    {
+      "id": "I049",
+      "tier": "intermediate",
+      "family": "offline",
+      "title": "RouteLog: log route stops offline",
+      "appName": "RouteLog",
+      "prompt": "Build a Flutter application called RouteLog that helps a user log route stops offline. Stops are appended to a persisted route and the total stop count is displayed.",
+      "entity": "Stop",
+      "sampleValue": "Stop 7",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Stop"
+      ],
+      "requirements": [
+        "add a stop",
+        "persist the route",
+        "show the stop count",
+        "clear the route"
+      ]
+    },
+    {
+      "id": "I050",
+      "tier": "intermediate",
+      "family": "offline",
+      "title": "CacheViewer: inspect cached data",
+      "appName": "CacheViewer",
+      "prompt": "Build a Flutter application called CacheViewer that helps a user inspect cached data. Cached entries show their age in minutes and stale entries beyond sixty minutes are flagged.",
+      "entity": "CachedItem",
+      "sampleValue": "Profile cache",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Cache"
+      ],
+      "requirements": [
+        "cache an item",
+        "show the item age",
+        "flag stale items",
+        "clear the cache"
+      ]
+    },
+    {
+      "id": "A001",
+      "tier": "advanced",
+      "family": "workflow",
+      "title": "SlotBooking: book service appointments with conflict detection",
+      "appName": "SlotBooking",
+      "prompt": "Build a Flutter application called SlotBooking that helps a user book service appointments with conflict detection. A slot cannot be booked twice for the same service and a conflicting request is rejected with an explanation.",
+      "entity": "Booking",
+      "sampleValue": "Haircut at 10:00",
+      "primaryAction": "Book",
+      "visibleTerms": [
+        "Booking"
+      ],
+      "requirements": [
+        "list services",
+        "book an available slot",
+        "reject a conflicting slot",
+        "cancel an own booking"
+      ]
+    },
+    {
+      "id": "A002",
+      "tier": "advanced",
+      "family": "workflow",
+      "title": "InventoryFlow: run an inventory workflow with audit records",
+      "appName": "InventoryFlow",
+      "prompt": "Build a Flutter application called InventoryFlow that helps a user run an inventory workflow with audit records. Every stock adjustment records an audit entry with the previous and the new quantity.",
+      "entity": "Product",
+      "sampleValue": "Steel bottle",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Stock"
+      ],
+      "requirements": [
+        "create a product",
+        "adjust stock",
+        "record an audit entry",
+        "reject an invalid quantity"
+      ]
+    },
+    {
+      "id": "A003",
+      "tier": "advanced",
+      "family": "workflow",
+      "title": "SalesDashboard: analyse sales with date filters",
+      "appName": "SalesDashboard",
+      "prompt": "Build a Flutter application called SalesDashboard that helps a user analyse sales with date filters. Date filters change the displayed metrics and an empty range shows an explicit empty state.",
+      "entity": "Sale",
+      "sampleValue": "Sale 2201",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Sales"
+      ],
+      "requirements": [
+        "filter by date range",
+        "recompute metrics",
+        "show an empty state",
+        "search customers"
+      ]
+    },
+    {
+      "id": "A004",
+      "tier": "advanced",
+      "family": "workflow",
+      "title": "EcomCart: run a cart and checkout flow",
+      "appName": "EcomCart",
+      "prompt": "Build a Flutter application called EcomCart that helps a user run a cart and checkout flow. Checkout validates the cart and an order is submitted exactly once.",
+      "entity": "OrderLine",
+      "sampleValue": "Denim jacket",
+      "primaryAction": "Add to cart",
+      "visibleTerms": [
+        "Cart"
+      ],
+      "requirements": [
+        "add to cart",
+        "update quantities",
+        "validate checkout",
+        "submit the order once"
+      ]
+    },
+    {
+      "id": "A005",
+      "tier": "advanced",
+      "family": "workflow",
+      "title": "TeamTasks: manage team work items with roles",
+      "appName": "TeamTasks",
+      "prompt": "Build a Flutter application called TeamTasks that helps a user manage team work items with roles. Work items move through todo, doing and done transitions and an unauthorised transition is refused.",
+      "entity": "WorkItem",
+      "sampleValue": "Write release notes",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Work item"
+      ],
+      "requirements": [
+        "create a work item",
+        "assign an owner",
+        "transition status",
+        "refuse an invalid transition"
+      ]
+    },
+    {
+      "id": "A006",
+      "tier": "advanced",
+      "family": "workflow",
+      "title": "ClinicScheduler: schedule clinic appointments",
+      "appName": "ClinicScheduler",
+      "prompt": "Build a Flutter application called ClinicScheduler that helps a user schedule clinic appointments. Appointment slots are per doctor and the schedule must not allow overlapping appointments for one doctor.",
+      "entity": "SlotAppointment",
+      "sampleValue": "Dr Rao 09:30",
+      "primaryAction": "Book",
+      "visibleTerms": [
+        "Appointment"
+      ],
+      "requirements": [
+        "list doctors",
+        "book a doctor slot",
+        "prevent overlap",
+        "show the daily schedule"
+      ]
+    },
+    {
+      "id": "A007",
+      "tier": "advanced",
+      "family": "workflow",
+      "title": "LeaveWorkflow: run a leave approval workflow",
+      "appName": "LeaveWorkflow",
+      "prompt": "Build a Flutter application called LeaveWorkflow that helps a user run a leave approval workflow. A leave case moves from submitted to approved or rejected and only an approver can decide.",
+      "entity": "LeaveCase",
+      "sampleValue": "Casual leave 2 days",
+      "primaryAction": "Submit",
+      "visibleTerms": [
+        "Leave"
+      ],
+      "requirements": [
+        "submit a case",
+        "approve a case",
+        "reject a case",
+        "enforce approver role"
+      ]
+    },
+    {
+      "id": "A008",
+      "tier": "advanced",
+      "family": "workflow",
+      "title": "FeeCollection: collect and receipt fees",
+      "appName": "FeeCollection",
+      "prompt": "Build a Flutter application called FeeCollection that helps a user collect and receipt fees. A receipt is generated once per payment and the outstanding balance is recalculated after the payment.",
+      "entity": "Receipt",
+      "sampleValue": "Semester fee",
+      "primaryAction": "Collect",
+      "visibleTerms": [
+        "Receipt"
+      ],
+      "requirements": [
+        "record a payment",
+        "generate a receipt",
+        "prevent duplicates",
+        "recalculate the balance"
+      ]
+    },
+    {
+      "id": "A009",
+      "tier": "advanced",
+      "family": "workflow",
+      "title": "LabBooking: book laboratory equipment slots",
+      "appName": "LabBooking",
+      "prompt": "Build a Flutter application called LabBooking that helps a user book laboratory equipment slots. Equipment slots have a capacity and booking beyond capacity is rejected with a message.",
+      "entity": "LabSlot",
+      "sampleValue": "Microscope 2, 14:00",
+      "primaryAction": "Book",
+      "visibleTerms": [
+        "Slot"
+      ],
+      "requirements": [
+        "list equipment",
+        "book a slot",
+        "enforce capacity",
+        "show availability"
+      ]
+    },
+    {
+      "id": "A010",
+      "tier": "advanced",
+      "family": "workflow",
+      "title": "ExamSeating: plan exam seating",
+      "appName": "ExamSeating",
+      "prompt": "Build a Flutter application called ExamSeating that helps a user plan exam seating. Seats are assigned per hall with a capacity limit and the occupancy per hall is displayed.",
+      "entity": "SeatPlan",
+      "sampleValue": "Hall A seat 22",
+      "primaryAction": "Assign",
+      "visibleTerms": [
+        "Seat"
+      ],
+      "requirements": [
+        "list halls",
+        "assign a seat",
+        "enforce capacity",
+        "show occupancy"
+      ]
+    },
+    {
+      "id": "A011",
+      "tier": "advanced",
+      "family": "analytics",
+      "title": "AttendanceAnalytics: analyse class attendance",
+      "appName": "AttendanceAnalytics",
+      "prompt": "Build a Flutter application called AttendanceAnalytics that helps a user analyse class attendance. The dashboard shows per subject percentages and flags subjects below seventy five percent.",
+      "entity": "AttendanceRecord",
+      "sampleValue": "DBMS, 42 present",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Attendance"
+      ],
+      "requirements": [
+        "record attendance",
+        "compute percentages",
+        "flag low attendance",
+        "switch subject"
+      ]
+    },
+    {
+      "id": "A012",
+      "tier": "advanced",
+      "family": "analytics",
+      "title": "MarksAnalytics: analyse examination scores",
+      "appName": "MarksAnalytics",
+      "prompt": "Build a Flutter application called MarksAnalytics that helps a user analyse examination scores. Scores are summarised with mean, highest and lowest values per subject.",
+      "entity": "Score",
+      "sampleValue": "Mathematics 78",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Score"
+      ],
+      "requirements": [
+        "record scores",
+        "compute the mean",
+        "show highest and lowest",
+        "group by subject"
+      ]
+    },
+    {
+      "id": "A013",
+      "tier": "advanced",
+      "family": "analytics",
+      "title": "SpendAnalytics: analyse spending trends",
+      "appName": "SpendAnalytics",
+      "prompt": "Build a Flutter application called SpendAnalytics that helps a user analyse spending trends. Spending is aggregated by category with the largest category highlighted.",
+      "entity": "Transaction",
+      "sampleValue": "Groceries 640",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Transaction"
+      ],
+      "requirements": [
+        "record a transaction",
+        "aggregate by category",
+        "highlight the largest",
+        "show totals"
+      ]
+    },
+    {
+      "id": "A014",
+      "tier": "advanced",
+      "family": "analytics",
+      "title": "FleetAnalytics: analyse vehicle trips",
+      "appName": "FleetAnalytics",
+      "prompt": "Build a Flutter application called FleetAnalytics that helps a user analyse vehicle trips. Trip distances are summarised per vehicle and the average distance per trip is displayed.",
+      "entity": "Trip",
+      "sampleValue": "Trip 44 km",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Trip"
+      ],
+      "requirements": [
+        "record a trip",
+        "group by vehicle",
+        "compute averages",
+        "show totals"
+      ]
+    },
+    {
+      "id": "A015",
+      "tier": "advanced",
+      "family": "analytics",
+      "title": "SupportAnalytics: analyse support workload",
+      "appName": "SupportAnalytics",
+      "prompt": "Build a Flutter application called SupportAnalytics that helps a user analyse support workload. Cases are counted per status and the open case count is displayed prominently.",
+      "entity": "Case",
+      "sampleValue": "Case 778 open",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Case"
+      ],
+      "requirements": [
+        "record a case",
+        "count by status",
+        "show open cases",
+        "filter by owner"
+      ]
+    },
+    {
+      "id": "A016",
+      "tier": "advanced",
+      "family": "security",
+      "title": "SecureNotes: store private notes behind authentication",
+      "appName": "SecureNotes",
+      "prompt": "Build a Flutter application called SecureNotes that helps a user store private notes behind authentication. Notes are only visible after authentication and signing out hides them immediately.",
+      "entity": "SecretNote",
+      "sampleValue": "Bank details",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Sign in"
+      ],
+      "requirements": [
+        "authenticate",
+        "store a note",
+        "hide notes after sign out",
+        "reject unauthenticated access"
+      ]
+    },
+    {
+      "id": "A017",
+      "tier": "advanced",
+      "family": "security",
+      "title": "RoleGate: enforce role based access control",
+      "appName": "RoleGate",
+      "prompt": "Build a Flutter application called RoleGate that helps a user enforce role based access control. Administration actions are refused for a non administrative role and the refusal is displayed.",
+      "entity": "RoleUser",
+      "sampleValue": "admin",
+      "primaryAction": "Sign in",
+      "visibleTerms": [
+        "Role"
+      ],
+      "requirements": [
+        "sign in as admin",
+        "sign in as user",
+        "refuse admin actions",
+        "show the refusal message"
+      ]
+    },
+    {
+      "id": "A018",
+      "tier": "advanced",
+      "family": "security",
+      "title": "AuditTrail: record an audit trail of changes",
+      "appName": "AuditTrail",
+      "prompt": "Build a Flutter application called AuditTrail that helps a user record an audit trail of changes. Every change writes an immutable audit entry that is listed newest first.",
+      "entity": "AuditEntry",
+      "sampleValue": "Quantity changed 5 to 7",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Audit"
+      ],
+      "requirements": [
+        "record a change",
+        "append an audit entry",
+        "list entries newest first",
+        "prevent entry deletion"
+      ]
+    },
+    {
+      "id": "A019",
+      "tier": "advanced",
+      "family": "security",
+      "title": "SafeExport: export data without leaking secrets",
+      "appName": "SafeExport",
+      "prompt": "Build a Flutter application called SafeExport that helps a user export data without leaking secrets. Exports redact secret fields and the redaction is visible in the exported text.",
+      "entity": "ExportJob",
+      "sampleValue": "Customer export",
+      "primaryAction": "Export",
+      "visibleTerms": [
+        "Export"
+      ],
+      "requirements": [
+        "export records",
+        "redact secrets",
+        "show the redacted text",
+        "report the redaction count"
+      ]
+    },
+    {
+      "id": "A020",
+      "tier": "advanced",
+      "family": "security",
+      "title": "AccessLog: log authentication events",
+      "appName": "AccessLog",
+      "prompt": "Build a Flutter application called AccessLog that helps a user log authentication events. Failed attempts are counted per account and three failures lock the account until reset.",
+      "entity": "AccessEvent",
+      "sampleValue": "Failed sign in at 09:14",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Access"
+      ],
+      "requirements": [
+        "log an attempt",
+        "count failures",
+        "lock after three",
+        "unlock on reset"
+      ]
+    },
+    {
+      "id": "A021",
+      "tier": "advanced",
+      "family": "realtime",
+      "title": "QueueMonitor: monitor a waiting queue",
+      "appName": "QueueMonitor",
+      "prompt": "Build a Flutter application called QueueMonitor that helps a user monitor a waiting queue. The queue is refreshed periodically and the estimated waiting time is recalculated on each refresh.",
+      "entity": "QueueEntry",
+      "sampleValue": "Token 12",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Queue"
+      ],
+      "requirements": [
+        "add a queue entry",
+        "refresh periodically",
+        "recalculate waiting time",
+        "stop refreshing on dispose"
+      ]
+    },
+    {
+      "id": "A022",
+      "tier": "advanced",
+      "family": "realtime",
+      "title": "StockWatch: watch stock levels for changes",
+      "appName": "StockWatch",
+      "prompt": "Build a Flutter application called StockWatch that helps a user watch stock levels for changes. Low stock items are re-evaluated on a timer and the list updates without a manual reload.",
+      "entity": "Watch",
+      "sampleValue": "SKU 55 low",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Stock"
+      ],
+      "requirements": [
+        "watch stock",
+        "re-evaluate on timer",
+        "update the list",
+        "cancel the timer"
+      ]
+    },
+    {
+      "id": "A023",
+      "tier": "advanced",
+      "family": "realtime",
+      "title": "PollFeed: poll a feed for new posts",
+      "appName": "PollFeed",
+      "prompt": "Build a Flutter application called PollFeed that helps a user poll a feed for new posts. Polling detects new posts and only the new items are appended to the list.",
+      "entity": "Post",
+      "sampleValue": "New post",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Post"
+      ],
+      "requirements": [
+        "poll for posts",
+        "append only new posts",
+        "show the last poll time",
+        "pause polling"
+      ]
+    },
+    {
+      "id": "A024",
+      "tier": "advanced",
+      "family": "i18n",
+      "title": "BilingualForms: file complaints in two languages",
+      "appName": "BilingualForms",
+      "prompt": "Build a Flutter application called BilingualForms that helps a user file complaints in two languages. Interface labels and stored complaints are available in two languages and the choice persists.",
+      "entity": "Complaint",
+      "sampleValue": "Water supply issue",
+      "primaryAction": "Submit",
+      "visibleTerms": [
+        "Complaint"
+      ],
+      "requirements": [
+        "switch language",
+        "translate labels",
+        "store the language",
+        "persist the choice"
+      ]
+    },
+    {
+      "id": "A025",
+      "tier": "advanced",
+      "family": "i18n",
+      "title": "LocalMarks: display grades with localised labels",
+      "appName": "LocalMarks",
+      "prompt": "Build a Flutter application called LocalMarks that helps a user display grades with localised labels. Grade labels and date formats change with the selected locale.",
+      "entity": "GradeRow",
+      "sampleValue": "A grade",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Grade"
+      ],
+      "requirements": [
+        "select a locale",
+        "localise grade labels",
+        "localise dates",
+        "persist the locale"
+      ]
+    },
+    {
+      "id": "A026",
+      "tier": "advanced",
+      "family": "a11y",
+      "title": "AccessibleForm: provide an accessible request form",
+      "appName": "AccessibleForm",
+      "prompt": "Build a Flutter application called AccessibleForm that helps a user provide an accessible request form. Every interactive control has a semantic label and the form supports a large text scale without overflow.",
+      "entity": "Request",
+      "sampleValue": "Ramp access",
+      "primaryAction": "Submit",
+      "visibleTerms": [
+        "Request"
+      ],
+      "requirements": [
+        "label every control",
+        "support a large text scale",
+        "avoid overflow at large text",
+        "announce validation errors"
+      ]
+    },
+    {
+      "id": "A027",
+      "tier": "advanced",
+      "family": "a11y",
+      "title": "ReadableList: provide a readable notice list",
+      "appName": "ReadableList",
+      "prompt": "Build a Flutter application called ReadableList that helps a user provide a readable notice list. List rows expose semantic labels and colour is never the only indicator of state.",
+      "entity": "Notice",
+      "sampleValue": "Fee deadline",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Notice"
+      ],
+      "requirements": [
+        "expose semantic labels",
+        "avoid colour only state",
+        "support text scaling",
+        "keep a readable contrast"
+      ]
+    },
+    {
+      "id": "A028",
+      "tier": "advanced",
+      "family": "performance",
+      "title": "LongList: render a long record list efficiently",
+      "appName": "LongList",
+      "prompt": "Build a Flutter application called LongList that helps a user render a long record list efficiently. A list of at least one thousand records renders lazily and scrolling remains responsive.",
+      "entity": "RecordRow",
+      "sampleValue": "Record 1000",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Record"
+      ],
+      "requirements": [
+        "render lazily",
+        "scroll without jank",
+        "keep the frame budget",
+        "search the list"
+      ]
+    },
+    {
+      "id": "A029",
+      "tier": "advanced",
+      "family": "performance",
+      "title": "ImageGrid: display a large image grid",
+      "appName": "ImageGrid",
+      "prompt": "Build a Flutter application called ImageGrid that helps a user display a large image grid. Thumbnails are built on demand and the grid keeps memory bounded by not retaining every image.",
+      "entity": "Gallery",
+      "sampleValue": "Gallery item",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Gallery"
+      ],
+      "requirements": [
+        "build thumbnails lazily",
+        "bound memory use",
+        "scroll smoothly",
+        "show item count"
+      ]
+    },
+    {
+      "id": "A030",
+      "tier": "advanced",
+      "family": "performance",
+      "title": "SearchIndex: search a large local index",
+      "appName": "SearchIndex",
+      "prompt": "Build a Flutter application called SearchIndex that helps a user search a large local index. An in-memory index answers queries without rebuilding on every keystroke.",
+      "entity": "IndexEntry",
+      "sampleValue": "index entry",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Index"
+      ],
+      "requirements": [
+        "build the index once",
+        "answer queries",
+        "avoid rebuilds",
+        "report the index size"
+      ]
+    },
+    {
+      "id": "A031",
+      "tier": "advanced",
+      "family": "repair",
+      "title": "BrokenCalc: evaluate arithmetic expressions",
+      "appName": "BrokenCalc",
+      "prompt": "Build a Flutter application called BrokenCalc that helps a user evaluate arithmetic expressions. Seven different single run errors (semicolon, identifier typo, import, brace, type mismatch, abstract method, const list literal) are recoverable without manual editing.",
+      "entity": "Operation",
+      "sampleValue": "7 * 8",
+      "primaryAction": "Evaluate",
+      "visibleTerms": [
+        "Result"
+      ],
+      "requirements": [
+        "handle seven error classes",
+        "accept user input",
+        "display results",
+        "avoid silent failure"
+      ]
+    },
+    {
+      "id": "A032",
+      "tier": "advanced",
+      "family": "repair",
+      "title": "ConflictApp: use one time in two screens",
+      "appName": "ConflictApp",
+      "prompt": "Build a Flutter application called ConflictApp that helps a user use one time in two screens. A missing class in two files must be introduced once and referenced consistently.",
+      "entity": "Booking",
+      "sampleValue": "09:00",
+      "primaryAction": "Book",
+      "visibleTerms": [
+        "Booking"
+      ],
+      "requirements": [
+        "introduce the missing class",
+        "keep references consistent",
+        "compile successfully",
+        "keep behaviour"
+      ]
+    },
+    {
+      "id": "A033",
+      "tier": "advanced",
+      "family": "repair",
+      "title": "PubspecFix: use a package dependency",
+      "appName": "PubspecFix",
+      "prompt": "Build a Flutter application called PubspecFix that helps a user use a package dependency. A package version that does not resolve must be corrected to a resolvable constraint.",
+      "entity": "Dependency",
+      "sampleValue": "intl",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Format"
+      ],
+      "requirements": [
+        "declare the dependency",
+        "resolve versions",
+        "compiles after resolution",
+        "keep the feature"
+      ]
+    },
+    {
+      "id": "A034",
+      "tier": "advanced",
+      "family": "workflow",
+      "title": "HostelAllocation: allocate hostel rooms with capacity limits",
+      "appName": "HostelAllocation",
+      "prompt": "Build a Flutter application called HostelAllocation that helps a user allocate hostel rooms with capacity limits. A room has a capacity, allocation beyond capacity is refused and vacating a room frees the bed.",
+      "entity": "Allocation",
+      "sampleValue": "Room B-204",
+      "primaryAction": "Allocate",
+      "visibleTerms": [
+        "Room"
+      ],
+      "requirements": [
+        "list rooms",
+        "allocate a bed",
+        "refuse over capacity",
+        "vacate a bed"
+      ]
+    },
+    {
+      "id": "A035",
+      "tier": "advanced",
+      "family": "workflow",
+      "title": "PurchaseFlow: run a purchase order approval flow",
+      "appName": "PurchaseFlow",
+      "prompt": "Build a Flutter application called PurchaseFlow that helps a user run a purchase order approval flow. A purchase order above a threshold needs approval before it can be marked as received.",
+      "entity": "PurchaseOrder",
+      "sampleValue": "PO-2210",
+      "primaryAction": "Create",
+      "visibleTerms": [
+        "Order"
+      ],
+      "requirements": [
+        "create an order",
+        "require approval above a threshold",
+        "receive an approved order",
+        "refuse receipt without approval"
+      ]
+    },
+    {
+      "id": "A036",
+      "tier": "advanced",
+      "family": "workflow",
+      "title": "ShiftRoster: roster staff shifts without double booking",
+      "appName": "ShiftRoster",
+      "prompt": "Build a Flutter application called ShiftRoster that helps a user roster staff shifts without double booking. A staff member cannot be rostered on two overlapping shifts and the conflict is reported.",
+      "entity": "Shift",
+      "sampleValue": "Morning shift",
+      "primaryAction": "Assign",
+      "visibleTerms": [
+        "Shift"
+      ],
+      "requirements": [
+        "create a shift",
+        "assign staff",
+        "detect overlap",
+        "report the conflict"
+      ]
+    },
+    {
+      "id": "A037",
+      "tier": "advanced",
+      "family": "analytics",
+      "title": "FeeAnalytics: analyse fee collection performance",
+      "appName": "FeeAnalytics",
+      "prompt": "Build a Flutter application called FeeAnalytics that helps a user analyse fee collection performance. Collection is aggregated per programme and the collection rate against the target is displayed.",
+      "entity": "PaymentRecord",
+      "sampleValue": "Semester 3 fee",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Payment"
+      ],
+      "requirements": [
+        "record a payment",
+        "aggregate by programme",
+        "compare with the target",
+        "show the collection rate"
+      ]
+    },
+    {
+      "id": "A038",
+      "tier": "advanced",
+      "family": "security",
+      "title": "ConsentLedger: record data sharing consent",
+      "appName": "ConsentLedger",
+      "prompt": "Build a Flutter application called ConsentLedger that helps a user record data sharing consent. Consent can be granted and withdrawn and the current state including the timestamp is displayed.",
+      "entity": "Consent",
+      "sampleValue": "Share marks with parents",
+      "primaryAction": "Record",
+      "visibleTerms": [
+        "Consent"
+      ],
+      "requirements": [
+        "grant consent",
+        "withdraw consent",
+        "store a timestamp",
+        "show the current state"
+      ]
+    },
+    {
+      "id": "A039",
+      "tier": "advanced",
+      "family": "realtime",
+      "title": "SensorBoard: watch sensor readings",
+      "appName": "SensorBoard",
+      "prompt": "Build a Flutter application called SensorBoard that helps a user watch sensor readings. Readings are sampled on an interval and threshold breaches are highlighted while sampling is active.",
+      "entity": "SensorReading",
+      "sampleValue": "Temperature 27",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Sensor"
+      ],
+      "requirements": [
+        "sample on an interval",
+        "highlight breaches",
+        "stop sampling",
+        "show the sample count"
+      ]
+    },
+    {
+      "id": "A040",
+      "tier": "advanced",
+      "family": "performance",
+      "title": "BulkImport: import a large batch of records",
+      "appName": "BulkImport",
+      "prompt": "Build a Flutter application called BulkImport that helps a user import a large batch of records. A large import is processed in bounded chunks with progress reporting and the interface stays responsive.",
+      "entity": "ImportBatch",
+      "sampleValue": "Batch of 500 rows",
+      "primaryAction": "Import",
+      "visibleTerms": [
+        "Import"
+      ],
+      "requirements": [
+        "process in chunks",
+        "report progress",
+        "keep the ui responsive",
+        "report failures"
+      ]
+    },
+    {
+      "id": "A041",
+      "tier": "advanced",
+      "family": "database",
+      "title": "ExamDb: store examination results in a database",
+      "appName": "ExamDb",
+      "prompt": "Build a Flutter application called ExamDb that helps a user store examination results in a database. Results are stored per student and subject, and a ranked query orders students by total marks.",
+      "entity": "ExamResult",
+      "sampleValue": "DBMS 82",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Result"
+      ],
+      "requirements": [
+        "store a result",
+        "query totals",
+        "rank students",
+        "handle a missing mark"
+      ]
+    },
+    {
+      "id": "A042",
+      "tier": "advanced",
+      "family": "api",
+      "title": "AttendanceSync: synchronise attendance with a REST service",
+      "appName": "AttendanceSync",
+      "prompt": "Build a Flutter application called AttendanceSync that helps a user synchronise attendance with a REST service. Records are pushed to a REST endpoint, a failed push is retried and the pending count is displayed.",
+      "entity": "SyncRecord",
+      "sampleValue": "Present",
+      "primaryAction": "Sync",
+      "visibleTerms": [
+        "Sync"
+      ],
+      "requirements": [
+        "push a record",
+        "retry a failure",
+        "show the pending count",
+        "report the server response"
+      ]
+    },
+    {
+      "id": "A043",
+      "tier": "advanced",
+      "family": "api",
+      "title": "DirectoryApi: search a directory through an API",
+      "appName": "DirectoryApi",
+      "prompt": "Build a Flutter application called DirectoryApi that helps a user search a directory through an API. Search results arrive asynchronously and a slow response shows a progress indicator while the previous results remain visible.",
+      "entity": "DirectoryResult",
+      "sampleValue": "Karaguppi",
+      "primaryAction": "Search",
+      "visibleTerms": [
+        "Directory"
+      ],
+      "requirements": [
+        "search the api",
+        "show progress",
+        "keep previous results",
+        "report an api error"
+      ]
+    },
+    {
+      "id": "A044",
+      "tier": "advanced",
+      "family": "offline",
+      "title": "VisitLog: log field visits without connectivity",
+      "appName": "VisitLog",
+      "prompt": "Build a Flutter application called VisitLog that helps a user log field visits without connectivity. Visits are stored locally with a sync flag and the number of unsynced visits is displayed.",
+      "entity": "Visit",
+      "sampleValue": "Visit to school 4",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Visit"
+      ],
+      "requirements": [
+        "log a visit",
+        "store a sync flag",
+        "show unsynced count",
+        "mark a visit synced"
+      ]
+    },
+    {
+      "id": "A045",
+      "tier": "advanced",
+      "family": "async",
+      "title": "ReportQueue: generate reports in the background",
+      "appName": "ReportQueue",
+      "prompt": "Build a Flutter application called ReportQueue that helps a user generate reports in the background. Report generation runs in the background, reports progress and a failed job can be retried.",
+      "entity": "ReportJob",
+      "sampleValue": "Attendance report",
+      "primaryAction": "Generate",
+      "visibleTerms": [
+        "Report"
+      ],
+      "requirements": [
+        "queue a report",
+        "report progress",
+        "retry a failure",
+        "show completed reports"
+      ]
+    },
+    {
+      "id": "A046",
+      "tier": "advanced",
+      "family": "state",
+      "title": "WizardState: run a multi step wizard",
+      "appName": "WizardState",
+      "prompt": "Build a Flutter application called WizardState that helps a user run a multi step wizard. Wizard progress is preserved when the user leaves the wizard and returns later.",
+      "entity": "WizardStep",
+      "sampleValue": "Step 2 details",
+      "primaryAction": "Next",
+      "visibleTerms": [
+        "Step"
+      ],
+      "requirements": [
+        "advance steps",
+        "go back",
+        "preserve progress",
+        "restore progress on return"
+      ]
+    },
+    {
+      "id": "A047",
+      "tier": "advanced",
+      "family": "export",
+      "title": "InvoiceExport: export invoices as text",
+      "appName": "InvoiceExport",
+      "prompt": "Build a Flutter application called InvoiceExport that helps a user export invoices as text. Each invoice is exported with its line totals and the exported document is shown for review.",
+      "entity": "Invoice",
+      "sampleValue": "Invoice 8891",
+      "primaryAction": "Export",
+      "visibleTerms": [
+        "Invoice"
+      ],
+      "requirements": [
+        "create an invoice",
+        "compute line totals",
+        "export as text",
+        "show the document"
+      ]
+    },
+    {
+      "id": "A048",
+      "tier": "advanced",
+      "family": "search",
+      "title": "FacetSearch: search with multiple facets",
+      "appName": "FacetSearch",
+      "prompt": "Build a Flutter application called FacetSearch that helps a user search with multiple facets. Search combines a text query with at least two facets and reports the number of active facets.",
+      "entity": "CatalogueItem",
+      "sampleValue": "Cotton shirt",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Catalogue"
+      ],
+      "requirements": [
+        "search by text",
+        "filter by facet",
+        "combine facets",
+        "report active facets"
+      ]
+    },
+    {
+      "id": "A049",
+      "tier": "advanced",
+      "family": "repair",
+      "title": "TypeFix: compute measurements with typed values",
+      "appName": "TypeFix",
+      "prompt": "Build a Flutter application called TypeFix that helps a user compute measurements with typed values. A converter that mixes int and double values must be repaired so that static analysis reports no errors.",
+      "entity": "Measurement",
+      "sampleValue": "12.5 m",
+      "primaryAction": "Add",
+      "visibleTerms": [
+        "Measurement"
+      ],
+      "requirements": [
+        "accept numeric input",
+        "convert values",
+        "pass static analysis",
+        "keep the original behaviour"
+      ]
+    },
+    {
+      "id": "A050",
+      "tier": "advanced",
+      "family": "repair",
+      "title": "AsyncFix: display asynchronously loaded records",
+      "appName": "AsyncFix",
+      "prompt": "Build a Flutter application called AsyncFix that helps a user display asynchronously loaded records. A future that is used without awaiting must be repaired so that the interface shows the loaded records.",
+      "entity": "FetchJob",
+      "sampleValue": "Fetch students",
+      "primaryAction": "Load",
+      "visibleTerms": [
+        "Student"
+      ],
+      "requirements": [
+        "load records asynchronously",
+        "await the result",
+        "display records",
+        "report a failure"
+      ]
+    }
+  ]
+}

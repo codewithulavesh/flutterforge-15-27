@@ -24,6 +24,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_in_prod}
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./server/platform/storage/002_engine_admission.postgres.sql:/docker-entrypoint-initdb.d/0002_engine_admission.sql:ro
       - ./server/platform/storage/migrations.postgres.sql:/docker-entrypoint-initdb.d/0001_init.sql:ro
     ports:
       - "5432:5432"
@@ -85,7 +86,7 @@ services:
       minio:
         condition: service_healthy
     ports:
-      - "8787:8787"
+      - "127.0.0.1:8787:8787"
     environment:
       HOST: 0.0.0.0
       PORT: "8787"

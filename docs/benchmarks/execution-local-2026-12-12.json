@@ -1,0 +1,236 @@
+{
+  "measuredAt": "2026-12-12T07:27:34.397Z",
+  "workload": "SQLite scheduler with synthetic asynchronous 10/25 ms timer tasks; no model, Flutter, network or sandbox execution",
+  "environment": {
+    "node": "v26.3.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpuCount": 8
+  },
+  "results": [
+    {
+      "requestedConcurrency": 1,
+      "peakObservedTaskOverlap": 1,
+      "competingTenants": false,
+      "simulatedLostWorker": false,
+      "taskCount": 20,
+      "completed": 20,
+      "tenantCompletions": {
+        "tenant-0": 20
+      },
+      "recoveredLeases": 0,
+      "rejectedCompletions": 0,
+      "durationMs": 415.71779100000003,
+      "taskLatencyMs": {
+        "p50": 13.429083999999989,
+        "p95": 27.265916000000004
+      },
+      "queueLatencyMs": {
+        "p50": 174,
+        "p95": 375
+      },
+      "databaseOperationMs": {
+        "p50": 0.6191670000000613,
+        "p95": 2.0410830000000146
+      },
+      "processCpuMs": {
+        "user": 34.323,
+        "system": 22.353
+      },
+      "peakProcessRssBytes": 87932928,
+      "modelCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "modelCost": null,
+      "buildSuccessRate": null,
+      "conflictRate": null
+    },
+    {
+      "requestedConcurrency": 5,
+      "peakObservedTaskOverlap": 5,
+      "competingTenants": false,
+      "simulatedLostWorker": false,
+      "taskCount": 20,
+      "completed": 20,
+      "tenantCompletions": {
+        "tenant-0": 20
+      },
+      "recoveredLeases": 0,
+      "rejectedCompletions": 0,
+      "durationMs": 97.60733400000004,
+      "taskLatencyMs": {
+        "p50": 13.393083000000047,
+        "p95": 27.478291000000013
+      },
+      "queueLatencyMs": {
+        "p50": 32,
+        "p95": 70
+      },
+      "databaseOperationMs": {
+        "p50": 0.40741700000000947,
+        "p95": 1.7013749999999845
+      },
+      "processCpuMs": {
+        "user": 10.143,
+        "system": 12.823
+      },
+      "peakProcessRssBytes": 88064000,
+      "modelCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "modelCost": null,
+      "buildSuccessRate": null,
+      "conflictRate": null
+    },
+    {
+      "requestedConcurrency": 10,
+      "peakObservedTaskOverlap": 10,
+      "competingTenants": false,
+      "simulatedLostWorker": false,
+      "taskCount": 20,
+      "completed": 20,
+      "tenantCompletions": {
+        "tenant-0": 20
+      },
+      "recoveredLeases": 0,
+      "rejectedCompletions": 0,
+      "durationMs": 56.05950000000007,
+      "taskLatencyMs": {
+        "p50": 12.530875000000037,
+        "p95": 27.053041000000007
+      },
+      "queueLatencyMs": {
+        "p50": 6,
+        "p95": 30
+      },
+      "databaseOperationMs": {
+        "p50": 0.330791999999974,
+        "p95": 0.8908329999999296
+      },
+      "processCpuMs": {
+        "user": 9.486,
+        "system": 9.127
+      },
+      "peakProcessRssBytes": 82411520,
+      "modelCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "modelCost": null,
+      "buildSuccessRate": null,
+      "conflictRate": null
+    },
+    {
+      "requestedConcurrency": 20,
+      "peakObservedTaskOverlap": 20,
+      "competingTenants": false,
+      "simulatedLostWorker": false,
+      "taskCount": 20,
+      "completed": 20,
+      "tenantCompletions": {
+        "tenant-0": 20
+      },
+      "recoveredLeases": 0,
+      "rejectedCompletions": 0,
+      "durationMs": 37.455917,
+      "taskLatencyMs": {
+        "p50": 11.195375000000013,
+        "p95": 26.10541699999999
+      },
+      "queueLatencyMs": {
+        "p50": 6,
+        "p95": 10
+      },
+      "databaseOperationMs": {
+        "p50": 0.22004200000003493,
+        "p95": 0.6359580000000733
+      },
+      "processCpuMs": {
+        "user": 9.204,
+        "system": 8.621
+      },
+      "peakProcessRssBytes": 79396864,
+      "modelCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "modelCost": null,
+      "buildSuccessRate": null,
+      "conflictRate": null
+    },
+    {
+      "requestedConcurrency": 5,
+      "peakObservedTaskOverlap": 5,
+      "competingTenants": true,
+      "simulatedLostWorker": false,
+      "taskCount": 40,
+      "completed": 40,
+      "tenantCompletions": {
+        "tenant-0": 20,
+        "tenant-1": 20
+      },
+      "recoveredLeases": 0,
+      "rejectedCompletions": 0,
+      "durationMs": 171.442584,
+      "taskLatencyMs": {
+        "p50": 12.40137500000003,
+        "p95": 26.753667000000064
+      },
+      "queueLatencyMs": {
+        "p50": 66,
+        "p95": 132
+      },
+      "databaseOperationMs": {
+        "p50": 0.3509999999999991,
+        "p95": 0.6196249999999281
+      },
+      "processCpuMs": {
+        "user": 17.83,
+        "system": 17.937
+      },
+      "peakProcessRssBytes": 79740928,
+      "modelCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "modelCost": null,
+      "buildSuccessRate": null,
+      "conflictRate": null
+    },
+    {
+      "requestedConcurrency": 5,
+      "peakObservedTaskOverlap": 4,
+      "competingTenants": true,
+      "simulatedLostWorker": true,
+      "taskCount": 40,
+      "completed": 40,
+      "tenantCompletions": {
+        "tenant-1": 20,
+        "tenant-0": 20
+      },
+      "recoveredLeases": 1,
+      "rejectedCompletions": 0,
+      "durationMs": 1016.5500830000001,
+      "taskLatencyMs": {
+        "p50": 13.565708000000086,
+        "p95": 36.187250000000176
+      },
+      "queueLatencyMs": {
+        "p50": 101,
+        "p95": 189
+      },
+      "databaseOperationMs": {
+        "p50": 0.26387499999987085,
+        "p95": 1.4455000000000382
+      },
+      "processCpuMs": {
+        "user": 94.094,
+        "system": 31.573
+      },
+      "peakProcessRssBytes": 79757312,
+      "modelCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "modelCost": null,
+      "buildSuccessRate": null,
+      "conflictRate": null
+    }
+  ]
+}

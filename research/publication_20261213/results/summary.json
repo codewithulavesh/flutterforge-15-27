@@ -1,0 +1,28 @@
+{
+  "tasks": 150,
+  "families": 30,
+  "timed_invocations": 1500,
+  "audit_invocations": 300,
+  "pairs": {
+    "1,1": 100,
+    "0,0": 14,
+    "1,0": 36
+  },
+  "difference": 0.24,
+  "family_bootstrap_95": [
+    0.15555555555555556,
+    0.3237410071942446
+  ],
+  "identity_ablation": {
+    "full": {
+      "raw": 136,
+      "without_app_identity": 136
+    },
+    "name": {
+      "raw": 100,
+      "without_app_identity": 100
+    }
+  },
+  "archive_trials": 24,
+  "input_comparisons": 666
+}

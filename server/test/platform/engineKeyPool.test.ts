@@ -55,7 +55,7 @@ test('a failed successful-response stream is not replayed on a different credent
 
 test('exhausted credentials report the action that can recover the pool', async () => {
   for (const [status, expected, retryAfter] of [
-    [401, /credential/i, null], [402, /billing/i, '3600'], [429, /quota/i, '7'],
+    [401, /credential/i, null], [403, /permissions/i, null], [402, /billing/i, '3600'], [429, /quota/i, '7'],
   ] as const) {
     const pool = new ServerKeyPool(['secret'], () => 1000);
     let calls = 0;
@@ -91,4 +91,49 @@ test('a mixed pool reports its earliest recoverable credential and updates the d
   now += 5500;
   assert.equal((await request(url)).status, 200);
   assert.equal(calls, 3);
+});
+
+test('a gateway failure gets one retry with the original request body', async () => {
+  const bodies: string[] = [];
+  const request = new ServerKeyPool(['a']).fetch(async input => {
+    bodies.push(await (input as Request).text());
+    return new Response(null, { status: 502 });
+  });
+  const response = await request(url, { method: 'POST', body: 'prompt' });
+  assert.equal(response.status, 502);
+  assert.deepEqual(bodies, ['prompt', 'prompt']);
+});
+
+test('model permission denial is scoped and credential reload clears quarantine', async () => {
+  let calls = 0;
+  const pool = new ServerKeyPool(['old']);
+  const request = pool.fetch(async input => {
+    calls++;
+    const body = await (input as Request).json() as { model: string };
+    return body.model === 'restricted' ? Response.json({ error: { code: 'model_access_denied' } }, { status: 403 }) : success();
+  });
+  const send = (model: string) => request(url, { method: 'POST', body: JSON.stringify({ model }) });
+  assert.equal((await send('restricted')).status, 403);
+  assert.equal((await send('restricted')).status, 403);
+  assert.equal(calls, 1);
+  assert.equal(pool.status().available, 1);
+  assert.equal((await send('permitted')).status, 200);
+  pool.reload(['replacement']);
+  assert.equal((await send('restricted')).status, 403);
+  assert.equal(calls, 3);
+});
+
+test('explicit invalid credentials in a 403 quarantine the key across models', async () => {
+  const pool = new ServerKeyPool(['old']);
+  let calls = 0;
+  const request = pool.fetch(async () => {
+    calls++;
+    return Response.json({ error: { type: 'authentication_error' } }, { status: 403 });
+  });
+  await request(url);
+  await request(url);
+  assert.equal(calls, 1);
+  assert.equal(pool.status().available, 0);
+  pool.reload(['new']);
+  assert.equal(pool.status().available, 1);
 });

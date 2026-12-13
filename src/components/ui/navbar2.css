@@ -38,14 +38,14 @@
  .ff-navbar-mobile-actions {display:flex;gap:12px;align-items:center;justify-content:space-between;padding:16px 12px 0;margin-top:12px;border-top:1px solid var(--india-line);font-size:14px}
 }
 @media(prefers-reduced-motion:reduce) {.ff-navbar2 * {transition:none!important}}
-/* Carry the hero's saffron/peach palette through the full header. */
-.ff-navbar2 {
-  background:linear-gradient(90deg,#f4d4b9 0%,#efa16d 50%,#f4d4b9 100%);
+/* Each public route supplies the surface used at the top of its hero. */
+.ff-navbar2,
+.ff-navbar2 .ff-navbar-card {
+  background: var(--hero-edge, var(--india-paper));
 }
 .ff-navbar2 .ff-navbar-card {
-  background:linear-gradient(110deg,#f8d3b5 0%,#f3b784 55%,#f8d3b5 100%);
-  border-color:#9f603f38;
-  box-shadow:0 10px 30px -20px #78432e50;
+  border-color: #51427624;
+  box-shadow: none;
 }
 .ff-navbar2 :is(.ff-navbar-desktop>a,.ff-navbar-desktop>button,.ff-navbar-signin) {color:#51405d}
 .ff-navbar2 :is(.ff-navbar-desktop>a,.ff-navbar-desktop>button,.ff-navbar-signin):hover,

@@ -42,7 +42,7 @@ export interface TeamIntegrationOptions {
   verify(candidateRoot: string): Promise<EngineerVerification>;
   preparePreview(candidateRoot: string, verifiedRevision: string): Promise<PreparedTeamPreview>;
   /** Revalidate ownership of the project lease. Callers must hold the lease through activation. */
-  beforeCommit?(): Promise<void>;
+  beforeCommit?(verifiedRevision: string): Promise<void>;
 }
 
 export type TeamPatchChange = PatchChange & { patch?: string };
@@ -271,7 +271,7 @@ export async function integrateTeamPatches(options: TeamIntegrationOptions): Pro
         throw new ConflictError('Live source changed while the team candidate was being verified.', 'TEAM_SOURCE_CHANGED');
       }
       signal?.throwIfAborted();
-      await options.beforeCommit?.();
+      await options.beforeCommit?.(checked.revision);
     };
     let changes: TeamPatchChange[] = [];
     if (files.length) {

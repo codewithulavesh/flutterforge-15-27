@@ -1,3 +1,4 @@
+import { IndiaFlourish } from '@/components/IndiaFlourish';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, Layers, FolderOpen, Search, SearchX, Sparkles, X } from 'lucide-react';
@@ -141,7 +142,7 @@ export function ProjectsSection({
 
   return (
     <div>
-      <section className="forge-launch">
+      <section className="forge-launch"><IndiaFlourish />
         <p>{greeting()}{firstName ? `, ${firstName}` : ''}</p>
         <h1>What will you <em>build?</em></h1>
         <p className="forge-launch-description">One idea. Endless possibilities. Make your next Flutter app here.</p>
@@ -149,7 +150,7 @@ export function ProjectsSection({
           <textarea aria-label="App idea" ref={briefInput} value={brief} maxLength={2000} rows={3}
             placeholder="Describe the Flutter app you have in mind…"
             onChange={event => setBrief(event.target.value)}
-            onKeyDown={event => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
+            onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing && (event.metaKey || event.ctrlKey)) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
           <div><span><Layers size={14} /> Flutter project</span><button disabled={!brief.trim()}>Continue <ArrowUpRight size={16} /></button></div>
         </form>
         <div className="forge-starters" aria-label="App ideas">{starters.map(([label, prompt]) => <button type="button" key={label} onClick={() => { setBrief(prompt); briefInput.current?.focus(); }}>{label}</button>)}</div>

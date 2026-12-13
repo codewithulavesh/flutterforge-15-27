@@ -16,6 +16,7 @@ export type StarterOptions = {
   backend?: 'local' | 'supabase';
   /** Override the Flutter SDK constraint when the host is known. */
   environmentSdk?: string;
+  localPreferences?: boolean;
 };
 
 export type StarterFiles = Array<{ path: string; content: string }>;
@@ -52,7 +53,7 @@ dependencies:
   flutter:
     sdk: flutter
   go_router: ^14.0.0
-  provider: ^6.1.0
+  provider: ^6.1.0${options.localPreferences ? "\n  shared_preferences: ^2.5.3" : ""}
   ${options.backend === 'supabase' ? 'supabase_flutter: ^2.5.0\n  ' : ''}equatable: ^2.0.0
 
 dev_dependencies:

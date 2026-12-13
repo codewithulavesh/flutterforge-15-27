@@ -1,0 +1,41 @@
+{
+  "label": "A001",
+  "taskId": "A001",
+  "pubgetExit": 0,
+  "acceptance": {
+    "taskId": "A001",
+    "passed": false,
+    "checks": {
+      "boot": {
+        "passed": true,
+        "detail": null
+      },
+      "required_terms": {
+        "passed": true,
+        "detail": null
+      },
+      "input_control": {
+        "passed": true,
+        "detail": null
+      },
+      "create_and_observe": {
+        "passed": false,
+        "detail": "value \"Haircut at 10:00\" not visible after submit"
+      },
+      "layout_390x844": {
+        "passed": true,
+        "detail": null
+      },
+      "layout_1440x900": {
+        "passed": true,
+        "detail": null
+      }
+    }
+  },
+  "testRun": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "errors": []
+  }
+}

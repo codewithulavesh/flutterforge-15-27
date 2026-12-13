@@ -1,3 +1,6 @@
+import type { ExecutionStore } from './executionStore.js';
+import type { z } from 'zod';
+import type { agentCommand } from './controlPlane.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -20,7 +23,7 @@ const terminal = new Set(['succeeded', 'failed', 'canceled']);
 const workerHeartbeatMs = 2_000;
 const leaseMs = 30_000;
 const publicStatus: Record<TeamRun['status'], string> = {
-  queued: 'queued', running: 'running', ready: 'queued', integrating: 'integrating',
+  paused: 'paused', queued: 'queued', running: 'running', ready: 'queued', integrating: 'integrating',
   committing: 'integrating', succeeded: 'completed', failed: 'failed', canceling: 'cancelling', canceled: 'cancelled',
 };
 
@@ -61,7 +64,7 @@ export class PaidTeamService {
   private readonly owner = randomUUID();
   private readonly operations = new Map<string, { abort: AbortController; promise: Promise<void> }>();
   private readonly provider: LlmProvider;
-  private readonly scheduler: TeamScheduler;
+  private readonly scheduler: ExecutionStore;
   private readonly meter: TeamMetering;
   private readonly budgetMicros: number;
   private readonly tenantBudgetMicros: number;
@@ -95,11 +98,19 @@ export class PaidTeamService {
     })).runner);
     this.meter = new TeamMetering({ file: path.join(dir, 'metering.sqlite'), prices: parseTeamPriceCatalog(env.FLUTTERFORGE_PAID_TEAMS_PRICES) });
     try {
-      this.scheduler = new TeamScheduler({ file: path.join(dir, 'scheduler.sqlite'), globalWorkerLimit: this.localLimit, tenantWorkerLimit: tenantLimit, leaseMs, maxAttempts: 2 });
+      this.scheduler = new TeamScheduler({ file: path.join(dir, 'scheduler.sqlite'), legacyControlFile: path.join(platform.config.dataDir, 'agent-control.sqlite'), globalWorkerLimit: this.localLimit, tenantWorkerLimit: tenantLimit, leaseMs, maxAttempts: 2 });
     } catch (error) {
       this.meter.close();
       throw error;
     }
+  }
+
+  control(identity: RuntimeIdentity, command: z.infer<typeof agentCommand>) {
+    return this.scheduler.control(identity.tenantId, identity.projectId, command);
+  }
+
+  events(identity: RuntimeIdentity, after = 0) {
+    return this.scheduler.events(identity.tenantId, identity.projectId, after);
   }
 
   checkConfiguration() {
@@ -178,6 +189,16 @@ export class PaidTeamService {
     return cancelled;
   }
 
+  pause(identity: RuntimeIdentity, runId: string) {
+    this.get(identity, runId);
+    return this.scheduler.pause(identity.tenantId, runId)!;
+  }
+
+  resume(identity: RuntimeIdentity, runId: string) {
+    this.get(identity, runId);
+    return this.scheduler.resume(identity.tenantId, runId)!;
+  }
+
   view(run: TeamRun) {
     const result = run.integrationResult as PublishedResult | undefined;
     const meter = this.meter.status(run.tenantId, run.runId);
@@ -196,6 +217,7 @@ export class PaidTeamService {
         })),
       })),
       integrationAttempts: run.integrationAttempts.map(attempt => ({
+        intent: attempt.intent,
         attemptId: attempt.attemptId, status: attempt.status, startedAt: attempt.startedAt, finishedAt: attempt.finishedAt,
       })),
       budget: {
@@ -237,23 +259,16 @@ export class PaidTeamService {
         }
       }
     }
-    const scopes = this.scheduler.listActiveScopes();
-    // Each pass offers one worker per run before assigning additional workers.
-    for (let pass = 0; pass < 4 && this.operations.size < this.localLimit; pass += 1) {
-      let assigned = false;
-      for (const scope of scopes) {
-        if (this.operations.size >= this.localLimit) break;
-        const claim = this.scheduler.claim({ ...scope, workerId: this.owner });
-        if (claim) {
-          assigned = true;
-          const run = this.scheduler.get(claim.tenantId, claim.runId)!;
-          this.launch(claim.attemptId, signal => this.runWorker(run, claim, signal));
-        } else if (pass === 0) {
-          const integration = this.scheduler.claimIntegration({ ...scope, workerId: this.owner });
-          if (integration) this.launch(integration.attemptId, signal => this.integrate(this.scheduler.get(scope.tenantId, scope.runId)!, integration, signal));
-        }
-      }
-      if (!assigned) break;
+    while (this.operations.size < this.localLimit) {
+      const claim = this.scheduler.claimNext(this.owner);
+      if (!claim) break;
+      const run = this.scheduler.get(claim.tenantId, claim.runId)!;
+      this.launch(claim.attemptId, signal => this.runWorker(run, claim, signal));
+    }
+    for (const scope of this.scheduler.listActiveScopes()) {
+      if (this.operations.size >= this.localLimit) break;
+      const integration = this.scheduler.claimIntegration({ ...scope, workerId: this.owner });
+      if (integration) this.launch(integration.attemptId, signal => this.integrate(this.scheduler.get(scope.tenantId, scope.runId)!, integration, signal));
     }
   }
 
@@ -410,11 +425,11 @@ export class PaidTeamService {
             }
           },
           preparePreview: (candidate, revision) => context.preview.prepareVerifiedTeamRelease(candidate, revision),
-          beforeCommit: async () => {
+          beforeCommit: async verifiedRevision => {
             checkpointId = (await context.checkpoints.create('Before verified team build')).id;
             await context.fence();
             lease.assert();
-            if (!this.scheduler.beginIntegrationCommit(attempt.attemptId, this.owner)) throw new Error('Lost team commit ownership.');
+            if (!this.scheduler.beginIntegrationCommit(attempt.attemptId, this.owner, { baseRevision: run.baseRevision, verifiedRevision, checkpointId })) throw new Error('Lost team commit ownership.');
             committing = true;
           },
         });

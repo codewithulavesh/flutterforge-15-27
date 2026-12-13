@@ -35,11 +35,24 @@ export async function platformRequest<T>(path: `/api/platform/${string}`, body?:
     throw new EngineerRequestError('The engine returned an invalid response. Check that the backend is running.', response.ok ? 502 : response.status);
   });
   if (result === null || typeof result !== 'object') throw new EngineerRequestError('The engine returned an invalid response.', response.ok ? 502 : response.status);
-  if (!response.ok) throw new EngineerRequestError(result.error?.message ?? result.error ?? `Engineer request failed (${response.status})`, response.status);
+  if (!response.ok) {
+    const message = result.error?.message ?? result.error ?? `Engineer request failed (${response.status})`;
+    if (typeof message === 'string' && /unrecognized_keys|unrecognized key/i.test(message) && /reasoningEffort|localModel/.test(message)) {
+      throw new EngineerRequestError('The running engine is older than this studio. Restart the backend with npm run dev:server, then retry. Your draft is preserved.', response.status);
+    }
+    throw new EngineerRequestError(typeof message === 'string' ? message : 'The engine could not process this request.', response.status);
+  }
   return result as T;
 }
 export function engineerRequest<T>(projectId: string, operation: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   return platformRequest(endpoint(projectId, operation), body, signal);
+}
+
+export interface EngineModelOption { id: string; label: string; kind: 'default' | 'ollama' }
+
+/** Models the chat may select for the next run. */
+export function listEngineModels(projectId: string, signal?: AbortSignal): Promise<{ defaultModel: string; models: EngineModelOption[] }> {
+  return engineerRequest(projectId, 'models', undefined, signal);
 }
 
 export function requestProjectPlan(
@@ -94,7 +107,7 @@ export async function executeEngineer(prompt: string, context: AgentContext, opt
       }
     } catch (error) { if (!(error instanceof EngineerRequestError && error.status === 404)) throw error; }
   }
-  const run = await engineerRequest<{ runId: string }>(projectId, 'run', { prompt, executionMode: options.executionMode ?? 'build', files: options.executionMode === 'chat' ? [] : context.files ?? [], images: options.images }, options.signal);
+  const run = await engineerRequest<{ runId: string }>(projectId, 'run', { prompt, executionMode: options.executionMode ?? 'build', localModel: options.localModel || undefined, reasoningEffort: options.reasoningEffort, files: options.executionMode === 'chat' ? [] : context.files ?? [], images: options.images }, options.signal);
   const streamAbort = new AbortController(); let cursor = 0;
   // Reconnect/replay by cursor. Status polling is the authoritative terminal condition.
   const listen = async () => {

@@ -18,7 +18,7 @@ test('no recipe matches gibberish and returns null', () => {
 
 for (const recipe of RECIPES) {
   test(`recipe '${recipe.id}' produces a valid Flutter project`, () => {
-    const packageName = ({ todo: 'todo_app', counter: 'counter_app', flashcards: 'flashcard_app' } as Record<string, string>)[recipe.id];
+    const packageName = ({ todo: 'todo_app', counter: 'counter_app', flashcards: 'flashcard_app' } as Record<string, string>)[recipe.id] ?? `${recipe.id}_app`;
     const files = recipeStarter(recipe, recipe.displayName, packageName);
     const paths = files.map((f) => f.path).sort();
     for (const required of ['pubspec.yaml', 'lib/main.dart', 'lib/app/app.dart', 'lib/app/theme.dart']) {
@@ -35,3 +35,28 @@ for (const recipe of RECIPES) {
     assert.equal(qa.passed, true, qa.diagnostics.map((d) => `${d.code}: ${d.message}`).join('\n'));
   });
 }
+
+test('the build tool creates a complete starter and refuses to overwrite existing work', async t => {
+  const fs = await import('node:fs/promises');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { startAppTool } = await import('../../platform/engine/tools/startApp.js');
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'ff-starter-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const projectRoot = path.join(root, 'project');
+  await fs.mkdir(projectRoot);
+  const verification = { passed: true, summary: 'Test verification' };
+  const context = {
+    projectRoot, artifactsDir: root, threadId: 'test', actor: 'test', runId: 'test',
+    verify: async () => verification,
+  };
+  const start = () => startAppTool.invoke({ kind: 'inventory' }, context as Parameters<typeof startAppTool.invoke>[1]);
+  const result = await start();
+  assert.equal(result.verification, verification);
+  assert.equal(result.completion, undefined);
+  const main = path.join(projectRoot, 'lib/main.dart');
+  await fs.access(path.join(projectRoot, 'test/widget_test.dart'));
+  await fs.writeFile(main, 'existing work');
+  await assert.rejects(start, /precondition/i);
+  assert.equal(await fs.readFile(main, 'utf8'), 'existing work');
+});

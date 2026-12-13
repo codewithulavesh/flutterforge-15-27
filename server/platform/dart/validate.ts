@@ -357,7 +357,8 @@ function findDuplicates(
       const current = sorted[i];
       const prior = sorted.slice(0, i);
       const sameLibrary = prior.some((entry) => entry.library === current.library);
-      const crossLibraryPublic = !isPrivate && prior.some((entry) => entry.library !== current.library);
+      // Each independent Dart executable and test library owns its main entry point.
+      const crossLibraryPublic = name !== 'main' && !isPrivate && prior.some((entry) => entry.library !== current.library);
       if (!sameLibrary && !crossLibraryPublic) continue;
       const first = prior[0];
       push({
