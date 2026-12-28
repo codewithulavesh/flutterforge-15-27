@@ -1,3 +1,4 @@
+import { isSupabaseConfigured } from '@/services/supabase';
 import { HowItWorks } from '@/components/landing/HowItWorks';
 import { IndiaFlourish } from '@/components/IndiaFlourish';
 import Navbar2 from '@/components/ui/navbar2';
@@ -256,7 +257,7 @@ export function LimeLandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [activeReview, setActiveReview] = useState(0);
   const ideaRef = useRef<HTMLInputElement>(null);
-  const workspace = session ? '/dashboard' : '/signup';
+  const workspace = session || !isSupabaseConfigured ? '/dashboard' : '/signup';
   const action = session ? 'Open studio' : 'Get Started';
 
   useEffect(() => {

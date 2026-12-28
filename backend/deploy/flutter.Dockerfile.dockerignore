@@ -1,0 +1,6 @@
+**
+!backend/
+!backend/deploy/
+!backend/deploy/check-flutter.sh
+!backend/deploy/check-services.sh
+!backend/deploy/check-runtime.py

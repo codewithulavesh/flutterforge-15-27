@@ -1,7 +1,8 @@
-import { isLocalDesktopWorkspace, readDesktopWorkspace, writeDesktopWorkspace } from '@/services/desktopWorkspace';
-import { executeEngineer, engineerRequest, EngineerRequestError } from '@/agent/engineClient';
+import { executeEngineer } from '@/agent/engineClient';
 import { create } from 'zustand';
-import { supabase } from '@/services/supabase';
+import { browserFile, readBrowserProject, readBrowserProjects, updateBrowserProject, writeBrowserProjects } from '@/services/browserProjects';
+import { generateMinimalStarterFiles } from '@/utils/flutterTemplates';
+import { isSupabaseConfigured, supabase } from '@/services/supabase';
 import type { Project, ProjectFile, ProjectVersion, AIConversation, AIMessage, GenerationTask, Build, Dependency, Deployment, FileChange } from '@/types';
 import { useAuthStore } from './auth.store';
 import { applyAppIdToPubspec, generateUniqueAppId } from '@/utils/appId';
@@ -129,7 +130,7 @@ interface ProjectState {
 
   loadProjects: () => Promise<void>;
   projectsLoadError: string | null;
-  createProject: (data: { name: string; description: string; template: string; flutter_version?: string; state_management?: string; theme_mode?: string; platform?: string }) => Promise<Project | null>;
+  createProject: (data: { starter?: 'sprout'; name: string; description: string; template: string; flutter_version?: string; state_management?: string; theme_mode?: string; platform?: string }) => Promise<Project | null>;
   /** Returns false when the remote update failed (state error is also set). */
   updateProject: (id: string, data: Partial<Project>) => Promise<boolean>;
   /** Returns false when the remote delete failed — nothing is removed locally. */
@@ -190,6 +191,14 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   projectsLoadError: null,
   loadProjects: async () => {
+    if (!isSupabaseConfigured) {
+      try {
+        set({ projects: readBrowserProjects().map(entry => entry.project), loading: false, projectsLoadError: null });
+      } catch {
+        set({ projectsLoadError: 'Could not read projects from this browser.', loading: false });
+      }
+      return;
+    }
     const user = useAuthStore.getState().user;
     if (!user) return;
     set({ loading: true, projectsLoadError: null });
@@ -207,6 +216,30 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   createProject: async (data) => {
+    const sprout = data.starter === 'sprout';
+    const starter = sprout ? (await import('@/services/sproutFiles')).default : null;
+    const config = starter ? { defaultStarter: 'sprout' } : {};
+    if (!isSupabaseConfigured) {
+      const id = crypto.randomUUID();
+      const now = new Date().toISOString();
+      const project: Project = {
+        id, user_id: 'browser', name: data.name, description: data.description, template: data.template,
+        flutter_version: data.flutter_version ?? '3.24.0', state_management: data.state_management ?? 'provider',
+        theme_mode: data.theme_mode ?? 'light', platform: data.platform ?? 'web', status: starter ? 'ready' : 'created',
+        config, preview_url: null, deployment_url: null, created_at: now, updated_at: now,
+      };
+      const files = starter
+        ? Object.entries(starter).map(([path, content]) => browserFile(id, path, content))
+        : generateMinimalStarterFiles(project.name, id).map(file => browserFile(id, file.path, file.content ?? ''));
+      try {
+        writeBrowserProjects([{ project, files, versions: [] }, ...readBrowserProjects()]);
+      } catch {
+        set({ error: 'Could not save the project in this browser.' });
+        return null;
+      }
+      await get().loadProjects();
+      return project;
+    }
     const user = useAuthStore.getState().user;
     if (!user) {
       set({ error: 'You must be signed in to create a project.' });
@@ -224,7 +257,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         state_management: data.state_management ?? 'provider',
         theme_mode: data.theme_mode ?? 'light',
         platform: data.platform ?? 'web',
-        status: 'created',
+        ...(starter ? { config } : {}),
+        status: starter ? 'ready' : 'created',
       })
       .select('*')
       .single();
@@ -233,15 +267,32 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       return null;
     }
 
-    // New projects start empty. The first prompt creates the real app; shipping
-    // demo auth/onboarding/Supabase files first caused them to leak into
-    // unrelated apps and confused the generation model.
+    if (starter) {
+      const rows = Object.entries(starter).map(([path, content]) => ({
+        project_id: project.id, path, content, file_type: path.split('.').pop(), is_directory: false,
+      }));
+      const { error: fileError } = await supabase.from('project_files').insert(rows);
+      if (fileError) {
+        await supabase.from('projects').delete().eq('id', project.id).eq('user_id', user.id);
+        set({ loading: false, error: fileError.message });
+        return null;
+      }
+    }
     set((state) => ({ projects: [project as Project, ...state.projects], loading: false }));
     return project as Project;
   },
 
   updateProject: async (id, data) => {
-    const { error } = await supabase.from('projects').update(data).eq('id', id);
+    const { error } = isSupabaseConfigured
+      ? await supabase.from('projects').update(data).eq('id', id)
+      : (() => {
+          try {
+            updateBrowserProject(id, entry => ({ ...entry, project: { ...entry.project, ...data, id } }));
+            return { error: null };
+          } catch {
+            return { error: { message: 'Could not save project settings in this browser.' } };
+          }
+        })();
     if (error) {
       set({ error: error.message });
       return false;
@@ -254,7 +305,16 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   deleteProject: async (id) => {
-    const { error } = await supabase.from('projects').delete().eq('id', id);
+    const { error } = isSupabaseConfigured
+      ? await supabase.from('projects').delete().eq('id', id)
+      : (() => {
+          try {
+            writeBrowserProjects(readBrowserProjects().filter(entry => entry.project.id !== id));
+            return { error: null };
+          } catch {
+            return { error: { message: 'Could not remove this browser project.' } };
+          }
+        })();
     if (error) {
       set({ error: error.message });
       return false;
@@ -271,6 +331,24 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (!project) {
       set({ error: 'Project not found.' });
       return false;
+    }
+    if (!isSupabaseConfigured) {
+      try {
+        const entry = readBrowserProject(id);
+        if (!entry) return false;
+        const now = new Date().toISOString();
+        const nextId = crypto.randomUUID();
+        const copy = { ...entry.project, config: { ...entry.project.config, defaultStarter: undefined }, id: nextId, name: `${project.name} (Copy)`, created_at: now, updated_at: now };
+        const appId = generateUniqueAppId(copy.name, nextId);
+        const files = entry.files.map(file => browserFile(nextId, file.path, file.path === 'pubspec.yaml'
+          ? applyAppIdToPubspec(file.content, appId) : file.content, file.is_directory));
+        writeBrowserProjects([{ project: copy, files, versions: [] }, ...readBrowserProjects()]);
+        await get().loadProjects();
+        return true;
+      } catch {
+        set({ error: 'Could not duplicate this browser project.' });
+        return false;
+      }
     }
     const user = useAuthStore.getState().user;
     if (!user) {
@@ -340,6 +418,12 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       deployments: [],
       error: null,
     });
+    if (!isSupabaseConfigured) {
+      const entry = readBrowserProject(id);
+      set({ currentProject: entry?.project ?? null, files: entry?.files ?? [], versions: entry?.versions ?? [],
+        loading: false, error: entry ? null : 'Project not found' });
+      return;
+    }
     const { data, error } = await supabase
       .from('projects')
       .select('*')
@@ -364,178 +448,80 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   loadFiles: async (projectId) => {
-    if (await isLocalDesktopWorkspace()) {
-      try {
-        const files = await readDesktopWorkspace(projectId);
-        if (files !== null) {
-          const now = new Date().toISOString();
-          if (get().currentProject?.id === projectId) set({ files: files.map(file => ({ ...file, id: `local-desktop-${file.path}`, project_id: projectId, is_directory: false, file_type: file.path.split('.').pop() ?? null, created_at: now, updated_at: now })) });
-          return;
-        }
-      } catch (error) { set({ error: error instanceof Error ? error.message : 'Local workspace unavailable.' }); return; }
-    }
-    try {
-      const snapshot = await engineerRequest<{ files: Array<{ path: string; content: string }> }>(projectId, 'files');
-      if (await isLocalDesktopWorkspace()) await writeDesktopWorkspace(projectId, snapshot.files);
-      if (get().currentProject?.id !== projectId) return;
-      const now = new Date().toISOString();
-      set({ files: snapshot.files.map(file => ({ id: `local-engine-${file.path}`, project_id: projectId, ...file,
-        is_directory: false, file_type: file.path.split('.').pop() ?? null, created_at: now, updated_at: now })) });
+    if (!isSupabaseConfigured) {
+      if (get().currentProject?.id === projectId) set({ files: readBrowserProject(projectId)?.files ?? [] });
       return;
-    } catch (error) {
-      // A never-started project still lives in Supabase. Offline engine errors remain visible.
-      if (get().currentProject?.id !== projectId) return;
-      if (!(error instanceof EngineerRequestError && error.status === 404)) {
-        set({ error: error instanceof Error ? error.message : 'Engine unavailable.' });
-        return;
-      }
     }
     const { data, error } = await supabase.from('project_files').select('*').eq('project_id', projectId).order('path', { ascending: true });
-    if (error) { if (get().currentProject?.id === projectId) set({ error: error.message }); return; }
-    if (get().currentProject?.id === projectId) set({ files: (data as ProjectFile[]) ?? [] });
+    if (get().currentProject?.id !== projectId) return;
+    if (error) set({ error: error.message });
+    else set({ files: (data as ProjectFile[]) ?? [] });
   },
 
   saveFile: async (projectId, path, content) => {
-    if (await isLocalDesktopWorkspace()) {
-      const files = get().files.filter(f => f.project_id === projectId && !f.is_directory).map(f => ({ path: f.path, content: f.path === path ? content : f.content }));
-      if (!files.some(f => f.path === path)) files.push({ path, content });
-      await writeDesktopWorkspace(projectId, files);
-      set(state => ({ files: state.files.map(f => f.project_id === projectId && f.path === path ? { ...f, content } : f) }));
+    const updatedAt = new Date().toISOString();
+    if (!isSupabaseConfigured) {
+      const updated = updateBrowserProject(projectId, entry => ({
+        ...entry, files: entry.files.map(file => file.path === path ? { ...file, content, updated_at: updatedAt } : file),
+      }));
+      if (get().currentProject?.id === projectId) set({ files: updated.files });
       return true;
     }
-    const expected = get().files.find(file => file.path === path && file.project_id === projectId)?.content ?? null;
-    let engineSaved = false;
-    try { await engineerRequest(projectId, 'edit-file', { path, content, expectedContent: expected }); engineSaved = true; }
-    catch (error) { if (!(error instanceof EngineerRequestError && error.status === 404)) throw error; }
-
-    const applyLocal = () =>
-      set((state) => ({
-        files: state.files.map((f) =>
-          f.project_id === projectId && f.path === path ? { ...f, content } : f
-        ),
-      }));
-    // Local-only files (created while Supabase was unreachable) have no DB
-    // row to update — persist in memory so edits never silently vanish.
-    const existing = get().files.find((f) => f.project_id === projectId && f.path === path);
-    if (existing?.id.startsWith('local-')) {
-      applyLocal();
-      return engineSaved;
+    const { error } = await supabase.from('project_files').update({ content, updated_at: updatedAt })
+      .eq('project_id', projectId).eq('path', path);
+    if (error) { set({ error: error.message }); return false; }
+    if (get().currentProject?.id === projectId) {
+      set(state => ({ files: state.files.map(file => file.path === path ? { ...file, content, updated_at: updatedAt } : file) }));
     }
-    const { error } = await supabase
-      .from('project_files')
-      .update({ content, updated_at: new Date().toISOString() })
-      .eq('project_id', projectId)
-      .eq('path', path);
-    if (error) {
-      // Same fallback as createFile: keep the edit locally instead of
-      // dropping it when the backend write fails.
-      applyLocal();
-      set({ error: error.message });
-      return false;
-    }
-    applyLocal();
     return true;
   },
 
   createFile: async (projectId, path, content, isDirectory = false) => {
-    if (await isLocalDesktopWorkspace()) {
-      if (isDirectory) throw new Error('Create a file inside the folder to persist it.');
-      const now = new Date().toISOString();
-      const file: ProjectFile = { id: `local-desktop-${path}`, project_id: projectId, path, content, is_directory: false, file_type: path.split('.').pop() ?? null, created_at: now, updated_at: now };
-      const files = [...get().files.filter(f => f.path !== path), file];
-      await writeDesktopWorkspace(projectId, files.filter(f => !f.is_directory));
-      set({ files });
+    if (!isSupabaseConfigured) {
+      const updated = updateBrowserProject(projectId, entry => {
+        if (entry.files.some(file => file.path === path)) throw new Error('A file already exists at this path.');
+        return { ...entry, files: [...entry.files, browserFile(projectId, path, content, isDirectory)] };
+      });
+      if (get().currentProject?.id === projectId) set({ files: updated.files });
       return true;
     }
-    let engineSaved = false;
-    try {
-      if (isDirectory) {
-        await engineerRequest(projectId, 'state');
-        throw new Error('Create a file inside the new folder; engine folders are created automatically.');
-      }
-      await engineerRequest(projectId, 'edit-file', { path, content, expectedContent: null }); engineSaved = true;
-    } catch (error) { if (!(error instanceof EngineerRequestError && error.status === 404)) throw error; }
-    const ext = path.split('.').pop() ?? '';
-    const { data, error } = await supabase
-      .from('project_files')
-      .insert({
-        project_id: projectId,
-        path,
-        content,
-        file_type: ext,
-        is_directory: isDirectory,
-      })
-      .select('*')
-      .single();
-    if (error) {
-      // Fallback to local state if Supabase returns error or is unconfigured
-      const fallbackFile: ProjectFile = {
-        id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        project_id: projectId,
-        path,
-        content,
-        file_type: ext,
-        is_directory: isDirectory,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      set((state) => ({ files: [...state.files.filter(f => f.path !== path), fallbackFile] }));
-      return engineSaved;
-    }
-    set((state) => ({ files: [...state.files.filter(f => f.path !== path), data as ProjectFile] }));
+    const { error } = await supabase.from('project_files').insert({
+      project_id: projectId, path, content, is_directory: isDirectory,
+      file_type: isDirectory ? null : path.substring(path.lastIndexOf('.') + 1),
+    });
+    if (error) { set({ error: error.message }); return false; }
+    await get().loadFiles(projectId);
     return true;
   },
 
   deleteFile: async (projectId, path) => {
-    if (await isLocalDesktopWorkspace()) {
-      const files = get().files.filter(f => f.path !== path);
-      await writeDesktopWorkspace(projectId, files.filter(f => !f.is_directory));
-      set({ files });
+    if (!isSupabaseConfigured) {
+      const updated = updateBrowserProject(projectId, entry => ({ ...entry, files: entry.files.filter(file => file.path !== path) }));
+      if (get().currentProject?.id === projectId) set({ files: updated.files });
       return true;
     }
-    let engineSaved = false;
-    const existing = get().files.find(file => file.project_id === projectId && file.path === path);
-    try { await engineerRequest(projectId, 'edit-file', { path, content: null, expectedContent: existing?.content ?? null }); engineSaved = true; }
-    catch (error) { if (!(error instanceof EngineerRequestError && error.status === 404)) throw error; }
-    const { error } = await supabase
-      .from('project_files')
-      .delete()
-      .eq('project_id', projectId)
-      .eq('path', path);
-    if (error) {
-      set({ error: error.message });
-      if (!engineSaved) return false;
-    }
-    set((state) => ({
-      files: state.files.filter((f) => !(f.project_id === projectId && f.path === path)),
-    }));
+    const { error } = await supabase.from('project_files').delete().eq('project_id', projectId).eq('path', path);
+    if (error) { set({ error: error.message }); return false; }
+    await get().loadFiles(projectId);
     return true;
   },
 
   renameFile: async (projectId, oldPath, newPath) => {
-    if (await isLocalDesktopWorkspace()) {
-      if (get().files.some(f => f.path === newPath)) throw new Error('Destination already exists.');
-      const files = get().files.map(f => f.path === oldPath ? { ...f, path: newPath } : f);
-      await writeDesktopWorkspace(projectId, files.filter(f => !f.is_directory));
-      set({ files });
+    if (oldPath === newPath) return;
+    if (!isSupabaseConfigured) {
+      const updated = updateBrowserProject(projectId, entry => {
+        if (entry.files.some(file => file.path === newPath)) throw new Error('Destination already exists.');
+        return { ...entry, files: entry.files.map(file => file.path === oldPath ? {
+          ...file, path: newPath, file_type: file.is_directory ? null : newPath.substring(newPath.lastIndexOf('.') + 1) ?? null,
+        } : file) };
+      });
+      if (get().currentProject?.id === projectId) set({ files: updated.files });
       return;
     }
-    const existing = get().files.find(file => file.project_id === projectId && file.path === oldPath);
-    let engineSaved = false;
-    try { await engineerRequest(projectId, 'edit-file', { path: oldPath, content: null, expectedContent: existing?.content ?? null, destination: newPath }); engineSaved = true; }
-    catch (error) { if (!(error instanceof EngineerRequestError && error.status === 404)) throw error; }
-    const { error } = await supabase
-      .from('project_files')
-      .update({ path: newPath, updated_at: new Date().toISOString() })
-      .eq('project_id', projectId)
-      .eq('path', oldPath);
-    if (error && !engineSaved) throw new Error(error.message);
-    if (error) set({ error: 'File renamed in the engine; cloud sync failed.' });
-    set((state) => ({
-      files: state.files.map((f) =>
-        f.project_id === projectId && f.path === oldPath ? { ...f, path: newPath } : f
-      ),
-    }));
+    const { error } = await supabase.from('project_files').update({ path: newPath, updated_at: new Date().toISOString() })
+      .eq('project_id', projectId).eq('path', oldPath);
+    if (error) throw new Error(error.message);
+    await get().loadFiles(projectId);
   },
 
   newConversation: async (projectId) => {
@@ -693,6 +679,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   loadVersions: async (projectId) => {
+    if (!isSupabaseConfigured) {
+      if (get().currentProject?.id === projectId) set({ versions: readBrowserProject(projectId)?.versions ?? [] });
+      return;
+    }
     const { data } = await supabase
       .from('project_versions')
       .select('*')
@@ -703,6 +693,16 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   createVersion: async (projectId, label, description) => {
     const snapshot = snapshotProjectFiles(get().files);
+    if (!isSupabaseConfigured) {
+      const updated = updateBrowserProject(projectId, entry => ({
+        ...entry, versions: [{
+          id: crypto.randomUUID(), project_id: projectId, label, description, file_snapshot: snapshot,
+          version_number: (entry.versions[0]?.version_number ?? 0) + 1, created_at: new Date().toISOString(),
+        }, ...entry.versions],
+      }));
+      if (get().currentProject?.id === projectId) set({ versions: updated.versions });
+      return true;
+    }
     const localMax = get().versions.reduce(
       (max, version) => Math.max(max, version.version_number || 0),
       0,
@@ -745,7 +745,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     const hash = snapshotHash(snapshot);
 
     let latest: ProjectVersion | undefined = get().versions[0];
-    if (!latest) {
+    if (!latest && isSupabaseConfigured) {
       const { data } = await supabase
         .from('project_versions')
         .select('*')

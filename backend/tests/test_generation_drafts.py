@@ -1,0 +1,110 @@
+import asyncio
+import tempfile
+import unittest
+from pathlib import Path
+
+from flutterforge.contracts import JobInput, ProjectInput
+from flutterforge.store import Conflict, Missing, Store
+from flutterforge.tools import DockerFlutter, ToolRegistry
+from flutterforge.workflow import Workflow, execute_job
+
+
+class GenerationDraftTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.store = Store(Path(temp.name))
+        self.key = self.store.create("owner", ProjectInput(name="Journal", files={}))["id"]
+
+    def begin(self, kind="generate", prompt="Journal"):
+        revision = self.store.project("owner", self.key)["revision"]
+        self.store.enqueue("owner", self.key, kind, JobInput(prompt=prompt, expected_revision=revision))
+        return self.store.claim(1)
+
+    async def test_validation_names_only_missing_inputs_and_reports_a_failed_gate(self):
+        project = self.store.project("owner", self.key)
+        self.store.replace("owner", self.key, project["revision"], {
+            "pubspec.yaml": "name: journal", "test/home_test.dart": "void main() {}",
+        })
+        job = self.begin("validate")
+        tools = ToolRegistry(DockerFlutter(Path("."), "unused"))
+        await execute_job(self.store, None, tools, job, "python")
+        result, events = self.store.events("owner", job["id"])
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["error"], "The project needs lib/main.dart.")
+        self.assertEqual([e["message"] for e in events if e["type"] == "validation_gate"], ["Preflight: failed"])
+
+    async def test_ready_consumer_starts_before_unrelated_batch_finishes(self):
+        job = self.begin()
+        work = Workflow(self.store, None, None, job)
+        fast, slow, consumer = ("lib/ui/a.dart", "lib/ui/b.dart", "lib/ui/c.dart")
+        work.architecture = {"files": [
+            {"role": "flutter", "path": fast}, {"role": "flutter", "path": slow},
+            {"role": "flutter", "path": consumer, "depends_on": [fast]},
+        ]}
+        started = asyncio.Event()
+        order = []
+
+        async def batch(role, items, number, handoffs):
+            path = items[0]["path"]
+            if path == slow:
+                await asyncio.wait_for(started.wait(), timeout=2)
+            if path == consumer:
+                self.assertIn(fast, self.store.working_source("owner", job["id"]))
+                self.assertNotIn(slow, work.files)
+                started.set()
+            order.append(path)
+            return {"summary": "screen", "changes": [
+                {"operation": "create", "path": path, "after": "class Screen {}"}]}
+
+        work.implement_batch = batch
+        work.job["input"]["require_approval"] = False
+        await work.implement()
+        self.assertLess(order.index(consumer), order.index(slow))
+        self.assertEqual(set(work.files), {fast, slow, consumer})
+
+    async def test_partial_wave_survives_failure_and_chat_counts_saved_files_without_model(self):
+        job = self.begin()
+        work = Workflow(self.store, None, None, job)
+        paths = ["lib/ui/broken.dart", "lib/ui/saved.dart"]
+        work.architecture = {"files": [{"role": "flutter", "path": path} for path in paths]}
+
+        async def batch(role, items, number, handoffs):
+            if items[0]["path"] == paths[0]:
+                raise ValueError("missing assigned screen")
+            await asyncio.sleep(0)
+            return {"summary": "saved screen", "changes": [
+                {"operation": "create", "path": paths[1], "after": "class Screen {}"}]}
+
+        work.implement_batch = batch
+        with self.assertRaisesRegex(ValueError, "missing assigned screen"):
+            await work.implement()
+        source = {paths[1]: "class Screen {}"}
+        self.assertEqual(self.store.working_source("owner", job["id"]), source)
+        self.store.settle(job, "failed", error="missing screen")
+        project = self.store.project("owner", self.key)
+        self.assertEqual(project["files"], source)
+        self.assertIsNone(project["preview"])
+        self.assertTrue(self.store.is_draft("owner", self.key, project["revision"]))
+        with self.assertRaises(Missing):
+            self.store.compare_job_source("owner", job["id"])
+        chat = self.begin("chat", "how many files are there in this project ?")
+        await execute_job(self.store, None, None, chat, "python")
+        self.assertEqual(self.store.job("owner", chat["id"])["result"]["reply"], "This project contains 1 file.")
+        self.store.action("owner", job["id"], "retry")
+        retry = self.store.claim(1)
+        self.assertEqual(retry["source"], {})
+        self.assertEqual(retry["revision"], project["revision"])
+
+    def test_cancellation_preserves_draft_and_stale_job_cannot_replace_user_edits(self):
+        job = self.begin()
+        self.store.save_working_source(job, {"lib/a.dart": "draft"})
+        self.store.action("owner", job["id"], "cancel")
+        self.assertEqual(self.store.project("owner", self.key)["files"], {"lib/a.dart": "draft"})
+        second = self.begin()
+        self.store.save_working_source(second, {"lib/a.dart": "new"})
+        self.store.replace("owner", self.key, second["revision"], {"lib/a.dart": "manual"})
+        self.store.settle(second, "failed")
+        self.assertEqual(self.store.project("owner", self.key)["files"], {"lib/a.dart": "manual"})
+        with self.assertRaises(Conflict):
+            self.store.action("owner", second["id"], "retry")

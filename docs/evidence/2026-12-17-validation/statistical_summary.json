@@ -1,0 +1,25 @@
+{
+  "legacy_compiler_study": {
+    "tasks": 150,
+    "families": 30,
+    "repetitions_per_condition": 5,
+    "deterministic_unique_pairs": 150,
+    "full_hits": 136,
+    "full_pct": 90.67,
+    "name_hits": 100,
+    "name_pct": 66.67,
+    "diff_pp": 24.0,
+    "discordant_full_only": 36,
+    "discordant_name_only": 0,
+    "mcnemar_exact_two_sided_p": 2.9103830456733704e-11,
+    "family_bootstrap_95_ci_pp": [
+      15.54,
+      32.43
+    ],
+    "full_median_ms": 0.6993,
+    "name_median_ms": 0.5546,
+    "export_archives": 24,
+    "export_input_comparisons": 666,
+    "export_content_mismatches": 0
+  }
+}

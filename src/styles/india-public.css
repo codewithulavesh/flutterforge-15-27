@@ -24,7 +24,6 @@
 .india-flourish { width: 128px; height: 38px; margin: 0 auto 14px; color: #975028; }
 .india-hero-intro p { font-size: 12px; text-transform: uppercase; letter-spacing: .15em; }
 .lv-page .pl3-box { border: 1px solid #c9c2d1; border-radius: 20px; box-shadow: 0 12px 40px #51427612; }
-.lv-page .pl3-box:focus-within { border-color: #514276; box-shadow: 0 0 0 3px #51427620; }
 .lv-page .pl3-box textarea { resize: none; min-height: 82px; }
 .lv-page .pl3-submit { background: var(--india-indigo); color: #fff; border-radius: 999px; height: 42px; }
 .lv-page .pl3-chip { border-radius: 999px; background: #faf8f3c9; color: #514d60; }

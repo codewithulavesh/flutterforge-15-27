@@ -30,8 +30,8 @@ interface WorkspaceState {
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set) => ({
-  activeView: 'preview',
-  layoutMode: 'build',
+  activeView: 'code',
+  layoutMode: 'code',
   setLayoutMode: (layoutMode) => set((state) => ({ layoutMode, activeView: layoutMode === 'build' ? 'preview' : layoutMode === 'focus' ? state.activeView : 'code' })),
   bottomPanelOpen: false,
   bottomPanelTab: 'terminal',
@@ -66,5 +66,5 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   setPreviewDevice: (device) => set({ previewDevice: device }),
   setPreviewOrientation: (orientation) => set({ previewOrientation: orientation }),
   setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
-  resetWorkspace: () => set({ activeFile: null, openTabs: [], editorDrafts: {}, activeView: 'preview', layoutMode: 'build', bottomPanelOpen: false }),
+  resetWorkspace: () => set({ activeFile: null, openTabs: [], editorDrafts: {}, activeView: 'code', layoutMode: 'code', bottomPanelOpen: false }),
 }));

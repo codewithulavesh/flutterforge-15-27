@@ -1,4 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
+const python = vi.hoisted(() => vi.fn());
+vi.mock('./pythonEngineClient', async importOriginal => ({
+  ...(await importOriginal<typeof import('./pythonEngineClient')>()), pythonRequest: python,
+}));
 import { readEngineerEvents, engineerRequest, EngineerRequestError, executeEngineer } from './engineClient';
 vi.mock('../services/supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 describe('engine transport', () => {
@@ -15,29 +19,29 @@ describe('engine transport', () => {
     const events: unknown[] = []; await readEngineerEvents(stream, event => events.push(event));
     expect(events).toEqual([{ seq: 1, type: 'token', content: 'hello 🌍' }, { seq: 2, type: 'tool_end', ok: false }]);
   });
-  it('forwards image attachments in the normal engineer run request', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: 'Test request captured' }), { status: 400 }));
-    vi.stubGlobal('fetch', fetchMock);
+  it('forwards image attachments to the Python generation API', async () => {
+    python.mockReset().mockResolvedValueOnce({}).mockResolvedValueOnce({ revision: 'base', files: {} })
+      .mockRejectedValueOnce(new Error('Test request captured'));
     const images = ['data:image/png;base64,aGVsbG8='];
-    try {
-      await expect(executeEngineer('Use this layout', { projectId: 'p', projectName: 'Demo' }, { images })).rejects.toThrow('Test request captured');
-      expect(fetchMock).toHaveBeenCalledWith('/api/platform/engine/projects/p/run', expect.objectContaining({
-        body: JSON.stringify({ prompt: 'Use this layout', executionMode: 'build', files: [], images }),
-      }));
-    } finally { vi.unstubAllGlobals(); }
+    await expect(executeEngineer('Use this layout', { projectId: 'p', projectName: 'Demo' }, { images })).rejects.toThrow('Test request captured');
+    const [path, , init] = python.mock.calls[2];
+    expect(path).toBe('projects/p/generate');
+    expect(JSON.parse(init.body)).toMatchObject({ prompt: 'Use this layout', effort: 'fast', expected_revision: 'base',
+      images: [{ name: 'Reference 1', media_type: 'image/png', data: 'aGVsbG8=' }], require_approval: true,
+    });
   });
   it('keeps backend errors and HTTP status actionable', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { message: 'Execution is paused.' } }), { status: 409 })));
     try { await expect(engineerRequest('p', 'run', { prompt: 'hi' })).rejects.toEqual(new EngineerRequestError('Execution is paused.', 409)); }
     finally { vi.unstubAllGlobals(); }
   });
-  it('sends Chat mode without a writable initial file snapshot', async () => {
-    const request = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ error: 'captured' }), { status: 400 }));
-    vi.stubGlobal('fetch', request);
-    try {
-      await expect(executeEngineer('Explain', { projectId: 'p', projectName: 'Demo', files: [{ path: 'main.dart', content: 'stale' }] }, { executionMode: 'chat' })).rejects.toThrow('captured');
-      expect(JSON.parse(request.mock.calls[0][1].body as string)).toEqual({ prompt: 'Explain', executionMode: 'chat', files: [] });
-    } finally { vi.unstubAllGlobals(); }
+  it('sends Chat mode without uploading stale editor source', async () => {
+    python.mockReset().mockResolvedValueOnce({}).mockResolvedValueOnce({ revision: 'base', files: {} })
+      .mockRejectedValueOnce(new Error('captured'));
+    await expect(executeEngineer('Explain', { projectId: 'p', projectName: 'Demo', files: [{ path: 'main.dart', content: 'stale' }] }, { executionMode: 'chat' })).rejects.toThrow('captured');
+    expect(JSON.parse(python.mock.calls[0][2].body).files).toEqual({});
+    expect(python.mock.calls[2][0]).toBe('projects/p/chat');
+    expect(JSON.parse(python.mock.calls[2][2].body)).not.toHaveProperty('source');
   });
 
 });

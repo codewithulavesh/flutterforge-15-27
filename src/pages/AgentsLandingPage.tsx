@@ -1,3 +1,4 @@
+import { isSupabaseConfigured } from '@/services/supabase';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, Code2, Github, Globe2, Monitor, Plus } from 'lucide-react';
@@ -65,7 +66,7 @@ export function AgentsLandingPage() {
   const headerRef = useRef<HTMLElement>(null);
   const promptRef = useRef<HTMLInputElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
-  const workspaceHref = session ? '/dashboard' : '/signup';
+  const workspaceHref = session || !isSupabaseConfigured ? '/dashboard' : '/signup';
 
   useEffect(() => {
     const title = document.title;

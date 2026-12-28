@@ -1,0 +1,210 @@
+{
+  "case": {
+    "id": "sprout",
+    "name": "Sprout Water Tracker",
+    "brief": "Build Sprout, a polished responsive one-screen Flutter water tracker. Use Material 3, deep green, mint, a large progress ring, today's log and accessible labeled buttons. Local in-memory state, no external packages, no login or backend. Only pubspec.yaml, lib/main.dart and test/widget_test.dart. Include widget tests for adding and undoing. No questions.",
+    "checks": [
+      "Start with visible text 0 / 2000 ml.",
+      "Tap Add 250 ml to show 250 / 2000 ml and a log entry.",
+      "Tap Undo to restore 0 / 2000 ml and clear the entry.",
+      "Fit mobile and desktop without overflow."
+    ]
+  },
+  "elapsed_seconds": 231.27134179100176,
+  "generated": {
+    "revision": "d916fde627ea510c8c045a8abe1d5dacb1aae6d7c890173654b670cbdf6c77c0",
+    "steps": [
+      {
+        "name": "scaffold",
+        "exit_code": 0
+      },
+      {
+        "name": "pub get",
+        "exit_code": 0
+      },
+      {
+        "name": "format",
+        "exit_code": 0
+      },
+      {
+        "name": "analyze",
+        "exit_code": 0
+      },
+      {
+        "name": "test",
+        "exit_code": 0
+      },
+      {
+        "name": "service checks",
+        "exit_code": 0
+      },
+      {
+        "name": "build web",
+        "exit_code": 0
+      },
+      {
+        "name": "runtime health",
+        "exit_code": 0
+      }
+    ],
+    "duration_ms": 40901
+  },
+  "rebuilt": {
+    "revision": "9283d10c6d397a9dded5d298254df6b64585677de7465cd38f063770cf14d74b",
+    "steps": [
+      {
+        "name": "scaffold",
+        "exit_code": 0
+      },
+      {
+        "name": "pub get",
+        "exit_code": 0
+      },
+      {
+        "name": "format",
+        "exit_code": 0
+      },
+      {
+        "name": "analyze",
+        "exit_code": 0
+      },
+      {
+        "name": "test",
+        "exit_code": 0
+      },
+      {
+        "name": "service checks",
+        "exit_code": 0
+      },
+      {
+        "name": "build web",
+        "exit_code": 0
+      },
+      {
+        "name": "runtime health",
+        "exit_code": 0
+      }
+    ],
+    "duration_ms": 42592
+  },
+  "usage": [
+    {
+      "task": "product",
+      "provider": "nvidia",
+      "model": "qwen/qwen4-35b-a3b",
+      "input_tokens": 730,
+      "output_tokens": 630,
+      "cost": null,
+      "context_chars": 714,
+      "duration_ms": 8221,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "design",
+      "provider": "nvidia",
+      "model": "qwen/qwen4-35b-a3b",
+      "input_tokens": 1672,
+      "output_tokens": 770,
+      "cost": null,
+      "fallback": "invalid design output",
+      "context_chars": 3444,
+      "duration_ms": 15657,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "flutter.2",
+      "provider": "nvidia",
+      "model": "qwen/qwen4-35b-a3b",
+      "input_tokens": 2587,
+      "output_tokens": 1816,
+      "cost": null,
+      "context_chars": 6876,
+      "duration_ms": 27837,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "qa.1",
+      "provider": "nvidia",
+      "model": "qwen/qwen4-35b-a3b",
+      "input_tokens": 4449,
+      "output_tokens": 420,
+      "cost": null,
+      "context_chars": 14291,
+      "duration_ms": 4782,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "repair.1",
+      "provider": "nvidia",
+      "model": "qwen/qwen4-35b-a3b",
+      "input_tokens": 5362,
+      "output_tokens": 177,
+      "cost": null,
+      "context_chars": 16674,
+      "duration_ms": 2840,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "repair.2",
+      "provider": "nvidia",
+      "model": "qwen/qwen4-35b-a3b",
+      "input_tokens": 4200,
+      "output_tokens": 87,
+      "cost": null,
+      "context_chars": 13189,
+      "duration_ms": 2148,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "review.security.33405d49b620b71cee81ef4172a0acdcfc2b8172f158f73ca4fb2aea4e24c370",
+      "provider": "nvidia",
+      "model": "qwen/qwen4-35b-a3b",
+      "input_tokens": 7272,
+      "output_tokens": 105,
+      "cost": null,
+      "context_chars": 18639,
+      "duration_ms": 2130,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "review.performance.33405d49b620b71cee81ef4172a0acdcfc2b8172f158f73ca4fb2aea4e24c370",
+      "provider": "nvidia",
+      "model": "qwen/qwen4-35b-a3b",
+      "input_tokens": 7275,
+      "output_tokens": 353,
+      "cost": null,
+      "context_chars": 18642,
+      "duration_ms": 8757,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "release-notes",
+      "provider": "nvidia",
+      "model": "qwen/qwen4-35b-a3b",
+      "input_tokens": 1907,
+      "output_tokens": 390,
+      "cost": null,
+      "context_chars": 6141,
+      "duration_ms": 14538,
+      "attempts": 1,
+      "effort": "fast"
+    }
+  ],
+  "price": null,
+  "frontend_tests": 298,
+  "backend_tests": 122,
+  "skipped": "PostgreSQL integration, no disposable test database configured",
+  "javascript_bytes": {
+    "before": 27406212,
+    "after": 18680924
+  },
+  "source_zip_sha256": "82c9ba6f0af315d06c9aeb6d9f7b5ae2ec89bce7e665f4e6863a48fa92abbc05"
+}

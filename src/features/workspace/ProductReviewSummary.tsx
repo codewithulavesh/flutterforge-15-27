@@ -1,4 +1,4 @@
-import type { ProductReview } from '../../../server/platform/engine/productReview';
+import type { ProductReview } from '@/agent/workspaceContracts';
 export function ProductReviewSummary({ review }: { review: ProductReview }) {
   return <section className="product-review-summary" aria-label="Product delivery evidence">
     <header><strong>Product delivery evidence</strong><span title={review.sourceRevision}>Revision {review.sourceRevision.slice(0, 8)}</span></header>

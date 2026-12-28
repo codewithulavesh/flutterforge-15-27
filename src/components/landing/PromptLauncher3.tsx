@@ -78,6 +78,8 @@ export function PromptLauncher3({
           <label className="lv-sr-only" htmlFor="pl3-input">{label}</label>
           <textarea
             ref={textareaRef}
+            onPointerDown={event => { event.currentTarget.dataset.pointer = 'true'; }}
+            onBlur={event => { delete event.currentTarget.dataset.pointer; }}
             id="pl3-input"
             value={value}
             rows={2}

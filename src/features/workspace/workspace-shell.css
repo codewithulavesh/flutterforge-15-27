@@ -13,7 +13,7 @@
   --site-indigo: #072e33;
   --site-line: #e3e1d9;
   --site-line-strong: #cfccc1;
-  --site-display: var(--forge-body);
+  --site-display: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --site-serif: var(--forge-editorial);
   --site-saffron: #d9932e;
   --site-saffron-soft: #fbf1df;
@@ -24,15 +24,18 @@
   --site-night-muted: #8a979a;
   --site-body: var(--site-display);
 
-  --studio-canvas: var(--lv-frame);
-  --studio-surface: var(--lv-bg);
-  --studio-raised: #202020;
-  --studio-line: #353535;
-  --studio-text: var(--lv-fg);
-  --studio-muted: var(--lv-muted);
-  --studio-accent: var(--lv-accent);
-  --studio-accent-ink: var(--lv-ink);
-  --studio-radius: 16px;
+  /* Shared by the shell and the lazy-loaded Studio panels. */
+  --studio-canvas: var(--india-night);
+  --studio-surface: var(--india-night-surface);
+  --studio-raised: var(--india-night-raised);
+  --studio-card: #342e42;
+  --studio-line: var(--india-night-line);
+  --studio-text: var(--india-night-text);
+  --studio-muted: var(--india-night-muted);
+  --studio-accent: var(--india-saffron);
+  --studio-accent-ink: var(--india-ink);
+  --ff-error: #ffaba5;
+  --studio-radius: 14px;
   --ws-transition: 160ms ease;
   --ff-bg: var(--studio-canvas);
   --ff-surface: var(--studio-surface);
@@ -56,19 +59,21 @@
   --fb-orange: #cf8c44;
   font-family: var(--site-body);
   color: var(--studio-text);
-  background: var(--studio-canvas);
-  -webkit-font-smoothing: antialiased;
+  background: var(--studio-surface);
+  -webkit-font-smoothing: auto;
 }
 [data-theme='light'] .ff-workspace-studio.workspace-shell {
   color-scheme: light;
-  --studio-canvas: var(--site-paper);
-  --studio-surface: var(--site-white);
-  --studio-raised: #f1f2ed;
-  --studio-line: var(--site-line);
-  --studio-text: var(--lv-ink);
-  --studio-muted: var(--site-muted);
-  --studio-accent: #486520;
+  --studio-canvas: #e5e1eb;
+  --studio-surface: #f4f1ed;
+  --studio-raised: var(--india-lavender);
+  --studio-card: var(--india-surface);
+  --studio-line: #ccc5d2;
+  --studio-text: var(--india-ink);
+  --studio-muted: #534b61;
+  --studio-accent: var(--india-indigo);
   --studio-accent-ink: #ffffff;
+  --ff-error: #a32126;
 }
 .workspace-shell { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
 .workspace-shell :is(button, a, input, textarea, select, [tabindex]):focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 2px; }

@@ -1,3 +1,4 @@
+import { isSupabaseConfigured } from '@/services/supabase';
 import Navbar2 from '@/components/ui/navbar2';
 import { BrandLogo } from '@/components/BrandLogo';
 import { usePageReveal } from '@/hooks/usePageReveal';
@@ -28,7 +29,7 @@ export function ProductsPage() {
   const revealRef = usePageReveal();
   const session = useAuthStore(s => s.session);
   const reduced = useReducedMotion() ?? false;
-  const workspace = session ? '/dashboard' : '/signup';
+  const workspace = session || !isSupabaseConfigured ? '/dashboard' : '/signup';
 
   useEffect(() => {
     const prev = document.title;

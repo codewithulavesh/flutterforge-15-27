@@ -57,7 +57,9 @@ deploy/selfhost.env
 # Generated test / Dart tooling output
 coverage/
 **/.dart_tool/
+outputs/*/build/
 *.tsbuildinfo
+~$*
 
 # Keep intentionally recorded validation logs available for review
 !docs/evidence/**/*.log
@@ -89,3 +91,7 @@ paper/**/*.blg
 
 # Editor lock files
 *.folio-lock
+
+backend/.venv/
+backend/*.egg-info/
+backend/.pytest_cache/

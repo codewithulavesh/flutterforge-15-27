@@ -1,0 +1,8 @@
+{
+  "configured": true,
+  "provider_models": {
+    "default": "nvidia/nemotron-3.5-lightning:free"
+  },
+  "passed": false,
+  "error": "Model request for assistant failed."
+}

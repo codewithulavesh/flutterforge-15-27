@@ -1,0 +1,299 @@
+
+> flutterforge@0.3.0 check
+> npm run typecheck && npm run test:frontend && npm run build
+
+
+> flutterforge@0.3.0 typecheck
+> tsc --noEmit -p tsconfig.app.json
+
+
+> flutterforge@0.3.0 test:frontend
+> vitest run
+
+
+ RUN  v2.1.9 /Users/ulavayyak/Downloads/flutterforge 15-27
+
+(node:50270) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50267) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50266) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50271) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50265) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50269) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50268) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+stderr | src/pages/LimeLandingPage.test.tsx > Homepage > shows the new design at the canonical home URL when entering /
+You have Reduced Motion enabled on your device. Animations may not appear as expected.. For more information and steps for solving, visit https://motion.dev/troubleshooting/reduced-motion-disabled
+
+ ✓ src/features/workspace/RevisionHistory.test.tsx (5 tests) 858ms
+   ✓ RevisionHistory > renders revisions and restores via the inline confirm, then refreshes the list 386ms
+ ✓ src/components/landing/LimeCarousel.test.tsx (18 tests) 1095ms
+(node:50279) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/dashboard/sections/Sections.test.tsx (13 tests) 1547ms
+(node:50280) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/workspace/GenerationStudio.test.tsx (5 tests) 2422ms
+   ✓ GenerationStudio > compiles a brief and renders the app spec with entity and screen counts 1521ms
+   ✓ GenerationStudio > surfaces a failed fetch as human text with a retry action and does not crash 369ms
+(node:50283) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/workspace/PythonEngineWorkspace.test.tsx (4 tests) 761ms
+   ✓ Python engine Studio wiring > accepts logs only from its preview frame and persists them for repair 536ms
+(node:50285) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/preWriteValidator.test.ts (13 tests) 8ms
+ ✓ src/pages/LimeLandingPage.test.tsx (12 tests) 2950ms
+   ✓ Homepage > shows the new design at the canonical home URL when entering / 572ms
+   ✓ Homepage > starts a build from the hero prompt input 489ms
+   ✓ Homepage > carries a trimmed app idea into the workspace in navigation state and session storage 423ms
+   ✓ Homepage > still forwards the idea if browser storage is blocked 348ms
+   ✓ Homepage > sends signed-in builders to their dashboard instead of signup 350ms
+ ✓ src/agent/llmClient.test.ts (22 tests) 4064ms
+   ✓ callLLM — timeout > throws LLMTimeoutError when fetch never resolves (1s budget = clamp floor) 3014ms
+   ✓ callLLM — timeout > streaming path aborts the underlying request on timeout 1005ms
+ ✓ src/pages/AuthPages.test.tsx (8 tests) 1241ms
+   ✓ LoginPage > calls signIn on submit and navigates to dashboard on success 336ms
+   ✓ SignupPage > calls signUp and handles success confirmation 324ms
+(node:50287) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+stderr | src/pages/AgentsLandingPage.test.tsx > Agents landing page > keeps home and section destinations reachable from Agents navigation
+You have Reduced Motion enabled on your device. Animations may not appear as expected.. For more information and steps for solving, visit https://motion.dev/troubleshooting/reduced-motion-disabled
+
+(node:50288) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50290) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/chatAnswer.test.ts (6 tests) 34ms
+(node:50291) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50295) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/components/ui/sidebar.test.tsx (8 tests) 389ms
+ ✓ src/pages/WorkspacePage.test.tsx (8 tests) 576ms
+(node:50297) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/dashboard/DashboardSidebar.test.tsx (7 tests) 647ms
+(node:50300) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50299) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/workspace/VisualEditorInspector.test.tsx (5 tests) 332ms
+ ✓ src/features/workspace/EngineerPreviewPanel.test.tsx (3 tests) 667ms
+   ✓ changes device, orientation and zoom without reloading, then compiles the current source 392ms
+ ✓ src/agent/chatIntent.test.ts (8 tests) 12ms
+(node:50303) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/pages/AgentsLandingPage.test.tsx (7 tests) 2803ms
+   ✓ Agents landing page > keeps home and section destinations reachable from Agents navigation 487ms
+   ✓ Agents landing page > keeps home and section destinations reachable from Agents quick navigation 332ms
+   ✓ Agents landing page > moves a complete library prompt into the focused builder field 705ms
+   ✓ Agents landing page > keeps blank prompts from navigating and trims a valid brief 453ms
+   ✓ Agents landing page > opens the dashboard for an authenticated builder 371ms
+ ✓ src/stores/project.store.test.ts (3 tests) 120ms
+(node:50305) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50306) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50307) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/chatContext.test.ts (3 tests) 9ms
+(node:50311) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/engineClient.test.ts (6 tests) 20ms
+(node:50313) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/visualEditorClient.test.ts (4 tests) 12ms
+ ✓ src/features/workspace/chat/ChatTranscript.test.tsx (6 tests) 292ms
+(node:50315) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50317) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/workspace/chat/CodeBlock.test.tsx (5 tests) 218ms
+ ✓ src/features/dashboard/sections/ProjectsSection.test.tsx (5 tests) 2050ms
+   ✓ ProjectsSection create card > renders Create new app as the first card in the project grid 406ms
+   ✓ ProjectsSection create card > passes the edited starter brief to project setup 1385ms
+(node:50319) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50320) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/agent/chatHistory.test.ts (4 tests) 5ms
+ ✓ src/features/workspace/AIBuilderPanel.test.tsx (24 tests) 6760ms
+   ✓ AIBuilderPanel realtime chat > retries a failed plan through the planner even after switching modes 314ms
+   ✓ AIBuilderPanel realtime chat > renders chat tokens before the send request finishes 342ms
+   ✓ AIBuilderPanel realtime chat > sends Chat mode and keeps retries read-only after switching the composer to Build 511ms
+   ✓ AIBuilderPanel team builds > shows paid build evidence, refreshes the verified preview, then sends a simple edit through the single engineer 998ms
+   ✓ AIBuilderPanel team builds > reuses the request ID when retrying a submission with an unknown result 324ms
+   ✓ AIBuilderPanel retry and wizard handoff > never auto-starts a handoff over an existing conversation with files 461ms
+   ✓ AIBuilderPanel stop, keyboard and accessibility > shows Stop only while streaming, cancels the request and retains the partial reply 309ms
+   ✓ AIBuilderPanel stop, keyboard and accessibility > closes an open popover or dialog with Escape 316ms
+   ✓ AIBuilderPanel stop, keyboard and accessibility > keeps a touch keyboard newline in the draft until Send is tapped 697ms
+   ✓ AIBuilderPanel stop, keyboard and accessibility > gives every icon-only button an accessible name 414ms
+   ✓ Studio integration regressions > reconnects to a running engineer and sends direction and cancellation to the backend 453ms
+ ✓ src/components/landing/PromptLibrary.test.tsx (6 tests) 2515ms
+   ✓ Prompt library > copies the complete prompt and announces completion 753ms
+   ✓ Prompt library > restores keyboard focus after the clipboard fallback 692ms
+   ✓ Prompt library > keeps a matching illustrated film at the top of each section 367ms
+ ✓ src/features/workspace/EngineerControls.test.tsx (4 tests) 637ms
+(node:50324) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50323) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50326) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50330) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/utils/versionDiff.test.ts (4 tests) 24ms
+(node:50335) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/stores/workspace.store.test.ts (3 tests) 4ms
+ ✓ src/features/dashboard/CreateProjectWizard.test.tsx (2 tests) 819ms
+   ✓ CreateProjectWizard generation handoff > passes the project and initial prompt into workspace navigation 464ms
+   ✓ CreateProjectWizard generation handoff > shows create failures and unlocks the form for retry 354ms
+ ✓ src/features/workspace/EngineCheckpointHistory.test.tsx (2 tests) 378ms
+   ✓ waits for the accepted restore run before refreshing source and reporting completion 303ms
+(node:50341) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+stderr | src/components/ui/navbar2.test.tsx > opens a real product panel and restores keyboard focus on Escape
+You have Reduced Motion enabled on your device. Animations may not appear as expected.. For more information and steps for solving, visit https://motion.dev/troubleshooting/reduced-motion-disabled
+
+(node:50358) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/services/desktopWorkspace.test.ts (4 tests) 14ms
+ ✓ src/components/ui/navbar2.test.tsx (2 tests) 378ms
+ ✓ src/features/workspace/AgentCapabilities.test.tsx (3 tests) 700ms
+   ✓ project capabilities > imports and persists an enabled custom skill 387ms
+(node:50369) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50370) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/styles/india-theme.test.ts (10 tests) 8ms
+ ✓ src/features/workspace/ProjectConnectors.test.tsx (1 test) 388ms
+   ✓ syncs a repository and sends the saved revision on disconnect 387ms
+(node:50372) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/workspace/ProductPlan.test.tsx (1 test) 390ms
+   ✓ keeps a dirty draft paired to its original revision instead of silently overwriting newer edits 389ms
+(node:50375) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50378) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50376) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/workspace/ResizeHandle.test.tsx (2 tests) 105ms
+ ✓ src/features/workspace/GeneratorPanel.test.tsx (1 test) 300ms
+ ✓ src/components/DesktopUpdateButton.test.tsx (2 tests) 158ms
+(node:50386) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50396) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/utils/exportProject.test.ts (1 test) 52ms
+(node:50398) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/workspace/chat/groupRetryMessages.test.ts (2 tests) 4ms
+ ✓ src/components/ui/Dropdown.test.tsx (1 test) 267ms
+ ✓ src/features/workspace/BuildBreak.test.tsx (1 test) 168ms
+(node:50401) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/workspace/ProductReviewSummary.test.tsx (1 test) 19ms
+
+ Test Files  46 passed (46)
+      Tests  265 passed (265)
+   Start at  21:58:51
+   Duration  15.92s (transform 3.91s, setup 380ms, collect 20.75s, tests 37.22s, environment 28.49s, prepare 4.31s)
+
+
+> flutterforge@0.3.0 build
+> vite build
+
+vite v5.4.8 building for production...
+transforming...
+
+warn - The class `duration-[140ms]` is ambiguous and matches multiple utilities.
+warn - If this is content and not a class, replace it with `duration-&lsqb;140ms&rsqb;` to silence this warning.
+
+warn - The class `ease-[cubic-bezier(0.23,1,0.32,1)]` is ambiguous and matches multiple utilities.
+warn - If this is content and not a class, replace it with `ease-&lsqb;cubic-bezier(0.23,1,0.32,1)&rsqb;` to silence this warning.
+✓ 2982 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                 1.55 kB │ gzip:   0.55 kB
+dist/assets/editor.worker-DsNI5Ed1.js         304.22 kB
+dist/assets/ProductsPage-BR-JQ1hv.css           0.46 kB │ gzip:   0.23 kB
+dist/assets/AgentsLandingPage-D8F5ZlAA.css      2.42 kB │ gzip:   0.89 kB
+dist/assets/DashboardPage-wPg0gsPd.css          3.92 kB │ gzip:   1.04 kB
+dist/assets/WorkspacePage-6XAhozI5.css         44.00 kB │ gzip:   8.36 kB
+dist/assets/CodeEditor-B9hhWcpw.css            99.50 kB │ gzip:  14.40 kB
+dist/assets/index-DDkuO2aw.css                299.51 kB │ gzip:  57.48 kB
+dist/assets/landing-D6x7-V19.js                 0.04 kB │ gzip:   0.06 kB
+dist/assets/check-DkZfhRSL.js                   0.29 kB │ gzip:   0.24 kB
+dist/assets/circle-sbxtKJel.js                  0.29 kB │ gzip:   0.24 kB
+dist/assets/plus-CPkDH6Rt.js                    0.32 kB │ gzip:   0.25 kB
+dist/assets/arrow-right-CoCft6L5.js             0.33 kB │ gzip:   0.27 kB
+dist/assets/lock-Bj7WXdPs.js                    0.38 kB │ gzip:   0.29 kB
+dist/assets/code-xml-CbIuYIpZ.js                0.38 kB │ gzip:   0.28 kB
+dist/assets/mail-BWvXdwzQ.js                    0.38 kB │ gzip:   0.30 kB
+dist/assets/circle-alert-DZD9r2By.js            0.42 kB │ gzip:   0.29 kB
+dist/assets/eye-CMp21D36.js                     0.42 kB │ gzip:   0.30 kB
+dist/assets/wrench-CI-gqFjV.js                  0.43 kB │ gzip:   0.31 kB
+dist/assets/zap-t8XN8NUA.js                     0.43 kB │ gzip:   0.31 kB
+dist/assets/download-DKe1dtu-.js                0.43 kB │ gzip:   0.32 kB
+dist/assets/file-code-2-TMll_hY8.js             0.47 kB │ gzip:   0.32 kB
+dist/assets/users-RUOBmrI-.js                   0.47 kB │ gzip:   0.32 kB
+dist/assets/shield-check-DPhYP-e8.js            0.49 kB │ gzip:   0.35 kB
+dist/assets/refresh-cw-DNZCWOBl.js              0.49 kB │ gzip:   0.32 kB
+dist/assets/save-DsJtNA_O.js                    0.50 kB │ gzip:   0.33 kB
+dist/assets/layers-CRg5MeU7.js                  0.53 kB │ gzip:   0.34 kB
+dist/assets/Skeleton-Bl1LTGj0.js                0.66 kB │ gzip:   0.39 kB
+dist/assets/sparkles-BBBRtH1N.js                0.68 kB │ gzip:   0.40 kB
+dist/assets/wand-sparkles-CNmehHXw.js           0.68 kB │ gzip:   0.39 kB
+dist/assets/search-DZ0S-Q6S.js                  0.75 kB │ gzip:   0.38 kB
+dist/assets/Badge-BHYAng2s.js                   0.84 kB │ gzip:   0.40 kB
+dist/assets/ExportView-N9FWKnMy.js              0.85 kB │ gzip:   0.54 kB
+dist/assets/key-round-CVNLxSwA.js               0.89 kB │ gzip:   0.44 kB
+dist/assets/Input-DheMLGRz.js                   0.93 kB │ gzip:   0.52 kB
+dist/assets/life-buoy-Bnry0q4J.js               0.95 kB │ gzip:   0.43 kB
+dist/assets/folder-tree-BnWxFIQc.js             0.99 kB │ gzip:   0.43 kB
+dist/assets/trash-2-y5O5RP0s.js                 1.15 kB │ gzip:   0.47 kB
+dist/assets/Button-DOiuL_dW.js                  1.18 kB │ gzip:   0.60 kB
+dist/assets/time-Sg1_gKoq.js                    2.13 kB │ gzip:   1.06 kB
+dist/assets/DocumentationPage-DATztJo9.js       2.16 kB │ gzip:   1.01 kB
+dist/assets/WhatsNewPage-pJT-JNui.js            2.21 kB │ gzip:   1.09 kB
+dist/assets/ForgotPasswordPage-Bcjx_d8T.js      2.65 kB │ gzip:   1.15 kB
+dist/assets/SupportPage-DsapyUhF.js             2.68 kB │ gzip:   1.30 kB
+dist/assets/ResourcesPage-CMWKoRAa.js           2.82 kB │ gzip:   1.23 kB
+dist/assets/credits.store-B4TyLSaC.js           4.00 kB │ gzip:   1.80 kB
+dist/assets/CommandPalette-CLUBupfp.js          4.32 kB │ gzip:   2.00 kB
+dist/assets/VerifyEmailPage-Cscn-Sku.js         4.39 kB │ gzip:   1.85 kB
+dist/assets/LoginPage-CVFUoZOT.js               4.90 kB │ gzip:   2.14 kB
+dist/assets/AuthLayout-BY03PI5b.js              5.40 kB │ gzip:   2.41 kB
+dist/assets/SignupPage-CnJ0A3QO.js              6.35 kB │ gzip:   2.69 kB
+dist/assets/constants-BUBNOT5u.js               6.48 kB │ gzip:   2.56 kB
+dist/assets/LegalInfoPage-B8SzRoCO.js           6.83 kB │ gzip:   2.89 kB
+dist/assets/WorkspaceToolbar-CaGy3ZY2.js        6.85 kB │ gzip:   2.61 kB
+dist/assets/ProductsPage-D2o1_zhg.js            6.99 kB │ gzip:   2.66 kB
+dist/assets/VersionsView-Hey2kbpO.js            8.48 kB │ gzip:   2.88 kB
+dist/assets/index-B4ptFDsk.js                   9.69 kB │ gzip:   3.86 kB
+dist/assets/FileExplorer-DFo-ZBBJ.js           17.69 kB │ gzip:   5.33 kB
+dist/assets/lenis-9qxpAu3p.js                  19.94 kB │ gzip:   5.74 kB
+dist/assets/SettingsView-CcYgluMP.js           20.05 kB │ gzip:   6.12 kB
+dist/assets/LimeLandingPage-BFw4sDbB.js        33.52 kB │ gzip:  12.12 kB
+dist/assets/WorkspacePage-D2Ybkuo1.js          38.64 kB │ gzip:  12.78 kB
+dist/assets/AgentsLandingPage-4IJQE-Zv.js      57.35 kB │ gzip:  19.98 kB
+dist/assets/ThemeToggle-bQknFBGU.js            86.80 kB │ gzip:  29.75 kB
+dist/assets/DashboardPage-DeVcfxA7.js          93.46 kB │ gzip:  23.68 kB
+dist/assets/jszip.min-DqzmT51T.js              97.42 kB │ gzip:  30.15 kB
+dist/assets/exportProject-yprA9lJq.js         113.67 kB │ gzip:  30.80 kB
+dist/assets/index-DcRyMl1C.js                 508.67 kB │ gzip: 160.03 kB
+dist/assets/CodeEditor-CPJp7UNF.js          2,782.20 kB │ gzip: 724.62 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 7.35s

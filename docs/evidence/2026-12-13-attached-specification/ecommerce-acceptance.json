@@ -1,0 +1,7 @@
+{
+  "passed": false,
+  "started": 1797180404.027748,
+  "case": "ecommerce",
+  "error": "[Errno 1] Operation not permitted",
+  "finished": 1797180404.112173
+}

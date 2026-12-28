@@ -1,0 +1,74 @@
+# Run from the repository root with --env-file backend/.env.
+# FF_DATA_DIR must be an absolute HOST path: Docker bind mounts use host paths.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: flutterforge
+      POSTGRES_USER: flutterforge
+      POSTGRES_PASSWORD: ${FF_POSTGRES_PASSWORD:?Set FF_POSTGRES_PASSWORD}
+    volumes:
+      - metadata:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U flutterforge']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  crawler:
+    image: unclecode/crawl4ai:latest
+    environment:
+      CRAWL4AI_API_TOKEN: ${FF_CRAWL4AI_TOKEN:?Set FF_CRAWL4AI_TOKEN}
+    ports: ['127.0.0.1:11235:11235']
+    shm_size: 1gb
+    restart: unless-stopped
+  api:
+    build:
+      context: ../..
+      dockerfile: backend/deploy/api.Dockerfile
+    env_file: ../.env
+    environment:
+      FF_DATA_DIR: ${FF_DATA_DIR:?Set an absolute FF_DATA_DIR}
+      FF_DATABASE_URL: postgresql://flutterforge:${FF_POSTGRES_PASSWORD}@postgres/flutterforge
+    volumes:
+      - ${FF_DATA_DIR}:${FF_DATA_DIR}
+    ports: ['127.0.0.1:8787:8787']
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+  worker:
+    build:
+      context: ../..
+      dockerfile: backend/deploy/worker.Dockerfile
+    env_file: ../.env
+    environment:
+      FF_DATA_DIR: ${FF_DATA_DIR}
+      FF_DATABASE_URL: postgresql://flutterforge:${FF_POSTGRES_PASSWORD}@postgres/flutterforge
+      FF_CRAWL4AI_URL: http://crawler:11235
+      FF_CRAWL4AI_TOKEN: ${FF_CRAWL4AI_TOKEN:?Set FF_CRAWL4AI_TOKEN}
+    volumes:
+      - ${FF_DATA_DIR}:${FF_DATA_DIR}
+      - ${FF_DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+    group_add: ["${FF_DOCKER_GID:-0}"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      crawler:
+        condition: service_started
+    restart: unless-stopped
+  preview:
+    build:
+      context: ../..
+      dockerfile: backend/deploy/api.Dockerfile
+    environment:
+      FF_DATA_DIR: ${FF_DATA_DIR}
+      FF_STUDIO_ORIGINS: ${FF_STUDIO_ORIGINS}
+      FF_PREVIEW_ORIGIN: ${FF_PREVIEW_ORIGIN}
+    volumes:
+      - ${FF_DATA_DIR}:${FF_DATA_DIR}:ro
+    ports: ['127.0.0.1:8788:8788']
+    command: [uvicorn, flutterforge.preview:app, --host, 0.0.0.0, --port, '8788']
+    restart: unless-stopped
+volumes:
+  metadata:

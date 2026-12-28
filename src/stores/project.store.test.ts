@@ -67,3 +67,27 @@ it('retries an unanswered failed request without saving another identical user m
     expect(useProjectStore.getState().messages.at(-1)?.content).toBe('Ready');
   } finally { useProjectStore.setState(initial); }
 });
+
+it('creates, edits, versions, and reloads a Flutter project using browser storage alone', async () => {
+  const initial = useProjectStore.getInitialState();
+  const store = () => useProjectStore.getState();
+  const key = 'flutterforge:browser-projects';
+  const previous = localStorage.getItem(key);
+  localStorage.removeItem(key);
+  try {
+    const project = await store().createProject({ name: 'Offline storefront', description: '', template: 'blank' });
+    expect(project).toBeTruthy();
+    await store().loadProject(project!.id);
+    expect(store().files.some(file => file.path === 'pubspec.yaml')).toBe(true);
+    expect(await store().saveFile(project!.id, 'lib/main.dart', '// saved in browser')).toBe(true);
+    expect(await store().autoCheckpoint(project!.id, 'Edit source', 'Local test')).toBe(true);
+    store().clearCurrent();
+    await store().loadProject(project!.id);
+    expect(store().files.find(file => file.path === 'lib/main.dart')?.content).toBe('// saved in browser');
+    expect(store().versions[0].label).toBe('Edit source');
+  } finally {
+    useProjectStore.setState(initial);
+    if (previous === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, previous);
+  }
+});

@@ -1,0 +1,31 @@
+[
+  {
+    "config": "A_no_ownership_isolation",
+    "trials": 5,
+    "manifest_integrity_preserved": 0,
+    "build_verified": 0,
+    "note": "Without ownership fencing, 5/5 unowned pubspec.yaml edits mutated shared manifest."
+  },
+  {
+    "config": "B_multi_agent_no_repair",
+    "trials": 5,
+    "manifest_integrity_preserved": 5,
+    "build_verified": 0,
+    "note": "Validate-only / repair-disabled mode fails 5/5 when initial analyzer diagnostic occurs."
+  },
+  {
+    "config": "C_full_agentic_harness",
+    "trials": 5,
+    "manifest_integrity_preserved": 5,
+    "build_verified": 5,
+    "repaired_on_retry": 5,
+    "note": "Strict ownership blocks bad edits while bounded repair recovers 5/5 transient analyzer failures."
+  },
+  {
+    "config": "D_checkpoint_approval_recovery",
+    "trials": 5,
+    "manifest_integrity_preserved": 5,
+    "build_verified": 5,
+    "note": "5/5 jobs paused at human approval gate and resumed cleanly across Store reopen without re-running planning."
+  }
+]

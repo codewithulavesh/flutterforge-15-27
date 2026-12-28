@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { InlineCitation } from "@/components/ui/inline-citation";
 import {
   ChevronDown,
   ChevronRight,
   Search,
   Terminal,
   Globe,
-  ExternalLink,
   Brain,
   FileText,
   FileDiff as FileDiffIcon,
@@ -1425,17 +1425,14 @@ function TracePillRow({
           {node.sources && node.sources.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 py-1">
               {node.sources.map((src, i) => (
-                <a
+                <InlineCitation
                   key={i}
-                  href={src.url && /^https?:\/\//i.test(src.url) ? src.url : undefined}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-background px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-border hover:text-foreground"
-                >
-                  <Globe className="size-2.5 opacity-70" aria-hidden="true" />
-                  <span>{src.name}</span>
-                  <ExternalLink className="size-2.5 opacity-50" aria-hidden="true" />
-                </a>
+                  source={
+                    src.url && /^https?:\/\//i.test(src.url)
+                      ? { kind: "web", title: src.name, url: src.url }
+                      : { kind: "file", path: src.name }
+                  }
+                />
               ))}
             </div>
           )}

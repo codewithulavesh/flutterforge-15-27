@@ -1,44 +1,75 @@
-import { useCallback, useEffect, useRef } from 'react';
-import Editor, { loader, type BeforeMount, type OnMount } from '@monaco-editor/react';
-// Core editor API only — full 'monaco-editor' would pull every language and
-// feature (~5 MB). Dart has no built-in Monaco language anyway; tokenization
-// happens as plaintext/generic, same as before.
-import * as monaco from 'monaco-editor/editor/editor.api';
-import editorWorker from 'monaco-editor/editor/editor.worker?worker';
-import { FileCode2, X, Save } from 'lucide-react';
-import { useProjectStore } from '@/stores/project.store';
-import { useWorkspaceStore } from '@/stores/workspace.store';
-import { toast } from '@/components/ui/toast-events';
-import { Skeleton, SkeletonLines } from '@/components/ui/Skeleton';
-import { useThemeStore } from '@/stores/theme.store';
-import { cn } from '@/utils/cn';
+import {useCallback,useEffect,useRef,useState} from 'react'
+import Editor,{loader,type OnMount} from '@monaco-editor/react'
+import * as monaco from 'monaco-editor/editor/editor.api'
+import editorWorker from './editor.worker.ts?worker'
+import tsWorker from './ts.worker.ts?worker'
+import jsonWorker from './json.worker.ts?worker'
+import 'monaco-editor/language/typescript/monaco.contribution.js'
+import 'monaco-editor/language/json/monaco.contribution.js'
+import {Save,X,Search,ChevronRight} from 'lucide-react'
+import {useProjectStore} from '@/stores/project.store'
+import {useWorkspaceStore} from '@/stores/workspace.store'
+import {toast} from '@/components/ui/toast-events'
+import {language,FileIcon} from './ideFiles'
+import type {Issue} from './diagnostics'
+import 'monaco-editor/languages/definitions/dart/register.js';
+import 'monaco-editor/languages/definitions/typescript/register.js';
+import 'monaco-editor/languages/definitions/javascript/register.js';
+import 'monaco-editor/languages/definitions/python/register.js';
+import 'monaco-editor/languages/definitions/markdown/register.js';
+import 'monaco-editor/languages/definitions/yaml/register.js';
+import 'monaco-editor/languages/definitions/css/register.js';
+import 'monaco-editor/languages/definitions/html/register.js';
+import 'monaco-editor/languages/definitions/sql/register.js';
+import 'monaco-editor/languages/definitions/shell/register.js';
+import 'monaco-editor/languages/definitions/xml/register.js';
+import 'monaco-editor/languages/definitions/kotlin/register.js';
+import 'monaco-editor/languages/definitions/swift/register.js';
+import 'monaco-editor/languages/definitions/java/register.js';
+import 'monaco-editor/editor/contrib/bracketMatching/browser/bracketMatching.js';
+import 'monaco-editor/editor/contrib/comment/browser/comment.js';
+import 'monaco-editor/editor/contrib/folding/browser/folding.js';
+import 'monaco-editor/editor/contrib/gotoError/browser/gotoError.js';
+import 'monaco-editor/editor/contrib/hover/browser/hoverContribution.js';
+import 'monaco-editor/editor/contrib/indentation/browser/indentation.js';
+import 'monaco-editor/editor/contrib/multicursor/browser/multicursor.js';
+import 'monaco-editor/editor/contrib/snippet/browser/snippetController2.js';
+import 'monaco-editor/editor/contrib/tokenization/browser/tokenization.js';
+import 'monaco-editor/editor/contrib/wordOperations/browser/wordOperations.js';
+import 'monaco-editor/editor/browser/coreCommands.js';
+import 'monaco-editor/editor/contrib/find/browser/findController.js';
+import 'monaco-editor/editor/contrib/gotoError/browser/markerSelectionStatus.js';
+import 'monaco-editor/editor/contrib/suggest/browser/suggestController.js';
 
-/**
- * Bundle Monaco from node_modules instead of loading it from the jsdelivr
- * CDN at runtime. Without this the Code view is dead in offline/packaged
- * desktop builds and leaks usage to a third party. The editor worker is
- * enough for basic editing; unknown languages fall back to it gracefully.
- */
-self.MonacoEnvironment = {
-  getWorker: () => new editorWorker(),
-};
-loader.config({ monaco });
+self.MonacoEnvironment={getWorker:(_,label)=>label==='typescript'||label==='javascript'?new tsWorker():label==='json'?new jsonWorker():new editorWorker()}
+loader.config({monaco})
+    monaco.editor.defineTheme('flutterforge-dark', {
+      base: 'vs-dark',
+      inherit: true,
+      rules: [
+        { token: 'keyword', foreground: 'dba4ff' },
+        { token: 'type.identifier', foreground: '4ec9b0' },
+        { token: 'string', foreground: 'efb790' },
+        { token: 'number', foreground: 'b5cea8' },
+        { token: 'comment', foreground: '92a58d' },
+        { token: 'annotation', foreground: '9cdcfe' },
+        { token: 'operators', foreground: 'd4d4d4' },
+      ],
+      colors: {
+        'editor.background': '#15171b',
+        'editor.foreground': '#d4d4d4',
+        'editorLineNumber.foreground': '#8a95a3',
+        'editorLineNumber.activeForeground': '#a1a1aa',
+        'editor.selectionBackground': '#264f7840',
+        'editor.lineHighlightBackground': '#ffffff08',
+        'editorCursor.foreground': '#bbebaa',
+        'editorIndentGuide.background': '#27272a',
+      },
+    });
 
-/** Shown while the Monaco shards download and the editor initialises. */
-function EditorLoadingFallback() {
-  return (
-    <div aria-label="Loading editor" className="flex h-full w-full flex-col gap-4 bg-[var(--studio-surface)] p-4">
-      <div className="flex items-center gap-2">
-        <Skeleton className="h-4 w-44 bg-white/[0.05]" rounded="full" />
-        <Skeleton className="h-4 w-20 bg-white/[0.05]" rounded="full" />
-      </div>
-      <SkeletonLines className="mt-1" count={10} />
-    </div>
-  );
-}
 
-export function CodeEditor() {
-  const theme = useThemeStore(state => state.theme);
+
+export function CodeEditor({light,minimap,issues,jump,report,cursor}:{light:boolean;minimap:boolean;issues:Issue[];jump?:Issue;report:(path:string,items:Issue[])=>void;cursor:(text:string)=>void}){
   const { files, currentProject, saveFile } = useProjectStore();
   const { openTabs, activeFile, closeTab, openFile } = useWorkspaceStore();
   const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
@@ -48,8 +79,6 @@ export function CodeEditor() {
   const draftsRef = useRef(drafts);
   draftsRef.current = drafts;
   const activeContent = activeFile ? drafts[activeFile] ?? currentFile?.content ?? '' : '';
-  const isBufferEmpty = Boolean(activeFile && currentFile && activeContent.length === 0);
-
   const updateDraft = useCallback((path: string, content: string) => {
     const nextDrafts = { ...draftsRef.current, [path]: content };
     draftsRef.current = nextDrafts;
@@ -64,71 +93,6 @@ export function CodeEditor() {
     setDrafts(nextDrafts);
   }, [setDrafts]);
 
-  const handleBeforeMount: BeforeMount = (monaco) => {
-    monaco.languages.register({ id: 'dart' });
-    monaco.languages.setMonarchTokensProvider('dart', {
-      tokenizer: {
-        root: [
-          [/@\w+/, 'annotation'],
-          [/[A-Z]\w+/, 'type.identifier'],
-          [/import|class|extends|implements|with|return|if|else|for|while|switch|case|break|continue|void|var|final|const|static|late|required|async|await|Future|Stream|Widget|BuildContext|StatelessWidget|StatefulWidget|State|override|get|set|new|try|catch|finally|throw|enum|typedef|abstract|factory|mixin/, 'keyword'],
-          [/true|false|null|this|super/, 'keyword'],
-          [/[{}()[\]]/, '@brackets'],
-          [/[<>=!+\-*/%&|^~?:]/, 'operators'],
-          [/\/\/.*$/, 'comment'],
-          [/\/\*/, 'comment', '@comment'],
-          [/"([^"\\]|\\.)*$/, 'string.invalid'],
-          [/"/, 'string', '@string'],
-          [/'/, 'string', '@string_single'],
-          [/\d+\.?\d*/, 'number'],
-        ],
-        comment: [
-          [/\*\//, 'comment', '@pop'],
-          [/[^*]+/, 'comment'],
-          [/\*/, 'comment'],
-        ],
-        string: [
-          [/[^\\"]+/, 'string'],
-          [/\\./, 'string.escape'],
-          [/"/, 'string', '@pop'],
-        ],
-        string_single: [
-          [/[^\\']+/, 'string'],
-          [/\\./, 'string.escape'],
-          [/'/, 'string', '@pop'],
-        ],
-      },
-    });
-
-    monaco.editor.defineTheme('flutterforge-dark', {
-      base: 'vs-dark',
-      inherit: true,
-      rules: [
-        { token: 'keyword', foreground: 'c586c0' },
-        { token: 'type.identifier', foreground: '4ec9b0' },
-        { token: 'string', foreground: 'ce9178' },
-        { token: 'number', foreground: 'b5cea8' },
-        { token: 'comment', foreground: '6a9955' },
-        { token: 'annotation', foreground: '9cdcfe' },
-        { token: 'operators', foreground: 'd4d4d4' },
-      ],
-      colors: {
-        'editor.background': '#15191f',
-        'editor.foreground': '#d4d4d4',
-        'editorLineNumber.foreground': '#8a95a3',
-        'editorLineNumber.activeForeground': '#a1a1aa',
-        'editor.selectionBackground': '#264f7840',
-        'editor.lineHighlightBackground': '#ffffff08',
-        'editorCursor.foreground': '#bbebaa',
-        'editorIndentGuide.background': '#27272a',
-      },
-    });
-  };
-
-  const handleMount: OnMount = (editor) => {
-    editorRef.current = editor;
-  };
-
   const handleSave = useCallback(async () => {
     if (!currentProject || !activeFile || !editorRef.current) return;
     const content = draftsRef.current[activeFile] ?? editorRef.current.getValue();
@@ -136,34 +100,23 @@ export function CodeEditor() {
       clearDraft(activeFile, content);
       return;
     }
-    const saved = await saveFile(currentProject.id, activeFile, content);
-    clearDraft(activeFile, content);
-    if (saved) {
+    try {
+      if (!await saveFile(currentProject.id, activeFile, content)) {
+        toast('error', 'Could not save the file. Your draft is still open.');
+        return;
+      }
+      clearDraft(activeFile, content);
       toast('success', 'File saved');
-      void useProjectStore.getState().autoCheckpoint(
-        currentProject.id,
-        `Edit: ${activeFile}`,
-        'Manual editor save',
-      );
-    } else {
-      toast('warning', 'Saved locally only — backend unavailable, changes may not persist.');
+      void useProjectStore.getState().autoCheckpoint(currentProject.id, `Edit: ${activeFile}`, 'Manual editor save');
+    } catch {
+      toast('error', 'Could not save the file. Your draft is still open.');
     }
   }, [currentProject, activeFile, currentFile?.content, saveFile, clearDraft]);
 
   useEffect(() => {
     const onSave = () => { void handleSave(); };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
-        event.preventDefault();
-        void handleSave();
-      }
-    };
     window.addEventListener('ff:save-file', onSave);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('ff:save-file', onSave);
-      window.removeEventListener('keydown', onKeyDown);
-    };
+    return () => window.removeEventListener('ff:save-file', onSave);
   }, [handleSave]);
 
   const isDirty = (path: string) => {
@@ -178,139 +131,38 @@ export function CodeEditor() {
     if (draft !== undefined) clearDraft(path, draft);
   };
 
-  return (
-    <div className="flex flex-col h-full bg-[var(--studio-surface)]">
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--studio-line)] bg-[var(--studio-raised)] px-3 py-2 shrink-0">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="shrink-0 rounded-full border border-[var(--studio-line)] bg-[var(--studio-raised)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--studio-muted)]">
-            Editor
-          </div>
-          {!activeFile && (
-            <span className="shrink-0 rounded-full border border-[var(--studio-line)] px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--studio-muted)]">
-              Ready to edit
-            </span>
-          )}
-          {activeFile && (
-            <div className="min-w-0 overflow-hidden">
-              <div className="truncate text-[11.5px] font-semibold text-[var(--studio-text)]">{activeFile}</div>
-              <div className={cn('mt-0.5 font-mono text-[11px] uppercase tracking-[0.04em]', activeFile && isDirty(activeFile) ? 'text-[var(--fb-orange)]' : 'text-[var(--fb-dim)]')}>
-                {currentFile ? (isDirty(activeFile) ? 'Unsaved changes' : 'Saved') : 'No file selected'}
-              </div>
-            </div>
-          )}
-        </div>
-        {activeFile && (
-          <div className="flex shrink-0 items-center gap-2">
-            {isBufferEmpty && (
-              <span className="rounded-full border border-[var(--studio-line)] px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--studio-muted)]">
-                Empty file
-              </span>
-            )}
-            <button
-              onClick={handleSave}
-              disabled={!isDirty(activeFile)}
-              title="Save file (Cmd/Ctrl+S)"
-              className="flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--studio-line)] bg-[var(--studio-raised)] px-3 py-1.5 text-[11px] font-semibold text-[var(--studio-muted)] transition-colors hover:border-[var(--studio-accent)] hover:text-[var(--studio-accent)] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <Save size={12} />
-              Save
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Open file tabs */}
-      <div className="flex items-stretch border-b border-[var(--studio-line)] bg-[rgba(248,255,248,0.02)] shrink-0">
-        <div role="tablist" aria-label="Open files" className="flex items-center flex-1 min-w-0 overflow-x-auto ff-scrollbar">
-          {openTabs.length === 0 && (
-            <div className="px-4 py-2 font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--fb-dim)]">No files open</div>
-          )}
-          {openTabs.map((path) => (
-            <div
-              key={path}
-              role="tab"
-              aria-selected={activeFile === path}
-              tabIndex={0}
-              onKeyDown={event => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openFile(path); } }}
-              onClick={() => openFile(path)}
-              className={cn(
-                'flex items-center gap-2 px-3 py-2 text-xs cursor-pointer border-r border-[var(--fb-line)] transition-colors group',
-                activeFile === path
-                  ? 'bg-[var(--fb-card)] font-semibold text-[var(--fb-ink)] shadow-[inset_0_-2px_0_var(--fb-ink)]'
-                  : 'text-[var(--fb-dim)] hover:bg-[var(--fb-soft)] hover:text-[var(--fb-ink)]'
-              )}
-            >
-              <span className="truncate max-w-[160px]">{path.split('/').pop()}</span>
-              {isDirty(path) && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fb-orange)]" title="Unsaved changes" />}
-              <button
-                onClick={(e) => { e.stopPropagation(); handleCloseTab(path); }}
-                aria-label={`Close ${path}`}
-                className="opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-[var(--fb-ink)] transition-opacity"
-              >
-                <X size={12} />
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Editor */}
-      <div className="relative flex-1 overflow-hidden">
-        {activeFile && currentFile ? (
-          <>
-            <Editor
-              height="100%"
-              path={activeFile}
-              defaultLanguage="dart"
-              theme={theme === 'dark' ? 'flutterforge-dark' : 'light'}
-              loading={<EditorLoadingFallback />}
-              value={activeContent}
-              beforeMount={handleBeforeMount}
-              onMount={handleMount}
-              onChange={(value: string | undefined) => {
-                if (activeFile) updateDraft(activeFile, value ?? '');
-              }}
-              options={{
-                fontSize: 13,
-                fontFamily: 'Menlo, Monaco, "Courier New", monospace',
-                lineHeight: 20,
-                minimap: { enabled: false },
-                scrollBeyondLastLine: false,
-                padding: { top: 12, bottom: 12 },
-                smoothScrolling: true,
-                cursorBlinking: 'smooth',
-                renderLineHighlight: 'all',
-                fontLigatures: true,
-                tabSize: 2,
-                wordWrap: 'on',
-                automaticLayout: true,
-              }}
-            />
-            {isBufferEmpty && (
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-                <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--studio-muted)]">
-                  Ready to edit
-                </span>
-                <p className="mt-3 text-[13px] font-semibold text-[var(--studio-text)]">This file is empty</p>
-                <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--studio-muted)]">
-                  Start typing to fill it
-                </p>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-            <span className="mb-4 rounded-full border border-[var(--fb-line)] bg-[var(--fb-card)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--fb-dim)]">
-              Ready to edit
-            </span>
-            <div className="mb-4 flex size-14 items-center justify-center rounded-[18px] border border-[var(--fb-line)] bg-[var(--fb-card)]">
-              <FileCode2 size={24} className="text-[var(--fb-ink)]" />
-            </div>
-            <p className="text-[20px] font-medium tracking-[-0.03em] leading-[1.1] text-[var(--fb-ink)]">Open a file</p>
-            <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--fb-dim)]">Select one from the explorer</p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+const [instance,mount]=useState<monaco.editor.IStandaloneCodeEditor>()
+const modelPath='file:///'+currentProject?.id+'/'+activeFile
+useEffect(()=>{
+ const model=instance?.getModel()
+ if(!model||!activeFile)return
+ monaco.editor.setModelMarkers(model,'studio',issues.filter(i=>i.path===activeFile).map(i=>({
+ message:i.message,startLineNumber:i.line,startColumn:i.column,endLineNumber:i.line,endColumn:i.column+1,
+ severity:i.severity==='error'?monaco.MarkerSeverity.Error:i.severity==='warning'?monaco.MarkerSeverity.Warning:monaco.MarkerSeverity.Info
+ })))
+},[issues,activeFile,instance])
+useEffect(()=>{
+ if(instance&&jump&&jump.path===activeFile){
+ const pos={lineNumber:jump.line,column:jump.column}
+ instance.setPosition(pos);instance.revealPositionInCenter(pos);instance.focus()
+ }
+},[jump,instance,activeFile])
+useEffect(()=>{
+ return ()=>{for(const model of monaco.editor.getModels())if(model.uri.path.startsWith('/'+currentProject?.id+'/'))model.dispose()}
+},[currentProject?.id])
+if(!activeFile||!currentFile)return null
+return <>
+<div className="ide-tabs" role="tablist" aria-label="Open files">{openTabs.map(path=><div key={path} data-active={activeFile===path} ref={node=>{if(node&&path===activeFile&&node.scrollIntoView)node.scrollIntoView({block:'nearest',inline:'nearest'})}}>
+<button role="tab" aria-selected={activeFile===path} title={path} onClick={()=>openFile(path)}><FileIcon path={path}/>{path.split('/').pop()}{isDirty(path)&&<b title="Unsaved changes">●</b>}</button>
+<button aria-label={'Close '+path} onClick={()=>{handleCloseTab(path);if(path!==activeFile&&!isDirty(path))monaco.editor.getModel(monaco.Uri.parse('file:///'+currentProject?.id+'/'+path))?.dispose()}}><X/></button></div>)}</div>
+<div className="ide-crumb"><div>{activeFile.split('/').map((s,i)=><span key={i}><ChevronRight size={13}/>{s}</span>)}</div>
+<button title="Find and replace" onClick={()=>instance?.getAction('editor.action.startFindReplaceAction')?.run()}><Search/></button>
+<button title="Save file (Ctrl/⌘ S)" disabled={!isDirty(activeFile)} onClick={handleSave}><Save/>Save</button></div>
+<div className="ide-buffer"><Editor path={modelPath} language={language(activeFile)} value={activeContent}
+ theme={light?'vs':'flutterforge-dark'} loading="Loading editor…"
+ onMount={editor=>{editorRef.current=editor;mount(editor);editor.onDidChangeCursorPosition(({position:p})=>cursor('Ln '+p.lineNumber+', Col '+p.column));editor.addCommand(monaco.KeyMod.CtrlCmd|monaco.KeyCode.KeyS,()=>window.dispatchEvent(new Event('ff:save-file')))}}
+ onChange={value=>updateDraft(activeFile,value??'')}
+ onValidate={markers=>report(activeFile,markers.filter(m=>m.owner!=='studio'&&m.severity>=monaco.MarkerSeverity.Info).map(m=>({path:activeFile,message:m.message,line:m.startLineNumber,column:m.startColumn,severity:m.severity===8?'error':m.severity===4?'warning':'info'})))}
+ options={{automaticLayout:true,lineNumbersMinChars:3,folding:true,autoIndent:'full',matchBrackets:'always',fontSize:13.5,lineHeight:22,fontFamily:'Menlo, Monaco, monospace',minimap:{enabled:minimap},padding:{top:12},scrollBeyondLastLine:false,tabSize:2,wordWrap:'on',smoothScrolling:true,bracketPairColorization:{enabled:true}}}/></div>
+</>
 }

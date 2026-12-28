@@ -1,3 +1,4 @@
+import { readBrowserProject } from '../services/browserProjects';
 import type { Project, ProjectFile } from '../types';
 import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { generateFlutterProjectFiles, DEFAULT_THEME } from './flutterTemplates';
@@ -235,16 +236,14 @@ export async function downloadProjectZip(project: Project, files: ProjectFile[])
  * Throws on failure so callers can toast the real error.
  */
 export async function downloadProjectById(project: Project): Promise<BuiltZip> {
-  let files: ProjectFile[] = [];
-  if (isSupabaseConfigured) {
-    const { data } = await supabase
-      .from('project_files')
-      .select('*')
-      .eq('project_id', project.id)
-      .order('path', { ascending: true });
-    files = (data as ProjectFile[]) ?? [];
-  }
-  return downloadProjectZip(project, files);
+  if (!isSupabaseConfigured) return downloadProjectZip(project, readBrowserProject(project.id)?.files ?? []);
+  const { data, error } = await supabase
+    .from('project_files')
+    .select('*')
+    .eq('project_id', project.id)
+    .order('path', { ascending: true });
+  if (error) throw new Error(error.message);
+  return downloadProjectZip(project, (data as ProjectFile[]) ?? []);
 }
 
 /** Human-readable byte size for export confirmations. */

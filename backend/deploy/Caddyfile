@@ -1,0 +1,14 @@
+# Replace all example hostnames and publish matching FF_* and VITE_* origins.
+studio.example.com {
+    root * /srv/flutterforge/dist
+    try_files {path} /index.html
+    file_server
+}
+api.example.com {
+    reverse_proxy 127.0.0.1:8787 {
+        flush_interval -1
+    }
+}
+preview.example.com {
+    reverse_proxy 127.0.0.1:8788
+}

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
 import { snapshotDiff, type SnapshotDiff } from '@/utils/versionDiff';
+import { EngineConversationHistory } from './EngineConversationHistory';
 import type { ProjectVersion } from '@/types';
 
 const STATUS_LABEL: Record<'added' | 'removed' | 'modified', string> = {
@@ -80,6 +81,8 @@ export function VersionsView() {
           </div>
           <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New Checkpoint</Button>
         </div>
+
+        <EngineConversationHistory />
 
         {versions.length === 0 ? (
           <div className="ff-card p-8 text-center">

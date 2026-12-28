@@ -3,8 +3,6 @@ import { Circle, Download, Eye, FolderOpen, Hammer, Package, Search, Sparkles, S
 import { useWorkspaceStore } from '@/stores/workspace.store';
 import { COMMAND_PALETTE_COMMANDS } from '@/utils/constants';
 import { toast } from '@/components/ui/toast-events';
-import { useProjectStore } from '@/stores/project.store';
-import { usePreviewStore } from '@/stores/preview.store';
 import { cn } from '@/utils/cn';
 
 const COMMAND_ICONS: Record<string, LucideIcon> = {
@@ -54,24 +52,9 @@ export function CommandPalette() {
       case 'open-terminal':
         setActiveView('terminal');
         break;
-      case 'build-preview': {
-        const { currentProject, files } = useProjectStore.getState();
-        if (!currentProject) {
-          toast('error', 'Open a project first.');
-          break;
-        }
-        try {
-          await usePreviewStore.getState().build(
-            currentProject.id,
-            files.filter((file) => !file.is_directory).map((file) => ({ path: file.path, content: file.content })),
-          );
-          setActiveView('preview');
-          toast('success', 'Preview build started.');
-        } catch (error) {
-          toast('error', error instanceof Error ? error.message : 'Preview build failed to start.');
-        }
+      case 'build-preview':
+        toast('info', 'Export the source to build it with your local Flutter SDK.');
         break;
-      }
       case 'add-dependency':
         setActiveView('dependencies');
         break;

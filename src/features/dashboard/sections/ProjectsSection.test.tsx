@@ -101,6 +101,15 @@ describe('ProjectsSection create card', () => {
     expect(headings[2]).toHaveTextContent('ShopFlow');
   });
 
+  it('pins the imported Sprout project by default and respects explicit sorting', async () => {
+    const user = userEvent.setup();
+    renderSection({ projects: [{ ...PROJECTS[0], name: 'Sprout', config: { defaultStarter: 'sprout' } }, PROJECTS[1]] });
+    expect(screen.getAllByRole('heading', { level: 3 })[1]).toHaveTextContent('Sprout');
+    expect(screen.queryByRole('button', { name: 'Add Sprout' })).toBeNull();
+    await user.selectOptions(screen.getByLabelText('Sort projects'), 'name');
+    expect(screen.getAllByRole('heading', { level: 3 })[1]).toHaveTextContent('Draft');
+  });
+
   it('passes the edited starter brief to project setup', async () => {
     const user = userEvent.setup();
     const { onNewProject } = renderSection();
@@ -140,4 +149,24 @@ describe('ProjectsSection create card', () => {
     await user.click(screen.getByRole('button', { name: 'Create your first app' }));
     expect(onNewProject).toHaveBeenCalledTimes(1);
   });
+});
+
+it('retains sorting and search when switching project layouts', async () => {
+  const user = userEvent.setup();
+  renderSection();
+  try {
+    await user.selectOptions(screen.getByLabelText('Sort projects'), 'name');
+    await user.type(screen.getByLabelText('Search projects'), 'commerce');
+    await user.click(screen.getByRole('button', { name: 'List view' }));
+    expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Sort projects')).toHaveValue('name');
+    expect(screen.queryByText('Draft')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Project actions for ShopFlow' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    await user.click(screen.getByRole('button', { name: 'Grid view' }));
+    expect(screen.getByRole('button', { name: 'Grid view' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Draft')).toBeVisible();
+  } finally {
+    cleanup();
+  }
 });

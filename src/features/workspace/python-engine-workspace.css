@@ -1,0 +1,133 @@
+.python-engine, .python-engine-preview { height: 100%; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.python-engine-header, .python-engine-heading, .python-engine-actions, .python-engine-preview-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.python-engine-header, .python-engine-heading { justify-content: space-between; }
+.python-engine-header { flex-shrink: 0; padding: 16px; border-bottom: 1px solid var(--studio-line); }
+.python-engine :is(h2, h3, h4), .python-engine-connect h2, .python-engine-build-output h2 { font-weight: 650; }
+.python-engine-header p, .python-engine-card p, .python-engine-compose p { font-size: .84rem; color: var(--studio-muted); margin-block: 4px; }
+.python-engine-content { flex: 1; min-height: 0; overflow: auto; padding: 14px; }
+.python-engine-card { padding: 12px; margin-bottom: 10px; border: 1px solid var(--studio-line); border-radius: 10px; }
+.python-engine-card summary { cursor: pointer; overflow-wrap: anywhere; padding-block: 5px; }
+.python-engine-card li { margin-left: 1rem; list-style: disc; overflow-wrap: anywhere; }
+.python-engine-card :is(pre, ul, ol), .python-engine-build-output pre { margin-block: 6px; padding: 8px; font-size: .8rem; }
+.python-engine-card pre, .python-engine-build-output pre { background: var(--studio-raised); overflow: auto; max-height: 18rem; }
+.python-engine-heading span { color: var(--studio-accent); font-size: .78rem; }
+.python-engine-actions { margin-top: 8px; }
+.python-engine-compose, .python-engine-connect { display: grid; align-content: start; gap: 9px; padding: 14px; }
+.python-engine-compose { border-top: 1px solid var(--studio-line); overflow: auto; max-height: 55%; }
+.python-engine-compose fieldset { border: 1px solid var(--studio-line); border-radius: 7px; padding: 8px; margin: 0; }
+.python-engine-compose legend { padding-inline: 5px; }
+.python-engine-compose label, .python-engine-connect label { display: grid; font-size: .82rem; gap: 4px; }
+.python-engine-compose :is(input, select, textarea), .python-engine-connect input, .python-engine-preview-tools select {
+  background: var(--studio-raised); border: 1px solid var(--studio-line); border-radius: 7px; color: var(--studio-text); padding: 7px 9px;
+}
+.python-engine-compose textarea { min-height: 4rem; resize: vertical; }
+.python-engine-compose :is(.python-engine-web, .python-engine-approval) { display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px; color: var(--studio-muted); }
+.python-engine-compose :is(.python-engine-web, .python-engine-approval) span { font-size: .76rem; font-weight: 600; }
+.python-engine-compose :is(.python-engine-web, .python-engine-approval)[aria-pressed='true'] {
+  color: var(--studio-accent); border-color: currentColor;
+  background: color-mix(in srgb, var(--studio-accent) 14%, var(--studio-raised));
+}
+.python-engine :is(button), .python-engine-preview button, .python-engine-connect button, .engine-preview-empty > button {
+  border: 1px solid var(--studio-line); border-radius: 7px; padding: 6px 10px; font-size: .8rem; background: var(--studio-raised);
+}
+.python-engine button.python-engine-primary { background: var(--studio-accent); color: var(--studio-accent-ink); font-weight: 650; justify-self: start; }
+.python-engine-error { color: var(--ff-error, #f38383) !important; overflow-wrap: anywhere; }
+.python-engine-preview { background: var(--studio-canvas); align-items: center; padding: 10px; gap: 10px; }
+.python-engine-preview-tools { width: 100%; font-size: .8rem; }
+.python-engine-preview-tools label { display: flex; align-items: center; gap: 6px; }
+.python-engine-preview iframe { border: 1px solid var(--studio-line); border-radius: 9px; flex: 1; min-height: 0; width: 100%; background: #fff; }
+.python-engine-preview iframe[data-device='phone'] { max-width: 390px; }
+.python-engine-preview iframe[data-device='tablet'] { max-width: 820px; }
+.python-engine-build-output { overflow: auto; height: 100%; padding: 12px; }
+.python-engine-card blockquote {
+  margin-block: 8px; padding: 6px 10px; border-left: 2px solid var(--studio-accent);
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 10rem; overflow: auto; font-size: .85rem;
+}
+
+.python-engine-reply { white-space: pre-wrap; overflow-wrap: anywhere; }
+.python-engine-citations { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-block: 6px 10px; }
+.python-engine-agents { display: flex; flex-wrap: wrap; gap: 4px; margin-block: 6px; }
+.python-engine-agent {
+  padding: 2px 7px; border: 1px solid var(--studio-line); border-radius: 999px;
+  font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--studio-muted);
+}
+.python-engine-agent-running { color: var(--studio-accent); border-color: currentColor; }
+.python-engine-agent-done { color: var(--studio-text); }
+.python-engine-agent-failed { color: var(--ff-error, #f38383); border-color: currentColor; }
+.python-engine-activity, .python-engine-files { margin-block: 6px; }
+.python-engine-activity ol {
+  margin-block: 4px; padding: 0; list-style: none; max-height: 10rem; overflow: auto;
+  display: grid; gap: 3px;
+}
+.python-engine-activity li { display: flex; gap: 6px; font-size: .78rem; color: var(--studio-muted); overflow-wrap: anywhere; }
+.python-engine-activity-agent { flex-shrink: 0; font-weight: 650; color: var(--studio-text); }
+.python-engine-files { border: 1px solid var(--studio-line); border-radius: 14px; overflow: hidden; }
+.python-engine-files summary { padding: 10px 12px; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.python-engine .python-engine-files li { list-style: none; }
+.python-engine .python-engine-files ul { margin: 0; padding: 0 5px 5px; list-style: none; max-height: 12rem; overflow: auto; }
+.python-engine .python-engine-files button {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  width: 100%; gap: 10px; border: none; padding: 8px; text-align: left; background: transparent;
+}
+.python-engine-files :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.python-engine-files strong { font-size: .8rem; font-weight: 550; }
+.python-engine-files :is(small, svg) { color: var(--studio-muted); }
+.python-engine .python-engine-files button:hover { background: var(--studio-raised); }
+.python-engine-code { margin-top: 8px; border: 1px solid var(--studio-line); border-radius: 8px; overflow: hidden; }
+.python-engine-code-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 4px 8px; background: var(--studio-raised); font-size: .78rem;
+}
+.python-engine-code pre { margin: 0; max-height: 20rem; overflow: auto; padding: 8px; font-size: .76rem; background: var(--studio-surface); }
+.python-engine-thread { display: grid; gap: 8px; margin-bottom: 10px; }
+.python-engine-message { padding: 8px 10px; border: 1px solid var(--studio-line); border-radius: 10px; background: var(--studio-surface); }
+.python-engine-message-meta { display: flex; gap: 6px; font-size: .66rem; text-transform: uppercase; letter-spacing: .08em; color: var(--studio-muted); }
+.python-engine-message-prompt { margin-block: 4px 2px; font-size: .84rem; font-weight: 600; color: var(--studio-text); overflow-wrap: anywhere; }
+.python-engine-message-summary { margin-block: 2px; font-size: .84rem; color: var(--studio-muted); overflow-wrap: anywhere; }
+.python-engine .ff-trace-trigger {
+  display: block; width: 100%; border: 0; border-radius: 0; padding: 0;
+  background: transparent; color: inherit; font: inherit; text-align: left;
+}
+.python-engine .ff-trace-trigger:hover { background: transparent; }
+.python-engine .ff-trace-icon { background: var(--studio-surface); }
+.python-engine-reasoning summary { color: var(--studio-muted); font-size: .8rem; }
+.python-engine-reasoning p {
+  margin-block: 4px 8px; padding-left: 8px; border-left: 2px solid var(--studio-line);
+  color: var(--studio-muted); font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere;
+  max-height: 12rem; overflow: auto;
+}
+.python-engine-runtime { align-self: stretch; font-size: .8rem; }
+.python-engine-runtime summary { cursor: pointer; }
+.python-engine-runtime pre { max-height: 10rem; overflow: auto; background: var(--studio-raised); padding: 8px; }
+.python-engine-header label { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: .8rem; }
+.python-engine-header select { max-width: 12rem; padding: 5px; background: var(--studio-raised); color: var(--studio-text); border: 1px solid var(--studio-line); border-radius: 7px; }
+.python-engine-reply { white-space: normal; }
+.python-engine-heading-meta { display: inline-flex; align-items: baseline; gap: 8px; }
+.python-engine-heading .python-engine-elapsed,
+.python-engine-card .python-engine-usage {
+  color: var(--studio-muted); font-size: .74rem; font-variant-numeric: tabular-nums;
+}
+.python-engine-usage { letter-spacing: .02em; }
+
+/* Trace detail: monospace command snippets, expandable tool output and file links. */
+.ff-trace-detail {
+  display: block; margin-top: 2px; font: .72rem/1.5 ui-monospace, SFMono-Regular, monospace;
+  color: var(--studio-muted); overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.ff-trace-output { display: grid; gap: 6px; margin: 2px 0 8px 30px; min-width: 0; }
+.ff-trace-output .chat-codeblock { max-width: 100%; }
+.ff-file-link {
+  justify-self: start; padding: 0; border: 0; background: none; cursor: pointer; text-align: left;
+  font: .72rem/1.5 ui-monospace, SFMono-Regular, monospace; color: var(--studio-accent);
+  text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere;
+}
+.ff-file-link:hover { color: var(--studio-text); }
+.python-engine-code-actions { display: inline-flex; gap: 6px; }
+.python-engine-message .chat-message { margin-block: 5px; }
+.python-engine-message .chat-message-meta { padding-inline: 0; }
+.python-engine .ff-trace-output .ff-file-link {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px;
+  border-radius: 99px; max-width: 100%; overflow-wrap: anywhere; font-size: .75rem; font-weight: 500;
+  background: var(--studio-raised); color: var(--studio-text); text-decoration: none;
+}
+.python-engine .ff-trace-output .ff-file-link:hover { border-color: var(--studio-muted); }

@@ -101,6 +101,5 @@ function CapabilityEditor({ projectId, section }: { projectId: string; section: 
       </form>
     </>}
     <p className="agent-save-status" role="status">{notice}</p>
-    {!isSkills && <details className="agent-expose"><summary>Connect another AI client to FlutterForge</summary><p>Run the included stdio MCP server from your FlutterForge checkout. It exposes project status, planning, and an optional build tool using your existing platform access token.</p><pre>{JSON.stringify({ mcpServers: { flutterforge: { command: 'node', args: ['--import', '/absolute/path/to/flutterforge/node_modules/tsx/dist/esm/index.mjs', '/absolute/path/to/flutterforge/server/mcp.ts'], env: { FLUTTERFORGE_PROJECT_ID: projectId, FLUTTERFORGE_API_URL: 'http://127.0.0.1:8787', FLUTTERFORGE_API_TOKEN: '<your platform access token>' } } } }, null, 2)}</pre><p>Replace the checkout path and token. Build access is off by default; set <code>FLUTTERFORGE_MCP_ALLOW_BUILD=1</code> to expose it. Keep the engine running.</p></details>}
   </section>;
 }

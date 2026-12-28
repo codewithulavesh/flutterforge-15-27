@@ -1,5 +1,6 @@
 import { Settings as SettingsIcon, Save, RefreshCw, KeyRound, Database, Link2, Unlink, FileCode2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { ProjectContextPanel } from './ProjectContextPanel';
 import { useProjectStore } from '@/stores/project.store';
 import { useAuthStore } from '@/stores/auth.store';
 import { useCredentialsStore, type CredentialProvider } from '@/stores/credentials.store';
@@ -340,6 +341,8 @@ export function SettingsView() {
             <p className="text-[11px] text-[var(--ff-text-dim)]">{storageLabel}</p>
             {credentialError && <p className="text-[11px] text-[var(--ff-danger)]">{credentialError}</p>}
           </div>
+
+          <ProjectContextPanel project={currentProject} files={files} />
         </div>
       </div>
     </div>

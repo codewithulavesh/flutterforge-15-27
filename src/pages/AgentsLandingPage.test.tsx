@@ -74,7 +74,7 @@ describe('Agents landing page', () => {
     expect(input).toHaveValue('Rename the app to "Orbit" everywhere - app title, splash text, settings, empty states and the README.');
     expect(input).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Build this app' }));
-    expect(screen.getByLabelText('Destination')).toHaveTextContent('/signup: Rename the app to "Orbit" everywhere');
+    expect(screen.getByLabelText('Destination')).toHaveTextContent('/dashboard: Rename the app to "Orbit" everywhere');
   });
 
   it('keeps blank prompts from navigating and trims a valid brief', async () => {
@@ -86,7 +86,7 @@ describe('Agents landing page', () => {
     expect(sessionStorage.getItem(HERO_PROMPT_KEY)).toBeNull();
     fireEvent.change(input, { target: { value: '  Build a daily journal  ' } });
     await user.click(screen.getByRole('button', { name: 'Build this app' }));
-    expect(screen.getByLabelText('Destination')).toHaveTextContent('/signup: Build a daily journal');
+    expect(screen.getByLabelText('Destination')).toHaveTextContent('/dashboard: Build a daily journal');
     expect(sessionStorage.getItem(HERO_PROMPT_KEY)).toBe('Build a daily journal');
   });
 
@@ -96,7 +96,7 @@ describe('Agents landing page', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Blocked', 'SecurityError'); });
     await user.click(screen.getByRole('button', { name: 'Personal finance' }));
     await user.click(screen.getByRole('button', { name: 'Build this app' }));
-    expect(screen.getByLabelText('Destination')).toHaveTextContent('/signup: Build a personal finance app with category budgets, a monthly spending chart, and recurring bills.');
+    expect(screen.getByLabelText('Destination')).toHaveTextContent('/dashboard: Build a personal finance app with category budgets, a monthly spending chart, and recurring bills.');
   });
 
   it('opens the dashboard for an authenticated builder', async () => {

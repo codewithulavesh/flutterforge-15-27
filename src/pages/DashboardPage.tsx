@@ -1,3 +1,6 @@
+import { EngineSkills } from '@/features/dashboard/sections/EngineSkills';
+import '@/features/dashboard/project-home.css';
+import { isSupabaseConfigured } from '@/services/supabase';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
@@ -5,13 +8,9 @@ import { DashboardSidebar } from '@/features/dashboard/DashboardSidebar';
 import { CreateProjectWizard } from '@/features/dashboard/CreateProjectWizard';
 import { ProjectsSection } from '@/features/dashboard/sections/ProjectsSection';
 import { DeploymentsSection } from '@/features/dashboard/sections/DeploymentsSection';
-import { UsageSection } from '@/features/dashboard/sections/UsageSection';
-import { IntegrationsSection } from '@/features/dashboard/sections/IntegrationsSection';
 import { ProfileSection } from '@/features/dashboard/sections/ProfileSection';
 import { SettingsSection } from '@/features/dashboard/sections/SettingsSection';
 import { ShortcutsSection } from '@/features/dashboard/sections/ShortcutsSection';
-import { AgentsSection } from '@/features/dashboard/sections/AgentsSection';
-import { BillingSection } from '@/features/dashboard/sections/BillingSection';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useProjectStore } from '@/stores/project.store';
@@ -125,7 +124,7 @@ export function DashboardPage() {
                 <ThemeToggle />
                 <button
                   aria-label="New app"
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--fb-lime)] px-3 text-[12px] font-semibold text-[#141414] transition-transform hover:-translate-y-px hover:brightness-105 sm:px-4"
+                  className="dashboard-new"
                   onClick={openWizard}
                   type="button"
                 >
@@ -136,7 +135,7 @@ export function DashboardPage() {
             </header>
 
             <main id="dashboard-main" tabIndex={-1} className="ff-scrollbar flex-1 overflow-y-auto">
-              <div className="mx-auto max-w-[1440px] px-4 pb-16 pt-8 sm:px-8 sm:pb-16 sm:pt-10 xl:px-10">
+              <div className="mx-auto max-w-[1440px] px-4 pb-16 pt-4 sm:px-6 sm:pt-6 xl:px-9 xl:pt-8">
                 <Routes>
                   <Route
                     index
@@ -151,20 +150,20 @@ export function DashboardPage() {
                       />
                     }
                   />
-                  <Route path="agents" element={<AgentsSection onNewProject={openWizardWithBrief} />} />
+                  <Route path="agents" element={<EngineSkills />} />
                   <Route
                     path="deployments"
                     element={
                       <DeploymentsSection loading={loading} onNewProject={openWizard} projects={projects} />
                     }
                   />
-                  <Route path="usage" element={<UsageSection onOpenBilling={openBilling} />} />
-                  <Route path="billing" element={<BillingSection />} />
+                  <Route path="usage" element={<UnavailableService />} />
+                  <Route path="billing" element={<UnavailableService />} />
                   <Route
                     path="integrations"
-                    element={<IntegrationsSection onOpenBilling={openBilling} />}
+                    element={<UnavailableService />}
                   />
-                  <Route path="profile" element={<ProfileSection onSignOut={handleSignOut} />} />
+                  <Route path="profile" element={isSupabaseConfigured ? <ProfileSection onSignOut={handleSignOut} /> : <UnavailableService />} />
                   <Route
                     path="settings"
                     element={
@@ -194,4 +193,12 @@ export function DashboardPage() {
       />
     </div>
   );
+}
+
+
+function UnavailableService() {
+  return <section className="ff-card p-6">
+    <h1 className="text-lg font-semibold">This feature requires a connected service</h1>
+    <Link className="mt-3 inline-block underline" to="/dashboard">Back to projects</Link>
+  </section>;
 }

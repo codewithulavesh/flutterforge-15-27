@@ -1,32 +1,28 @@
 import '@/features/workspace/workspace-engine.css';
 import { lazy, Suspense, useEffect, useState, useRef } from 'react';
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { useProjectStore } from '@/stores/project.store';
 import { useWorkspaceStore } from '@/stores/workspace.store';
 import { useTerminalStore } from '@/stores/terminal.store';
-import { usePreviewStore } from '@/stores/preview.store';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
-import { AIBuilderPanel } from '@/features/workspace/AIBuilderPanel';
-import { GeneratorPanel } from '@/features/workspace/GeneratorPanel';
 const WorkspaceToolbar = lazy(() => import('@/features/workspace/WorkspaceToolbar').then((module) => ({ default: module.WorkspaceToolbar })));
 const FileExplorer = lazy(() => import('@/features/workspace/FileExplorer').then((module) => ({ default: module.FileExplorer })));
-const CodeEditor = lazy(() => import('@/features/workspace/CodeEditor').then((module) => ({ default: module.CodeEditor })));
-const PreviewPanel = lazy(() => import('@/features/workspace/EngineerPreviewPanel').then((module) => ({ default: module.EngineerPreviewPanel })));
-const TerminalPanel = lazy(() => import('@/features/workspace/TerminalPanel').then((module) => ({ default: module.TerminalPanel })));
-const DependenciesView = lazy(() => import('@/features/workspace/DependenciesView').then((module) => ({ default: module.DependenciesView })));
+const CodeStudio = lazy(() => import('@/features/workspace/CodeStudio'));
 const VersionsView = lazy(() => import('@/features/workspace/VersionsView').then((module) => ({ default: module.VersionsView })));
-const RevisionHistory = lazy(() => import('@/features/workspace/RevisionHistory').then((module) => ({ default: module.RevisionHistory })));
-const GenerationStudio = lazy(() => import('@/features/workspace/GenerationStudio').then((module) => ({ default: module.GenerationStudio })));
+const DependenciesView = lazy(() => import('@/features/workspace/DependenciesView').then(module => ({ default: module.DependenciesView })));
 const SettingsView = lazy(() => import('@/features/workspace/SettingsView').then((module) => ({ default: module.SettingsView })));
 const ExportView = lazy(() => import('@/features/workspace/ExportView').then((module) => ({ default: module.ExportView })));
 const CommandPalette = lazy(() => import('@/features/workspace/CommandPalette').then((module) => ({ default: module.CommandPalette })));
 import { FullPageSpinner } from '@/components/ui/Spinner';
 import { cn } from '@/utils/cn';
-import { WorkspaceSidebar } from '@/features/workspace/WorkspaceSidebar';
+
 import { ResizeHandle } from '@/features/workspace/ResizeHandle';
-import { PanelLeft, Terminal, X } from 'lucide-react';
+import { TerminalPanel } from '@/features/workspace/TerminalPanel';
+import { pythonEngineUrl } from '@/agent/pythonEngineClient';
+import { PythonEngineActivity, PythonEngineBuildOutput, PythonEngineCatalog, PythonEngineConversation, PythonEnginePreview, PythonEngineProvider } from '@/features/workspace/PythonEngineWorkspace';
+import { X } from 'lucide-react';
 import '@/features/workspace/workspace-shell.css';
-const BuildOutputPanel = lazy(() => import('@/features/workspace/BuildOutputPanel').then(module => ({ default: module.BuildOutputPanel })));
+import '@/features/workspace/studio.css';
 
 function usePanelPreference(key: string, initial: number) {
   const [value, setValue] = useState(() => {
@@ -38,13 +34,14 @@ function usePanelPreference(key: string, initial: number) {
 
 export function WorkspacePage() {
   const { projectId } = useParams<{ projectId: string }>();
+  const location = useLocation();
+  const handoff = location.state?.richPrompt ?? location.state?.initialPrompt;
   const { currentProject, loadProject, clearCurrent } = useProjectStore();
-  const { activeView, setActiveView, layoutMode, bottomPanelOpen, bottomPanelTab, setBottomPanelOpen, setBottomPanelTab } = useWorkspaceStore();
-  const [chatWidth, setChatWidth] = usePanelPreference('ff-workspace-chat-width', 360);
-  const [explorerWidth, setExplorerWidth] = usePanelPreference('ff-workspace-explorer-width', 220);
+  const { activeView, setActiveView, setLayoutMode, layoutMode, bottomPanelOpen, bottomPanelTab, setBottomPanelOpen, setBottomPanelTab } = useWorkspaceStore();
+  const [chatWidth, setChatWidth] = usePanelPreference('ff-workspace-chat-width', 400);
+  const [light,setLight] = usePanelPreference('ff-code-light',0);
   const [terminalHeight, setTerminalHeight] = usePanelPreference('ff-workspace-terminal-height', 220);
-  const [sidebarCollapsed, setSidebarCollapsed] = usePanelPreference('ff-workspace-sidebar-collapsed', 1);
-  const [explorerOpen, setExplorerOpen] = useState(true);
+
   const [settledProjectId, setSettledProjectId] = useState<string>();
   const [loadError, setLoadError] = useState('');
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -54,7 +51,6 @@ export function WorkspacePage() {
     if (!projectId) return;
     const seq = ++loadSeq.current;
     setSettledProjectId(undefined); setLoadError('');
-    void usePreviewStore.getState().checkProjectStatus(projectId).catch(() => {});
     Promise.resolve(loadProject(projectId)).then(() => {
       if (loadSeq.current === seq) setSettledProjectId(projectId);
     }).catch(error => {
@@ -65,6 +61,12 @@ export function WorkspacePage() {
     });
     return () => { loadSeq.current = seq + 1; clearCurrent(); };
   }, [projectId, loadProject, clearCurrent, loadAttempt]);
+
+  useEffect(() => {
+    if (!pythonEngineUrl || currentProject?.id !== projectId) return;
+    setLayoutMode('build');
+    if (window.matchMedia('(max-width: 899px)').matches) setActiveView('ai-builder');
+  }, [currentProject?.id, projectId, setActiveView, setLayoutMode]);
 
   if (loadError) return <div className="workspace-load-error" role="alert">
     <h1>Could not open your project</h1><p>{loadError}</p>
@@ -78,46 +80,44 @@ export function WorkspacePage() {
   const code = activeView === 'code';
   const focus = layoutMode === 'focus';
   const split = layoutMode === 'split' && code;
-  const showChat = !focus && (activeView === 'preview' || split);
+  const showChat = Boolean(pythonEngineUrl) && !focus && (activeView === 'preview' || split);
   const fullChat = activeView === 'ai-builder';
-  return <div className="ff-workspace-studio workspace-shell">
+  const workspace = <div className="ff-workspace-studio workspace-shell" data-ide={code ? light ? "light":"dark":undefined}>
       <a className="forge-skip-link" href="#workspace-main">Skip to content</a>
-    <Suspense fallback={<div className="workspace-header-skeleton" />}><WorkspaceToolbar /><CommandPalette /></Suspense>
+    <Suspense fallback={<div className="workspace-header-skeleton" />}><WorkspaceToolbar light={Boolean(light)} toggle={()=>setLight(light?0:1)} /><CommandPalette /></Suspense>
     <div className="workspace-body">
-      <WorkspaceSidebar collapsed={Boolean(sidebarCollapsed)} onToggle={() => setSidebarCollapsed(value => value ? 0 : 1)} />
       <main id="workspace-main" tabIndex={-1} className="workspace-main" aria-label="Project workspace">
-        {!fullChat && <div className="workspace-content">
-          {split && <div className="workspace-compact-hint">Preview is available in its own view on this screen.<button onClick={() => setActiveView('preview')}>Open preview</button></div>}
-          <div className="workspace-panel-heading">
-            <div><strong>{({ code: 'Code editor', files: 'Project files', preview: 'App preview', dependencies: 'Packages', versions: 'Versions', revisions: 'History', generation: 'Generation studio', generator: 'Agent setup', settings: 'Project settings', export: 'Export project', terminal: 'Terminal' } as Record<string, string>)[activeView] ?? 'Workspace'}</strong></div>
-            {code && <div><button aria-label="Toggle file explorer" title="Toggle file explorer" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(!explorerOpen)}><PanelLeft size={16} /></button><button aria-label="Toggle terminal panel" title="Toggle terminal panel" aria-pressed={bottomPanelOpen} onClick={() => setBottomPanelOpen(!bottomPanelOpen)}><Terminal size={16} /></button></div>}
-          </div>
-          <div className="workspace-view">
-            <Suspense fallback={<FullPageSpinner label="Loading workspace…" />}>
-              {code ? <div className="workspace-code-layout">
-                {explorerOpen && !focus && <><section className="workspace-explorer" aria-label="File explorer" style={{ width: Math.max(170, Math.min(320, explorerWidth)) }}><FileExplorer /></section><div className="workspace-explorer-divider"><ResizeHandle label="Resize file explorer" min={170} max={320} value={Math.max(170, Math.min(320, explorerWidth))} onChange={setExplorerWidth} /></div></>}
-                <section className="workspace-editor" aria-label="Code editor"><CodeEditor /></section>
-              </div> : renderMainView(activeView, currentProject.id)}
-            </Suspense>
-          </div>
-          {bottomPanelOpen && activeView !== 'terminal' && <>
-            <ResizeHandle label="Resize output panel" horizontal min={120} max={420} value={Math.max(120, Math.min(420, terminalHeight))} onChange={setTerminalHeight} />
-            <section className="workspace-output" aria-label="Output panel" style={{ height: Math.max(120, Math.min(420, terminalHeight)) }}>
-              <div className="workspace-output-tabs"><div role="tablist" aria-label="Output views">{(['terminal', 'problems', 'build', 'ai-activity'] as const).map(tab => <button role="tab" aria-selected={bottomPanelTab === tab} key={tab} onClick={() => setBottomPanelTab(tab)}>{({ terminal: 'Terminal', problems: 'Problems', build: 'Build output', 'ai-activity': 'Agent activity' })[tab]}</button>)}</div><button aria-label="Close output panel" onClick={() => setBottomPanelOpen(false)}><X size={15} /></button></div>
-              <div className="workspace-output-content" role="tabpanel" aria-label={bottomPanelTab}><Suspense fallback={null}>{bottomPanelTab === 'terminal' ? <TerminalPanel /> : bottomPanelTab === 'build' ? <BuildOutputPanel /> : bottomPanelTab === 'ai-activity' ? <AIActivityPanel /> : <ProblemsPanel />}</Suspense></div>
-            </section>
-          </>}
-        </div>}
-        {split && !focus && <section className="workspace-split-preview" aria-label="Split preview"><Suspense fallback={<FullPageSpinner label="Loading preview…" />}><PreviewPanel /></Suspense></section>}
-        {showChat && <div className="workspace-chat-divider"><ResizeHandle trailing label="Resize AI panel" min={300} max={560} value={Math.max(300, Math.min(560, chatWidth))} onChange={setChatWidth} /></div>}
         <section className={cn('workspace-chat-panel', fullChat && 'workspace-chat-page')}
           aria-label="AI conversation" hidden={!showChat && !fullChat}
           style={{ '--chat-width': `${Math.max(300, Math.min(560, chatWidth))}px` } as React.CSSProperties}>
-          <AIBuilderPanel key={currentProject.id} variant={fullChat ? 'page' : 'panel'} handoffReady={settledProjectId === projectId} />
+          {pythonEngineUrl ? <PythonEngineConversation /> : <UnavailableRuntime />}
         </section>
+        {showChat && <div className="workspace-chat-divider"><ResizeHandle label="Resize AI panel" min={300} max={560} value={Math.max(300, Math.min(560, chatWidth))} onChange={setChatWidth} /></div>}
+        {!fullChat && <div className="workspace-content">
+          {split && <div className="workspace-compact-hint">Preview is available in its own view on this screen.<button onClick={() => setActiveView('preview')}>Open preview</button></div>}
+          {!code && activeView !== 'preview' && <div className="workspace-panel-heading">
+            <div><strong>{({ code: 'Code editor', files: 'Project files', preview: 'App preview', dependencies: 'Packages', versions: 'Versions', revisions: 'History', generation: 'Generation studio', generator: 'Agent setup', settings: 'Project settings', export: 'Export project', terminal: 'Terminal' } as Record<string, string>)[activeView] ?? 'Workspace'}</strong></div>
+          </div>}
+          <div className="workspace-view">
+            <Suspense fallback={<FullPageSpinner label="Loading workspace…" />}>
+              {code ? <CodeStudio key={currentProject.id} light={Boolean(light)} /> : renderMainView(activeView)}
+            </Suspense>
+          </div>
+          {!code && bottomPanelOpen && activeView !== 'terminal' && <>
+            <ResizeHandle label="Resize output panel" horizontal min={120} max={420} value={Math.max(120, Math.min(420, terminalHeight))} onChange={setTerminalHeight} />
+            <section className="workspace-output" aria-label="Output panel" style={{ height: Math.max(120, Math.min(420, terminalHeight)) }}>
+              <div className="workspace-output-tabs"><div role="tablist" aria-label="Output views">{(['terminal', 'problems', 'build', 'ai-activity'] as const).map(tab => <button role="tab" aria-selected={bottomPanelTab === tab} key={tab} onClick={() => setBottomPanelTab(tab)}>{({ terminal: 'Terminal', problems: 'Problems', build: 'Build output', 'ai-activity': 'Agent activity' })[tab]}</button>)}</div><button aria-label="Close output panel" onClick={() => setBottomPanelOpen(false)}><X size={15} /></button></div>
+              <div className="workspace-output-content" role="tabpanel" aria-label={bottomPanelTab}><Suspense fallback={null}>{bottomPanelTab === 'build' ? (pythonEngineUrl ? <PythonEngineBuildOutput /> : <UnavailableRuntime />) : bottomPanelTab === 'terminal' ? (pythonEngineUrl ? <TerminalPanel /> : <UnavailableRuntime />) : bottomPanelTab === 'ai-activity' ? (pythonEngineUrl ? <PythonEngineActivity /> : <AIActivityPanel />) : <ProblemsPanel />}</Suspense></div>
+            </section>
+          </>}
+        </div>}
+        {split && !focus && <section className="workspace-split-preview" aria-label="Split preview"><Suspense fallback={<FullPageSpinner label="Loading preview…" />}>{pythonEngineUrl ? <PythonEnginePreview /> : <UnavailableRuntime />}</Suspense></section>}
       </main>
     </div>
   </div>;
+  return pythonEngineUrl
+    ? <PythonEngineProvider key={currentProject.id} project={currentProject} initialPrompt={typeof handoff === 'string' ? handoff : undefined}>{workspace}</PythonEngineProvider>
+    : workspace;
 }
 
 function ProblemsPanel() {
@@ -125,32 +125,35 @@ function ProblemsPanel() {
   return <div className="workspace-problems">{problems.length ? problems.map(problem => <div key={problem.id}><strong>{problem.message}</strong><span>{problem.file}:{problem.line}</span></div>) : <p>No diagnostics reported. Run analysis to check your project.</p>}</div>;
 }
 
-function renderMainView(view: string, projectId: string) {
+function UnavailableRuntime() {
+  return <div className="engine-preview-empty">
+    <h2>Available in the browser workspace</h2>
+    <p>Edit source files, save versions and export a ZIP. {pythonEngineUrl ? 'This action is unavailable in the current workspace.' : 'Connect the Python engine to use AI generation and Flutter builds.'}</p>
+  </div>;
+}
+
+function renderMainView(view: string) {
   switch (view) {
-    case 'code':
-      return <CodeEditor />;
+    case 'dependencies':
+      return <DependenciesView />;
     case 'files':
       return <FileExplorer />;
     case 'preview':
-      return <PreviewPanel />;
-    case 'dependencies':
-      return <DependenciesView />;
+      return pythonEngineUrl ? <PythonEnginePreview /> : <UnavailableRuntime />;
+    case 'generation':
+    case 'generator':
+      return pythonEngineUrl ? <PythonEngineCatalog /> : <UnavailableRuntime />;
+    case 'revisions':
     case 'versions':
       return <VersionsView />;
-    case 'revisions':
-      return <RevisionHistory />;
-    case 'generation':
-      return <GenerationStudio />;
-    case 'generator':
-      return <GeneratorPanel key={projectId} projectId={projectId} />;
     case 'settings':
       return <SettingsView />;
     case 'export':
       return <ExportView />;
     case 'terminal':
-      return <TerminalPanel />;
+      return pythonEngineUrl ? <TerminalPanel /> : <UnavailableRuntime />;
     default:
-      return <PreviewPanel />;
+      return <UnavailableRuntime />;
   }
 }
 

@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { answerGeneralQuestion, executeChatTurn, FAST_CHAT_MODEL } from './chatAnswer';
 import { ChatError, type ChatEvent } from './chatTypes';
 
+vi.mock('@/services/supabase', () => ({ isSupabaseConfigured: false, supabase: null }));
+
 function sseResponse(chunks: string[], status = 200): Response {
   const encoder = new TextEncoder();
   let index = 0;

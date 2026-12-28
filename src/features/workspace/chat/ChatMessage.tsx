@@ -5,7 +5,7 @@ import {
   MessageAvatar,
   MessageHeader,
 } from '@/components/ai-elements/message';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Bot, Square } from 'lucide-react';
 import './chat.css';
 
@@ -42,20 +42,6 @@ function formatTimestamp(timestamp: string | number): string {
 
 function dateTimeAttr(timestamp: string | number): string | undefined {
   return toDate(timestamp)?.toISOString();
-}
-
-/** Long user prompts are summarized with an explicit expansion control. */
-function UserContent({ content }: { content: string }) {
-  const [open, setOpen] = useState(false);
-  const limit = 700;
-  const long = content.length > limit;
-  const shown = !long || open ? content : content.slice(0, limit).trimEnd() + '…';
-  return <>
-    <p className="chat-content">{shown}</p>
-    {long && <button type="button" className="chat-content-toggle" aria-expanded={open} onClick={() => setOpen(value => !value)}>
-      {open ? 'Show less' : `Show full prompt (${content.length.toLocaleString()} characters)`}
-    </button>}
-  </>;
 }
 
 /**
@@ -148,7 +134,10 @@ export function ChatMessage({
             )}
           </MessageHeader>
           <MessageContent className="chat-bubble chat-bubble--user">
-            {content !== '' && <UserContent content={content} />}
+            {content.length > 650 ? <details className="chat-long-request">
+              <summary>{content.split('\n')[0].slice(0, 110)}… <span>Full request</span></summary>
+              <p className="chat-content">{content}</p>
+            </details> : content !== '' && <p className="chat-content">{content}</p>}
             {children && <div className="chat-message-children">{children}</div>}
           </MessageContent>
         </div>

@@ -1,4 +1,5 @@
-import { isLocalDesktopWorkspace, writeDesktopWorkspace } from '../services/desktopWorkspace';
+import { readServerSentEvents } from './serverSentEvents';
+import { pythonRequest, sameEngineSource, streamPythonEvents, type EngineImage, type EngineSource, type PythonJob } from './pythonEngineClient';
 import { supabase } from '../services/supabase';
 import type { AgentContext, AgentGenerationOptions, AgentGenerationResult } from './types';
 
@@ -12,7 +13,7 @@ export interface EngineerStatus {
   threadId: string; runId: string; status: string; summary?: string; error?: string;
   approval?: { id: string; reason: string; calls: Array<{ name: string; args: unknown }> };
   changedFiles: Array<{ path: string; action: 'created' | 'modified' | 'deleted' }>;
-  verification?: { productReview?: import('../../server/platform/engine/productReview').ProductReview; passed: boolean; summary: string; sourceRevision?: string; previewUrl?: string; checkpointId?: string; steps?: Array<{ command: string; status: 'passed' | 'failed' | 'skipped' }> };
+  verification?: { productReview?: import('./workspaceContracts').ProductReview; passed: boolean; summary: string; sourceRevision?: string; previewUrl?: string; checkpointId?: string; steps?: Array<{ command: string; status: 'passed' | 'failed' | 'skipped' }> };
   lastVerifiedCheckpoint?: { id: string; sourceRevision: string; createdAt: number } | null;
   preview?: { status: string; url: string | null; logs: string[] } | null;
   specialistReports?: Array<{ role: 'planner' | 'reviewer'; status: string; summary: string }>;
@@ -65,25 +66,10 @@ export function requestProjectPlan(
   return engineerRequest(projectId, 'plan', { prompt, files: excerpts }, signal);
 }
 
-/** Handles UTF-8 and SSE frames split across arbitrary network chunks. */
-export async function readEngineerEvents(body: ReadableStream<Uint8Array>, onEvent: (event: EngineerEvent) => void, signal?: AbortSignal) {
-  const reader = body.getReader(); const decoder = new TextDecoder(); let buffer = '';
-  const cancel = () => { void reader.cancel().catch(() => undefined); };
-  signal?.addEventListener('abort', cancel, { once: true });
-  try {
-    while (!signal?.aborted) {
-      const { done, value } = await reader.read(); if (done) break;
-      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
-      let boundary;
-      while ((boundary = buffer.indexOf('\n\n')) !== -1) {
-        const frame = buffer.slice(0, boundary); buffer = buffer.slice(boundary + 2);
-        const data = frame.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
-        if (data) onEvent(JSON.parse(data) as EngineerEvent);
-      }
-      if (buffer.length > 1_000_000) throw new Error('Execution event exceeded the transport limit.');
-    }
-  } finally { signal?.removeEventListener('abort', cancel); await reader.cancel().catch(() => undefined); reader.releaseLock(); }
+export function readEngineerEvents<T = EngineerEvent>(body: ReadableStream<Uint8Array>, onEvent: (event: T) => void, signal?: AbortSignal) {
+  return readServerSentEvents(body, onEvent, signal);
 }
+
 export async function streamEngineerEvents(projectId: string, after: number, onEvent: (event: EngineerEvent) => void, signal: AbortSignal) {
   const response = await fetch(endpoint(projectId, `events?after=${after}`), { headers: await headers(), signal });
   if (!response.ok || !response.body) throw new EngineerRequestError('Execution stream is unavailable.', response.status);
@@ -92,62 +78,96 @@ export async function streamEngineerEvents(projectId: string, after: number, onE
 export async function executeEngineer(prompt: string, context: AgentContext, options: AgentGenerationOptions & { onToken?: (token: string) => void; onEngineEvent?: (event: EngineerEvent) => void }): Promise<AgentGenerationResult> {
   const projectId = context.projectId;
   if (!projectId) throw new Error('A persistent project ID is required.');
-  options.signal?.throwIfAborted();
-  if (await isLocalDesktopWorkspace() && options.executionMode !== 'chat' && Array.isArray(context.files)) {
-    // The desktop snapshot is authoritative. Sync edits/deletions before running;
-    // expectedContent prevents overwriting a change made during this sync.
-    try {
-      const remote = await engineerRequest<{ files: Array<{ path: string; content: string }> }>(projectId, 'files');
-      const local = new Map((context.files ?? []).map(file => [file.path, file.content ?? '']));
-      const previous = new Map(remote.files.map(file => [file.path, file.content]));
-      for (const name of new Set([...local.keys(), ...previous.keys()])) {
-        const content = local.get(name) ?? null;
-        const expectedContent = previous.get(name) ?? null;
-        if (content !== expectedContent) await engineerRequest(projectId, 'edit-file', { path: name, content, expectedContent }, options.signal);
-      }
-    } catch (error) { if (!(error instanceof EngineerRequestError && error.status === 404)) throw error; }
+  const signal = options.signal;
+  signal?.throwIfAborted();
+  if (options.localModel) throw new Error('Configure the model on the Python engine. Local models are outside this release.');
+  const token = sessionStorage.getItem('flutterforge:local-engine-token') ?? '';
+  const projectPath = `projects/${projectId}`;
+  const chat = options.executionMode === 'chat';
+  const source: EngineSource = Object.fromEntries((context.files ?? []).map(file => [file.path, file.content ?? '']));
+  const images: EngineImage[] | undefined = options.images?.map((image, index) => {
+    const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(image);
+    if (!match) throw new Error('Attach a PNG, JPEG or WebP design reference.');
+    return { name: `Reference ${index + 1}`, media_type: match[1], data: match[2] };
+  });
+  await pythonRequest('projects', token, { method: 'POST', signal, body: JSON.stringify({
+    id: projectId, name: context.projectName || 'Flutter application', files: chat ? {} : source,
+  }) });
+  const base = await pythonRequest<{ revision: string; files: EngineSource; verified_job_id?: string }>(
+    `${projectPath}/files`, token, { signal },
+  );
+  const hasSource = context.files !== undefined;
+  if (!chat && hasSource && base.verified_job_id && !sameEngineSource(source, base.files)) {
+    throw new Error('Open Studio to reconcile your edits with the latest verified source.');
   }
-  const run = await engineerRequest<{ runId: string }>(projectId, 'run', { prompt, executionMode: options.executionMode ?? 'build', localModel: options.localModel || undefined, reasoningEffort: options.reasoningEffort, files: options.executionMode === 'chat' ? [] : context.files ?? [], images: options.images }, options.signal);
-  const streamAbort = new AbortController(); let cursor = 0;
-  // Reconnect/replay by cursor. Status polling is the authoritative terminal condition.
+  const kind = chat ? 'chat' : options.isEdit || base.verified_job_id ? 'modify' : 'generate';
+  let job = await pythonRequest<PythonJob>(`${projectPath}/${kind}`, token, {
+    method: 'POST', body: JSON.stringify({
+      prompt, expected_revision: base.revision, request_id: crypto.randomUUID(), require_approval: !chat,
+      effort: options.reasoningEffort === 'high' ? 'deep' : options.reasoningEffort === 'medium' ? 'balanced' : 'fast',
+      source: !chat && hasSource && !sameEngineSource(source, base.files) ? source : undefined,
+      images: images?.length ? images : undefined,
+    }),
+  });
+  const jobPath = `jobs/${job.id}`;
+  const stream = new AbortController();
+  let cursor = 0;
   const listen = async () => {
-    while (!streamAbort.signal.aborted) {
+    while (!stream.signal.aborted) {
       try {
-        await streamEngineerEvents(projectId, cursor, event => {
-          if (event.seq <= cursor) return; cursor = event.seq;
-          if (event.runId !== run.runId) return;
-          options.onEngineEvent?.(event);
-          if (event.type === 'token' && event.content) options.onToken?.(event.content);
-          if (['progress', 'status', 'tool_start', 'tool_end'].includes(event.type)) {
-            const message = event.message ?? event.summary ?? (event.tool ? `${event.type === 'tool_start' ? 'Running' : 'Finished'} ${event.tool.replaceAll('_', ' ')}` : `Engineer: ${event.status}`);
-            options.onProgress?.(message); options.onEvent?.({ phase: event.status ?? event.type, message });
+        await streamPythonEvents(job.id, cursor, token, event => {
+          if (event.seq <= cursor) return;
+          cursor = event.seq;
+          options.onEngineEvent?.({
+            seq: event.seq, type: event.type, runId: job.id, at: event.at ? event.at * 1000 : Date.now(),
+            content: event.text, message: event.message, status: event.status, path: event.path,
+          });
+          if (event.type === 'reply_delta' && event.text) options.onToken?.(event.text);
+          if (event.type === 'validation_gate' && event.message) {
+            options.onProgress?.(event.message);
+            options.onEvent?.({ phase: 'validation', message: event.message });
           }
-        }, streamAbort.signal);
-      } catch { /* Reconnect without failing the durable run. */ }
-      if (!streamAbort.signal.aborted) await new Promise(resolve => setTimeout(resolve, 1000));
+        }, stream.signal);
+      } catch { /* The status endpoint remains authoritative during stream reconnects. */ }
+      if (!stream.signal.aborted) await new Promise(resolve => setTimeout(resolve, 600));
     }
   };
   const listening = listen();
-  const cancel = () => { void engineerRequest(projectId, 'cancel', {}).catch(() => undefined); };
-  options.signal?.addEventListener('abort', cancel, { once: true });
-  if (options.signal?.aborted) cancel();
+  const cancel = () => { void pythonRequest(`${jobPath}/cancel`, token, { method: 'POST' }).catch(() => undefined); };
+  signal?.addEventListener('abort', cancel, { once: true });
+  if (signal?.aborted) cancel();
   try {
-    let state: EngineerStatus;
-    for (;;) {
-      options.signal?.throwIfAborted();
-      state = await engineerRequest<EngineerStatus>(projectId, 'state', undefined, options.signal);
-      if (state.runId !== run.runId) throw new Error('This execution was replaced by another run.');
-      if (['completed', 'failed', 'cancelled'].includes(state.status)) break;
-      if (state.status === 'interrupted') throw new Error('Execution interrupted. Resume from the execution controls.');
+    const deadline = Date.now() + 30 * 60 * 1000;
+    while (job.status === 'queued' || job.status === 'running') {
+      signal?.throwIfAborted();
+      if (Date.now() > deadline) throw new Error('The workflow is still active. Open Studio to follow progress.');
       await new Promise(resolve => setTimeout(resolve, 600));
+      job = await pythonRequest<PythonJob>(jobPath, token, { signal });
     }
-    const snapshot = await engineerRequest<{ files: Array<{ path: string; content: string }> }>(projectId, 'files');
-    if (await isLocalDesktopWorkspace()) await writeDesktopWorkspace(projectId, snapshot.files);
-    const contents = new Map(snapshot.files.map(f => [f.path, f.content]));
-    const files = state.changedFiles.map(f => ({ ...f, content: contents.get(f.path) ?? '', language: f.path.endsWith('.dart') ? 'dart' : 'text' }));
-    for (const file of files) options.onFile?.({ ...file, node: 'engineer' });
-    return { success: state.status === 'completed', files,
-      summary: state.error ?? state.summary ?? `Execution ${state.status}.`,
-      verification: { verified: state.verification?.passed === true, gates: state.verification ? [{ id: 'execution', status: state.verification.passed ? 'pass' : 'fail', detail: state.verification.summary }] : [] } };
-  } finally { options.signal?.removeEventListener('abort', cancel); streamAbort.abort(); await listening; }
+    const result = job.result;
+    const verification = result?.validation;
+    const summary = job.error ?? (job.status === 'approval' ? 'The changes are ready. Open Studio to review and approve validation.'
+      : job.status === 'paused' ? 'The workflow is paused. Open Studio to resume.'
+        : result?.summary ?? `Execution ${job.status}.`);
+    const files: AgentGenerationResult['files'] = [];
+    if (job.status === 'completed' && result && verification?.passed) {
+      const snapshot = await pythonRequest<{ files: EngineSource }>(`${jobPath}/output`, token, { signal });
+      for (const file of result.changes) {
+        const action = file.action;
+        if (action !== 'created' && action !== 'modified' && action !== 'deleted') continue;
+        const artifact = { path: file.path, action, content: snapshot.files[file.path] ?? '',
+          language: file.path.endsWith('.dart') ? 'dart' : 'text' } as const;
+        files.push(artifact);
+        options.onFile?.({ ...artifact, node: 'engineer' });
+      }
+    }
+    return { success: job.status === 'completed' || job.status === 'approval', files, summary,
+      verification: verification ? { verified: verification.passed, gates: verification.steps.map(step => ({
+        id: step.name, status: step.exit_code === 0 ? 'pass' : 'fail', detail: String(step.exit_code),
+      })) } : undefined };
+  } finally {
+    signal?.removeEventListener('abort', cancel);
+    stream.abort();
+    await listening;
+  }
 }

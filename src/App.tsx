@@ -37,7 +37,6 @@ import { ToastContainer } from '@/components/ui/Toast';
 import { FullPageSpinner } from '@/components/ui/Spinner';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { DesktopMenuBridge } from '@/components/DesktopMenuBridge';
 
 export default function App() {
   const { setSession, initialized } = useAuthStore();
@@ -143,7 +142,6 @@ export default function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
-        <DesktopMenuBridge />
         <ToastContainer />
       </BrowserRouter>
     </ErrorBoundary>

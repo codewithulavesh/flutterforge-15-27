@@ -48,41 +48,9 @@
 .india-flourish { display:block; flex-shrink:0; width:128px; height:38px; color:#975028; }
 .public-help .help-hero > .india-flourish { margin:0 0 18px; width:96px; height:28px; }
 .ff-auth-page .ff-auth-left-main > .india-flourish { margin:0 0 18px; }
-.ff-dash-shell .forge-launch > .india-flourish { margin:0 auto 18px; color:var(--india-saffron); }
-.ff-dash-shell.ff-dash-shell .forge-launch h1 { font-family:var(--forge-editorial); font-weight:400; }
-.ff-dash-shell.ff-dash-shell .forge-launch { border-color:var(--fb-line); }
-.ff-dash-shell.ff-dash-shell .forge-starters button:hover { background:var(--india-night-raised); border-color:var(--india-saffron); }
-[data-theme='light'] .ff-dash-shell.ff-dash-shell .forge-launch {
-  background:linear-gradient(180deg,#f4d4b9 0%,#e8e3f3 56%,#faf8f3 100%);
-  color:var(--india-ink);
-}
-[data-theme='light'] .ff-dash-shell.ff-dash-shell .forge-launch::before { background:none; }
-[data-theme='light'] .ff-dash-shell.ff-dash-shell .forge-launch h1 { color:var(--india-ink); }
-[data-theme='light'] .ff-dash-shell.ff-dash-shell .forge-launch h1 em { color:var(--india-indigo); }
-[data-theme='light'] .ff-dash-shell.ff-dash-shell .forge-launch > p { color:var(--india-muted); }
-[data-theme='light'] .ff-dash-shell.ff-dash-shell .forge-launch > .india-flourish { color:#975028; }
-[data-theme='light'] .ff-dash-shell.ff-dash-shell .forge-starters button { background:var(--india-surface); color:var(--india-ink); border-color:var(--india-line); }
-[data-theme='light'] .ff-dash-shell.ff-dash-shell .forge-starters button:hover { background:var(--india-lavender); border-color:var(--india-indigo); }
 .ff-auth-page.ff-auth-scene :is(.ff-auth-headline,.ff-auth-title) { font-family:var(--forge-editorial); font-weight:400; }
 .public-help > footer { background:var(--india-lavender); border-top:1px solid var(--india-line); }
 .agents-film-dialog.agents-film-dialog { background:var(--india-night); color:var(--india-night-text); border-color:var(--india-night-line); }
 .agents-film-dialog header p,.agents-film-dialog footer { color:var(--india-night-muted); font-size:12px; }
 .agents-film-dialog header button { background:var(--india-night-raised); color:var(--india-night-text); border-color:var(--india-night-line); }
 .agents-film-dialog header { border-color:var(--india-night-line); }
-
-/* A focused launch surface leaves recent projects visible on laptop screens. */
-.ff-dash-shell.ff-dash-shell .forge-launch {padding:clamp(28px,5vw,64px) clamp(16px,4vw,48px);border-radius:24px}
-.ff-dash-shell.ff-dash-shell .forge-launch h1 {font-size:clamp(36px,4.5vw,64px);line-height:1.08;letter-spacing:-.035em;margin-block:16px}
-.ff-dash-shell.ff-dash-shell .forge-launch > .india-flourish {height:28px;margin-bottom:12px}
-.ff-dash-shell.ff-dash-shell .forge-launch-description {margin-bottom:24px;text-wrap:balance}
-.ff-dash-shell.ff-dash-shell .forge-brief {width:100%;max-width:680px;margin-inline:auto;padding:16px;border-radius:18px;box-shadow:0 8px 28px #0000000d}
-.ff-dash-shell.ff-dash-shell .forge-brief textarea {min-height:84px;max-height:200px;font-size:15px;resize:vertical}
-.ff-dash-shell.ff-dash-shell .forge-starters {display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:16px}
-.ff-dash-shell.ff-dash-shell .forge-starters button {padding:8px 14px;font-size:12px;min-height:40px}
-@media(max-width:600px) {
-  .ff-dash-shell.ff-dash-shell .forge-launch {border-radius:18px;padding:28px 14px}
-  .ff-dash-shell.ff-dash-shell .forge-brief {padding:12px}
-  .ff-dash-shell.ff-dash-shell .forge-brief textarea {font-size:16px}
-  .ff-dash-shell.ff-dash-shell .forge-brief > div {gap:8px;flex-wrap:wrap}
-  .ff-dash-shell.ff-dash-shell .forge-brief button,.ff-dash-shell.ff-dash-shell .forge-starters button {min-height:44px}
-}

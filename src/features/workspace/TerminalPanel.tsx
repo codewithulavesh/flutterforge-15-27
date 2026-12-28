@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTerminalStore } from '@/stores/terminal.store';
 import { useProjectStore } from '@/stores/project.store';
+import { streamTerminal } from '@/agent/pythonEngineClient';
+import { usePythonEngineContext } from './PythonEngineWorkspace';
 import { cn } from '@/utils/cn';
 
-const LOCAL_HELP = `Allowed commands (run in the project workspace on the harness server):
+const LOCAL_HELP = `Project terminal · isolated by project. Source edits belong in Studio.
+  cd [path] | pwd | history | stop
+  flutter build web | pytest backend/tests
+  service web | service api | service status | service logs | service restart
   flutter analyze | test | pub get | pub upgrade | pub outdated | pub deps
   dart analyze | format | fix | test | pub get
   git status | log | diff | show | branch | ls-files | rev-parse | blame
@@ -15,19 +20,19 @@ const LOCAL_HELP = `Allowed commands (run in the project workspace on the harnes
   mkdir [-p] <dir>           touch <file>           rm <file>
   help                       clear
 
-No shell operators or pipes. Use the Preview tab to build/run the app.`;
-
-interface TerminalResponse {
-  output?: string;
-  code?: number;
-  timedOut?: boolean;
-  kind?: string;
-  error?: string;
-}
+Commands run offline. Use flutter pub get before starting a web service. Session changes reset on source updates.`;
 
 export function TerminalPanel() {
   const { lines, addLine, clearLines } = useTerminalStore();
   const { currentProject } = useProjectStore();
+  const engine = usePythonEngineContext();
+  const controller = useRef<AbortController>();
+  const [cwd, setCwd] = useState('/');
+  useEffect(() => {
+    setCwd('/');
+    setHistory([]);
+    return () => controller.current?.abort();
+  }, [currentProject?.id]);
   const [running, setRunning] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
@@ -51,12 +56,12 @@ export function TerminalPanel() {
     const files = useProjectStore.getState().files;
 
     if (name === 'pwd') {
-      addLine({ type: 'output', content: `/projects/${currentProject?.id ?? 'workspace'} — local view (harness server offline)` });
+      addLine({ type: 'output', content: `/projects/${currentProject?.id ?? 'workspace'} — local view (engine not connected)` });
       return true;
     }
     if (name === 'ls') {
       const topLevel = [...new Set(files.map((file) => file.path.split('/')[0]))].sort();
-      addLine({ type: 'output', content: 'Local file view — harness server offline; nothing was executed.' });
+      addLine({ type: 'output', content: 'Local file view — the engine is not connected; nothing was executed.' });
       for (const item of topLevel) addLine({ type: 'output', content: item });
       return true;
     }
@@ -66,7 +71,7 @@ export function TerminalPanel() {
         addLine({ type: 'error', content: `cat: ${target}: no such file in the loaded project` });
         return true;
       }
-      addLine({ type: 'output', content: 'Local file view — harness server offline; nothing was executed.' });
+      addLine({ type: 'output', content: 'Local file view — the engine is not connected; nothing was executed.' });
       append(file.content.split('\n').slice(0, 200).join('\n'));
       return true;
     }
@@ -76,34 +81,34 @@ export function TerminalPanel() {
   async function runCommand(cmd: string) {
     setRunning(true);
     try {
-      const response = await fetch('/api/terminal/run', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ project_id: currentProject?.id ?? 'anonymous', command: cmd }),
-      });
-      const data = (await response.json().catch(() => ({}))) as TerminalResponse;
-
-      if (!response.ok) {
-        addLine({ type: 'error', content: data.error || `Terminal request failed (${response.status}).` });
-        if (fallbackLocal(cmd)) return;
-        addLine({ type: 'error', content: 'Command was NOT executed. Start the harness server with: npm run server' });
+      if (!engine) {
+        if (!fallbackLocal(cmd)) addLine({ type: 'error', content: 'Connect the Python engine to run commands.' });
         return;
       }
-      if (data.error) {
-        addLine({ type: 'error', content: data.error });
+      if (!currentProject?.id) {
+        addLine({ type: 'error', content: 'Open a project before running commands.' });
         return;
       }
-      if (data.output) append(data.output);
-      if (data.timedOut) {
-        addLine({ type: 'error', content: '✗ Command timed out. Nothing was retried.' });
-      } else if (typeof data.code === 'number' && data.code !== 0) {
-        addLine({ type: 'error', content: `✗ exit code ${data.code}` });
-      }
+      const abort = new AbortController();
+      controller.current = abort;
+      const files = useProjectStore.getState().files;
+      const source = Object.fromEntries(files.filter(file => !file.is_directory).map(file => [file.path, file.content ?? '']));
+      let exited = false;
+      await streamTerminal(currentProject, source, cmd, engine.token, event => {
+        if (abort.signal.aborted) return;
+        if ('stream' in event) {
+          if (event.text) addLine({ type: event.stream === 'stderr' ? 'error' : 'output', content: event.text.trimEnd() });
+        } else {
+          exited = true;
+          if (event.cwd) setCwd(event.cwd);
+          addLine({ type: event.code ? 'error' : 'success',
+            content: (event.timedOut ? 'Timeout · ' : '') + 'Exit ' + event.code + (event.duration_ms ? ' · ' + event.duration_ms + ' ms' : '') });
+        }
+      }, abort.signal);
+      if (!exited) addLine({ type: 'error', content: abort.signal.aborted ? 'Command cancelled.' : 'Terminal disconnected before exit.' });
     } catch (error) {
-      addLine({ type: 'error', content: `Harness server offline — ${error instanceof Error ? error.message : 'request failed'}` });
-      if (!fallbackLocal(cmd)) {
-        addLine({ type: 'error', content: 'Command was NOT executed. Start the harness server with: npm run server' });
-      }
+      addLine({ type: 'error', content: controller.current?.signal.aborted ? 'Command cancelled.' :
+        error instanceof Error ? error.message : 'The terminal request failed.' });
     } finally {
       setRunning(false);
       requestAnimationFrame(() => inputRef.current?.focus());
@@ -142,6 +147,10 @@ export function TerminalPanel() {
 
     const cmd = input.value.trim();
     if (!cmd || running) return;
+    if (/bearer\s|(?:token|api[_-]?key|password|secret)\s*[:=]|nvapi-|sk-[a-z0-9_-]{10}/i.test(cmd)) {
+      addLine({ type: 'error', content: 'Remove credentials from the command before running it.' });
+      return;
+    }
     addLine({ type: 'command', content: `$ ${cmd}` });
     input.value = '';
     setHistory((previous) => (previous[previous.length - 1] === cmd ? previous : [...previous, cmd]).slice(-100));
@@ -187,13 +196,14 @@ export function TerminalPanel() {
       </div>
       <div className="flex items-center gap-1 px-3 py-1.5 border-t border-[var(--studio-line)] bg-[var(--studio-surface)]">
         <span className={cn('text-[var(--studio-accent)]', running && 'animate-pulse')}>
-          {running ? '…' : '$'}
+          {running ? '…' : cwd + ' $'}
         </span>
+        {running && <button type="button" onClick={() => controller.current?.abort()}>Stop command</button>}
         <input
           aria-label="Terminal command"
           ref={inputRef}
           onKeyDown={handleKeyDown}
-          placeholder={running ? 'Running on the harness server…' : 'Type a command… (help)'}
+          placeholder={running ? 'Running in project terminal…' : 'Type a command… (help)'}
           disabled={running}
           spellCheck={false}
           autoComplete="off"

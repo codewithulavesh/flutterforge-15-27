@@ -35,7 +35,7 @@
   --lv-fg: var(--india-ink); --lv-muted: var(--india-muted);
   --fb-bg: var(--india-paper); --fb-card: var(--india-surface); --fb-elevated: #f0ebf5;
   --fb-line: var(--india-line); --fb-soft: var(--india-lavender); --fb-ink: var(--india-ink);
-  --fb-muted: var(--india-muted); --fb-dim: #716979; --dash-accent-text: var(--india-indigo);
+  --fb-muted: var(--india-muted); --fb-dim: #62586d; --dash-accent-text: var(--india-indigo);
 }
 .ff-dash-shell.ff-dash-shell aside[data-variant], .ff-dash-shell.ff-dash-shell aside[role='dialog'] {
   --nav-bg: var(--india-night); --nav-line: var(--india-night-line); --nav-line-strong: #756781;
@@ -46,36 +46,19 @@
 [data-theme='light'] .ff-dash-shell.ff-dash-shell aside[data-variant],
 [data-theme='light'] .ff-dash-shell.ff-dash-shell aside[role='dialog'] {
   --nav-bg: var(--india-surface); --nav-line: var(--india-line); --nav-line-strong: #a99abd;
-  --nav-ink: var(--india-ink); --nav-muted: var(--india-muted); --nav-faint: #716979; --nav-lime: var(--india-indigo);
+  --nav-ink: var(--india-ink); --nav-muted: var(--india-muted); --nav-faint: #62586d; --nav-lime: var(--india-indigo);
 }
-.ff-dash-shell.ff-dash-shell .forge-launch { background: var(--india-night-surface); color: var(--india-night-text); }
-.ff-dash-shell.ff-dash-shell .forge-launch::before { background: radial-gradient(ellipse at 25% 35%,#efad7320,transparent 45%),radial-gradient(ellipse at 75% 65%,#a99abd25,transparent 45%); }
-.ff-dash-shell.ff-dash-shell .forge-launch > p:first-child,
-.ff-dash-shell.ff-dash-shell .forge-launch-description { color: var(--india-night-muted); }
-.ff-dash-shell.ff-dash-shell .forge-starters button { background: var(--india-night); color: var(--india-night-text); border-color: var(--india-night-line); }
-.ff-dash-shell.ff-dash-shell .forge-brief:focus-within { outline-color: var(--india-indigo); box-shadow: 0 0 0 4px #a99abd30; }
 .ff-workspace-studio.workspace-shell {
   --site-paper: var(--india-paper); --site-paper-deep: #f0ebf5; --site-white: var(--india-surface);
   --site-ink: var(--india-ink); --site-muted: var(--india-muted); --site-line: var(--india-line);
   --site-accent: var(--india-indigo); --site-accent-hover: #40335e; --site-accent-soft: var(--india-lavender);
   --site-indigo: var(--india-indigo); --site-night: var(--india-night);
-  --studio-canvas: var(--india-night); --studio-surface: var(--india-night-surface);
-  --studio-raised: var(--india-night-raised); --studio-line: var(--india-night-line);
-  --studio-text: var(--india-night-text); --studio-muted: var(--india-night-muted);
-  --studio-accent: var(--india-saffron); --studio-accent-ink: var(--india-ink);
-}
-[data-theme='light'] .ff-workspace-studio.workspace-shell {
-  --studio-canvas: var(--india-paper); --studio-surface: var(--india-surface);
-  --studio-raised: #f0ebf5; --studio-line: var(--india-line); --studio-text: var(--india-ink);
-  --studio-muted: var(--india-muted); --studio-accent: var(--india-indigo); --studio-accent-ink: #fff;
 }
 @media(max-width:767px) {
   .ff-auth-page.ff-auth-scene .ff-auth-right { background: linear-gradient(160deg,#f4d4b955,#e8e3f355 35%,#fffdf9 70%); }
 }
 .ff-workspace-studio.workspace-shell { --lv-accent: var(--india-saffron); --lv-ink: var(--india-ink); }
 .ff-workspace-studio.workspace-shell .engine-preview-canvas:has(.engine-preview-empty) { background: radial-gradient(ellipse at top right,#efad7330,transparent 60%),var(--studio-canvas); }
-.ff-dash-shell.ff-dash-shell .forge-launch h1 { color: var(--india-night-text); background: none; -webkit-text-fill-color: currentColor; }
-.ff-dash-shell.ff-dash-shell .forge-launch h1 em { color: var(--india-saffron); }
 
 /* Studio hierarchy: tools in the rail, layout in the toolbar, status once. */
 .workspace-shell .workspace-panel-heading { min-height: 38px; }

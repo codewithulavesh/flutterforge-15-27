@@ -1177,3 +1177,7 @@ button.chat-file-chip:active {
   cursor: pointer;
 }
 .chat-content-toggle:hover {opacity: .8}
+
+.chat-long-request summary { cursor: pointer; overflow-wrap: anywhere; }
+.chat-long-request summary span { display: block; font-weight: 600; margin-top: 6px; font-size: .8rem; }
+.chat-long-request[open] summary { margin-bottom: 12px; }

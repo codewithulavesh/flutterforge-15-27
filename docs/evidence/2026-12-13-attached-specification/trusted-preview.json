@@ -1,0 +1,9 @@
+{
+  "fixture": "Previously compiled trusted Flutter fixture",
+  "scope": "Python preview HTTP serving through in-process ASGI",
+  "index_status": 200,
+  "javascript_status": 200,
+  "javascript_bytes": 1892677,
+  "javascript_sha256": "2f702749c3119b73ae04c5901567d32882f768349e6e21cf632cc7476eb1fd50",
+  "passed": true
+}

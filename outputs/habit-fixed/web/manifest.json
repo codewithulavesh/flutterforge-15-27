@@ -1,0 +1,8 @@
+{
+  "name": "Create A Habit",
+  "short_name": "Create A Habit",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff"
+}

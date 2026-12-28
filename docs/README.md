@@ -1,5 +1,7 @@
 # Documentation
 
+The [repository README](../README.md) describes the current browser-only application. Platform, engine, deployment, and benchmark documents below record earlier versions.
+
 | Document | Purpose |
 | --- | --- |
 | [Platform inventory and roadmap](PLATFORM_ROADMAP.md) | Existing implementation, integration gaps and delivery priorities; read alongside subsequent increment reports |
@@ -17,8 +19,8 @@
 | [Validation evidence](evidence/) | Actual command logs and captured artifacts retained for review |
 | [Historical setup reference](reference/legacy-setup.md) | Previous README, preserved for operational details; contains older architecture descriptions |
 
-Runtime project data belongs in the ignored `.flutterforge/` directory. Useful acceptance utilities belong in `scripts/acceptance/`, not inside a runtime directory.
+Browser projects are saved in browser storage. The ignored `.flutterforge/` directory can contain data from earlier versions.
 
 ## Product delivery
 
-Follow the [product delivery plan](PRODUCT_DELIVERY_PLAN.md) for release sequencing and the [task tracker](PRODUCT_TASK_TRACKER.md) for core-product and paid-agent acceptance checks.
+The historical [product delivery plan](PRODUCT_DELIVERY_PLAN.md) records release sequencing. The [task tracker](PRODUCT_TASK_TRACKER.md) records core-product and paid-agent acceptance checks.

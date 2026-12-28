@@ -1,0 +1,11 @@
+# Local-only Crawl4AI service used by FlutterForge web search and page reads.
+# Run from the repository root after setting FF_CRAWL4AI_TOKEN in backend/.env:
+#   docker compose --env-file backend/.env -f backend/deploy/crawler.yml up -d
+services:
+  crawler:
+    image: unclecode/crawl4ai:latest
+    environment:
+      CRAWL4AI_API_TOKEN: ${FF_CRAWL4AI_TOKEN:?Set FF_CRAWL4AI_TOKEN in backend/.env}
+    ports: ['127.0.0.1:11235:11235']
+    shm_size: 1gb
+    restart: unless-stopped

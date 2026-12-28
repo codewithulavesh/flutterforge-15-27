@@ -1,0 +1,34 @@
+[
+  {
+    "driver": "python",
+    "trials": 5,
+    "completed": 5,
+    "unique_revisions": 1,
+    "median_ms": 89.32,
+    "min_ms": 56.92,
+    "max_ms": 131.6,
+    "latencies_ms": [
+      60.2,
+      56.92,
+      89.32,
+      108.02,
+      131.6
+    ]
+  },
+  {
+    "driver": "langgraph",
+    "trials": 5,
+    "completed": 5,
+    "unique_revisions": 1,
+    "median_ms": 133.77,
+    "min_ms": 113.1,
+    "max_ms": 1764.21,
+    "latencies_ms": [
+      1764.21,
+      133.77,
+      116.76,
+      142.2,
+      113.1
+    ]
+  }
+]

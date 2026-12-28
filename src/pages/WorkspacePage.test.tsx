@@ -6,7 +6,11 @@ import { WorkspacePage } from './WorkspacePage';
 
 const { mockUseProjectStore, workspaceState } = vi.hoisted(() => ({
   mockUseProjectStore: vi.fn(),
-  workspaceState: { activeView: 'ai-builder', layoutMode: 'build', bottomPanelOpen: false, bottomPanelTab: 'terminal', setActiveView: vi.fn(), setBottomPanelTab: vi.fn(), setBottomPanelOpen: vi.fn() },
+  workspaceState: { activeFile: 'lib/main.dart', editorDrafts: {}, activeView: 'ai-builder', layoutMode: 'build', bottomPanelOpen: false, bottomPanelTab: 'terminal', setActiveView: vi.fn(), setBottomPanelTab: vi.fn(), setBottomPanelOpen: vi.fn() },
+}));
+
+vi.mock('@/agent/pythonEngineClient', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/agent/pythonEngineClient')>()), pythonEngineUrl: '',
 }));
 
 vi.mock('@/stores/project.store', () => ({
@@ -42,7 +46,7 @@ describe('WorkspacePage routing', () => {
     });
   });
 
-  afterEach(() => cleanup());
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
   it('redirects to the dashboard when the requested project is missing', async () => {
     render(
@@ -83,32 +87,25 @@ describe('WorkspacePage routing', () => {
   ])('composes %s in %s mode', async (view, mode, chat, editor, preview) => {
     workspaceState.activeView = view as string;
     workspaceState.layoutMode = mode as string;
-    mockUseProjectStore.mockReturnValue({ currentProject: { id: 'proj-1', name: 'Example' }, loadProject: vi.fn(), clearCurrent: vi.fn() });
+    vi.stubGlobal('matchMedia', () => ({matches:false}));
+    mockUseProjectStore.mockReturnValue({ files:[{path:'lib/main.dart',content:'void main() {}'}], currentProject: { id: 'proj-1', name: 'Example' }, loadProject: vi.fn(), clearCurrent: vi.fn() });
     render(<MemoryRouter initialEntries={['/project/proj-1']}><Routes><Route path="/project/:projectId" element={<WorkspacePage />} /></Routes></MemoryRouter>);
     await screen.findByText('WorkspaceHeader');
-    if (chat) expect(await screen.findByText('Conversation content')).toBeTruthy();
+    if (chat) expect((await screen.findAllByText('Available in the browser workspace')).length).toBeGreaterThan(0);
     else expect(screen.queryByRole('textbox', { name: 'Message draft' })).toBeNull();
     if (editor) expect(await screen.findByText('Editor content')).toBeTruthy();
-    if (preview) expect(await screen.findByText('Preview content')).toBeTruthy();
+    if (preview) expect((await screen.findAllByText('Available in the browser workspace')).length).toBeGreaterThan(0);
     else expect(screen.queryByText('Preview content')).toBeNull();
-    if (mode === 'focus') expect(screen.queryByText('Explorer content')).toBeNull();
+    if (mode === 'focus') expect(screen.queryByLabelText('File explorer')).toBeNull();
   });
 
-  it('keeps the same composer and draft when moving through code and preview', async () => {
+  it('explains why AI generation is unavailable without a server', async () => {
     mockUseProjectStore.mockReturnValue({
       currentProject: { id: 'proj-1', name: 'Example' }, loadProject: vi.fn(), clearCurrent: vi.fn(),
     });
-    const route = () => <MemoryRouter initialEntries={['/project/proj-1']}><Routes><Route path="/project/:projectId" element={<WorkspacePage />} /></Routes></MemoryRouter>;
-    const { rerender } = render(route());
-    const composer = await screen.findByRole('textbox', { name: 'Message draft' }) as HTMLTextAreaElement;
-    fireEvent.change(composer, { target: { value: 'Add a search screen' } });
-    workspaceState.activeView = 'code';
-    rerender(route());
+    render(<MemoryRouter initialEntries={['/project/proj-1']}><Routes><Route path="/project/:projectId" element={<WorkspacePage />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText(/Connect the Python engine to use AI generation and Flutter builds/)).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: 'Message draft' })).toBeNull();
-    workspaceState.activeView = 'preview';
-    rerender(route());
-    expect(await screen.findByRole('textbox', { name: 'Message draft' })).toBe(composer);
-    expect(composer.value).toBe('Add a search screen');
   });
 
 });

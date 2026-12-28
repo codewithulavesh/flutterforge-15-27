@@ -1,0 +1,66 @@
+{
+  "url": "http://127.0.0.1:8798/preview/bfdc05ddb72d4c659227deba9b1d7952/",
+  "started": true,
+  "desktop_rendered": true,
+  "mobile_rendered": true,
+  "interactive_controls_found": 7,
+  "expected_texts_matched": [
+    "FlutterForge Oracle Fixture",
+    "Count: 0",
+    "Increment"
+  ],
+  "clicks_attempted": [
+    {
+      "target": "Increment",
+      "clicked": true
+    }
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "passed": true,
+  "labels_sample": [
+    "FlutterForge Oracle Fixture\nCount: 0\nIncrement",
+    "FlutterForge Oracle Fixture\nCount: 0\nIncrement",
+    "FlutterForge Oracle Fixture\nCount: 0\nIncrement",
+    "FlutterForge Oracle Fixture\nCount: 0\nIncrement",
+    "FlutterForge Oracle Fixture",
+    "Count: 0",
+    "Increment"
+  ],
+  "ax_node_count": 22,
+  "docker_build_seconds": 211.48,
+  "docker_steps": [
+    {
+      "name": "scaffold",
+      "exit_code": 0
+    },
+    {
+      "name": "pub get",
+      "exit_code": 0
+    },
+    {
+      "name": "format",
+      "exit_code": 0
+    },
+    {
+      "name": "analyze",
+      "exit_code": 0
+    },
+    {
+      "name": "test",
+      "exit_code": 0
+    },
+    {
+      "name": "service checks",
+      "exit_code": 0
+    },
+    {
+      "name": "build web",
+      "exit_code": 0
+    },
+    {
+      "name": "runtime health",
+      "exit_code": 0
+    }
+  ]
+}

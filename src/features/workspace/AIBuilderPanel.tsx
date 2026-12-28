@@ -3,7 +3,7 @@ import { ThinkingState } from '@/components/ui/ai-thinking-and-tool-calls';
 import { executionTrace } from './chat/executionTrace';
 import { Dropdown, DropdownItem } from '@/components/ui/Dropdown';
 import { EngineerError } from './EngineerError';
-import { requestedTeamSize } from '../../../server/platform/teams/teamIntent';
+import { requestedTeamSize } from '@/agent/teamIntent';
 import { requestProjectPlan } from '@/agent/engineClient';
 import { engineerRequest, listEngineModels, type EngineModelOption } from '@/agent/engineClient';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -173,7 +173,7 @@ export function AIBuilderPanel({ variant = 'panel', handoffReady = true }: { var
         {['paused', 'interrupted'].includes(engineStatus) && <p>Review the saved changes, then resume from the status bar.</p>}
       </div>,
     });
-    return lines.slice(-40);
+    return lines;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.events, session.state, approvalNote, approvalBusy, approvalError, currentProject?.id, engineActive, engineStatus, instruction, controlBusy]);
 

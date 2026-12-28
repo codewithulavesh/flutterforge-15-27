@@ -117,7 +117,7 @@ describe('Homepage', () => {
     renderPage();
     await user.type(screen.getByRole('textbox', { name: 'App prompt' }), 'Build a habit tracker');
     await user.click(screen.getByRole('button', { name: 'Get Started' }));
-    expect(screen.getByLabelText('Destination')).toHaveTextContent('/signup: Build a habit tracker');
+    expect(screen.getByLabelText('Destination')).toHaveTextContent('/dashboard: Build a habit tracker');
     expect(sessionStorage.getItem(HERO_PROMPT_KEY)).toBe('Build a habit tracker');
   });
 
@@ -129,12 +129,12 @@ describe('Homepage', () => {
     expect(input).toHaveValue('Analytics dashboard');
   });
 
-  it('carries a trimmed app idea through signup in navigation state and session storage', async () => {
+  it('carries a trimmed app idea into the workspace in navigation state and session storage', async () => {
     const user = userEvent.setup();
     renderPage();
     await user.type(screen.getByRole('textbox', { name: 'Your app idea' }), '  Build a meal planner with a grocery list  ');
     await user.click(screen.getByRole('button', { name: 'Make it real' }));
-    expect(screen.getByLabelText('Destination')).toHaveTextContent('/signup: Build a meal planner with a grocery list');
+    expect(screen.getByLabelText('Destination')).toHaveTextContent('/dashboard: Build a meal planner with a grocery list');
     expect(sessionStorage.getItem(HERO_PROMPT_KEY)).toBe('Build a meal planner with a grocery list');
   });
 
@@ -153,7 +153,7 @@ describe('Homepage', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Storage blocked', 'SecurityError'); });
     await user.type(screen.getByRole('textbox', { name: 'Your app idea' }), 'Build a running log');
     await user.click(screen.getByRole('button', { name: 'Make it real' }));
-    expect(screen.getByLabelText('Destination')).toHaveTextContent('/signup: Build a running log');
+    expect(screen.getByLabelText('Destination')).toHaveTextContent('/dashboard: Build a running log');
   });
 
   it('sends signed-in builders to their dashboard instead of signup', async () => {

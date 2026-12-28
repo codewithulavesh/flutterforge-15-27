@@ -100,10 +100,10 @@ export function DashboardSidebar({
   };
 
   useEffect(() => {
-    if (refreshedCredits.current) return;
+    if (!profile || refreshedCredits.current) return;
     refreshedCredits.current = true;
     void refresh();
-  }, [refresh]);
+  }, [profile, refresh]);
 
   useEffect(() => {
     if (active.settings) setSettingsOpen(true);

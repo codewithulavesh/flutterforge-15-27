@@ -1,0 +1,26 @@
+# Install hooks once with: pre-commit install
+# All hooks are local, so they run offline against tools already installed
+# (ruff from './backend[test]', npm dependencies from 'npm ci').
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check (backend)
+        entry: ruff check --fix --force-exclude
+        language: system
+        types: [python]
+        files: ^backend/.*\.py$
+        exclude: ^backend/\.venv/
+      - id: ruff-format
+        name: ruff format (backend)
+        entry: ruff format --force-exclude
+        language: system
+        types: [python]
+        files: ^backend/.*\.py$
+        exclude: ^backend/\.venv/
+      - id: frontend-typecheck
+        name: npm run typecheck (Studio)
+        entry: npm run typecheck
+        language: system
+        pass_filenames: false
+        files: ^src/

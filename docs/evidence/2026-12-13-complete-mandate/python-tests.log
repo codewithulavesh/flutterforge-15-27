@@ -1,0 +1,37 @@
+/opt/homebrew/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_all_implementation_roles_exchange_contracts_and_preserve_source (test_agent_tools.AgentToolTests.test_all_implementation_roles_exchange_contracts_and_preserve_source) ... ok
+test_budget_survives_restart (test_agent_tools.AgentToolTests.test_budget_survives_restart) ... ok
+test_devops_can_apply_its_assigned_output (test_agent_tools.AgentToolTests.test_devops_can_apply_its_assigned_output) ... ok
+test_gateway_rejects_truncated_json_even_when_valid_and_done_is_sent (test_agent_tools.AgentToolTests.test_gateway_rejects_truncated_json_even_when_valid_and_done_is_sent) ... ok
+test_local_provider_requires_explicit_loopback_opt_in (test_agent_tools.AgentToolTests.test_local_provider_requires_explicit_loopback_opt_in) ... ok
+test_preview_logs_are_scoped_bounded_and_persistent (test_agent_tools.AgentToolTests.test_preview_logs_are_scoped_bounded_and_persistent) ... ok
+test_real_gateway_tool_decisions_and_recovery (test_agent_tools.AgentToolTests.test_real_gateway_tool_decisions_and_recovery) ... ok
+test_tool_permissions_source_boundaries_and_executable_recipe (test_agent_tools.AgentToolTests.test_tool_permissions_source_boundaries_and_executable_recipe) ... ok
+test_tools_persist_memory_messages_and_replay_without_duplicate_delivery (test_agent_tools.AgentToolTests.test_tools_persist_memory_messages_and_replay_without_duplicate_delivery) ... ok
+test_worker_heartbeat_expires (test_agent_tools.AgentToolTests.test_worker_heartbeat_expires) ... ok
+test_trusted_flutter_widget_builds_in_disposable_container (test_docker_worker.FlutterWorkerIntegration.test_trusted_flutter_widget_builds_in_disposable_container) ... skipped 'Set FF_TEST_DOCKER_IMAGE to run the isolated Flutter checks'
+test_auth_projects_jobs_events_zip_and_restore (test_engine.ApiTests.test_auth_projects_jobs_events_zip_and_restore) ... ok
+test_preview_requires_capability_and_rejects_escaping_artifacts (test_engine.ApiTests.test_preview_requires_capability_and_rejects_escaping_artifacts) ... ok
+test_remote_identity_resolves_owner_and_rejects_cross_account_reads (test_engine.ApiTests.test_remote_identity_resolves_owner_and_rejects_cross_account_reads) ... ok
+test_gateway_stream_and_usage (test_engine.ContractsAndGatewayTests.test_gateway_stream_and_usage) ... ok
+test_gateway_structured_tool_results_never_execute_model_tool_calls (test_engine.ContractsAndGatewayTests.test_gateway_structured_tool_results_never_execute_model_tool_calls) ... ok
+test_openai_sdk_transport (test_engine.ContractsAndGatewayTests.test_openai_sdk_transport) ... skipped 'OpenAI SDK wheel is unavailable'
+test_patches_preserve_sources_and_fail_closed (test_engine.ContractsAndGatewayTests.test_patches_preserve_sources_and_fail_closed) ... ok
+test_provider_error_omits_response_body (test_engine.ContractsAndGatewayTests.test_provider_error_omits_response_body) ... ok
+test_artifact_publication_filters_flutter_build_metadata (test_engine.EngineTests.test_artifact_publication_filters_flutter_build_metadata) ... ok
+test_failed_gate_and_stale_edit_keep_verified_source (test_engine.EngineTests.test_failed_gate_and_stale_edit_keep_verified_source) ... ok
+test_generation_review_restart_repair_modify_and_versions (test_engine.EngineTests.test_generation_review_restart_repair_modify_and_versions) ... ok
+test_index_and_project_instructions_are_pinned_to_queued_source (test_engine.EngineTests.test_index_and_project_instructions_are_pinned_to_queued_source) ... ok
+test_langgraph_generation_roundtrip (test_engine.EngineTests.test_langgraph_generation_roundtrip) ... skipped 'LangGraph wheel is unavailable'
+test_missing_information_stops_before_implementation (test_engine.EngineTests.test_missing_information_stops_before_implementation) ... ok
+test_network_isolation_build_adapter_reports_docker_failure (test_engine.EngineTests.test_network_isolation_build_adapter_reports_docker_failure) ... ok
+test_store_concurrency_cancellation_and_lease_fencing (test_engine.EngineTests.test_store_concurrency_cancellation_and_lease_fencing) ... ok
+test_restart_claim_expiry_fencing_and_owner_isolation (test_postgres.PostgresIntegration.test_restart_claim_expiry_fencing_and_owner_isolation) ... skipped 'Set FF_TEST_POSTGRES_URL to a disposable PostgreSQL *_test database'
+test_api_streamed_chat_review_build_followup_and_export_through_http_gateway (test_product_flow.ProductFlow.test_api_streamed_chat_review_build_followup_and_export_through_http_gateway) ... ok
+test_reply_event_is_committed_before_provider_finishes_and_survives_restart (test_product_flow.ProductFlow.test_reply_event_is_committed_before_provider_finishes_and_survives_restart) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 0.968s
+
+OK (skipped=4)

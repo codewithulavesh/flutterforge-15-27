@@ -1,0 +1,668 @@
+{
+  "Original Balanced": {
+    "prompt": "Build Tally, a dark Material 3 single-screen counter app with a large count initially 0, an Add button that increments by one, and Reset to zero. Use explicit Text labels Add and Reset. Test both actions. Flutter SDK only. Only pubspec.yaml, lib/main.dart and test/widget_test.dart.",
+    "effort": "balanced",
+    "status": "failed",
+    "error": "The security agent returned output that failed schema validation (result.summary: String should have at most 500 characters).",
+    "initial_generation_s": 87.25,
+    "overall_s": 229.68,
+    "timeline": [
+      {
+        "type": "task_started",
+        "task": "product",
+        "agent": "product",
+        "skills": [],
+        "elapsed_s": 0.05
+      },
+      {
+        "type": "model_usage",
+        "task": "product",
+        "agent": "product",
+        "output_tokens": 432,
+        "input_tokens": 641,
+        "duration_ms": 8186,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 8.24
+      },
+      {
+        "type": "task_started",
+        "task": "design",
+        "agent": "design",
+        "skills": [],
+        "elapsed_s": 8.25
+      },
+      {
+        "type": "model_usage",
+        "task": "design",
+        "agent": "design",
+        "output_tokens": 861,
+        "input_tokens": 1381,
+        "duration_ms": 11963,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 20.21
+      },
+      {
+        "type": "task_started",
+        "task": "flutter.2",
+        "agent": "flutter",
+        "skills": [],
+        "elapsed_s": 20.22
+      },
+      {
+        "type": "model_usage",
+        "task": "flutter.2",
+        "agent": "flutter",
+        "output_tokens": 1910,
+        "input_tokens": 2662,
+        "duration_ms": 35667,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "balanced",
+        "elapsed_s": 55.9
+      },
+      {
+        "type": "task_started",
+        "task": "qa.1",
+        "agent": "qa",
+        "skills": [],
+        "elapsed_s": 55.91
+      },
+      {
+        "type": "model_usage",
+        "task": "qa.1",
+        "agent": "qa",
+        "output_tokens": 1112,
+        "input_tokens": 3594,
+        "duration_ms": 31334,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "balanced",
+        "elapsed_s": 87.25
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "scaffold: passed",
+        "elapsed_s": 88.41
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "pub get: passed",
+        "elapsed_s": 88.66
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "format: passed",
+        "elapsed_s": 88.69
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "analyze: passed",
+        "elapsed_s": 99.66
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "test: passed",
+        "elapsed_s": 107.75
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "service checks: passed",
+        "elapsed_s": 107.81
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "build web: passed",
+        "elapsed_s": 202.79
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "runtime health: passed",
+        "elapsed_s": 203.2
+      },
+      {
+        "type": "task_started",
+        "task": "review.security.b6cf8825cc0087bfda1efa938127186ced70cf031dd8c582008d26656e15d45a",
+        "agent": "security",
+        "skills": [],
+        "elapsed_s": 203.48
+      },
+      {
+        "type": "task_started",
+        "task": "release-notes",
+        "agent": "devops",
+        "skills": [],
+        "elapsed_s": 203.51
+      },
+      {
+        "type": "task_started",
+        "task": "review.performance.b6cf8825cc0087bfda1efa938127186ced70cf031dd8c582008d26656e15d45a",
+        "agent": "performance",
+        "skills": [],
+        "elapsed_s": 203.52
+      },
+      {
+        "type": "task_retry",
+        "task": "review.security.b6cf8825cc0087bfda1efa938127186ced70cf031dd8c582008d26656e15d45a",
+        "agent": "security",
+        "message": "Retrying once to correct the response format.",
+        "elapsed_s": 221.11
+      },
+      {
+        "type": "model_usage",
+        "task": "review.security.b6cf8825cc0087bfda1efa938127186ced70cf031dd8c582008d26656e15d45a",
+        "agent": "security",
+        "output_tokens": 1307,
+        "input_tokens": 12411,
+        "duration_ms": 26183,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "balanced",
+        "elapsed_s": 229.66
+      },
+      {
+        "type": "failed",
+        "message": "The security agent returned output that failed schema validation (result.summary: String should have at most 500 characters).",
+        "elapsed_s": 229.68
+      }
+    ]
+  },
+  "Fast": {
+    "prompt": "Build Tally, a dark Material 3 single-screen counter app with a large count initially 0, an Add button that increments by one, and Reset to zero. Use explicit Text labels Add and Reset. Test both actions. Flutter SDK only. Only pubspec.yaml, lib/main.dart and test/widget_test.dart.",
+    "effort": "fast",
+    "status": "completed",
+    "error": null,
+    "initial_generation_s": 50.08,
+    "overall_s": 194.45,
+    "timeline": [
+      {
+        "type": "task_started",
+        "task": "product",
+        "agent": "product",
+        "skills": [],
+        "elapsed_s": 0.46
+      },
+      {
+        "type": "model_usage",
+        "task": "product",
+        "agent": "product",
+        "output_tokens": 262,
+        "input_tokens": 666,
+        "duration_ms": 4187,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 4.65
+      },
+      {
+        "type": "task_started",
+        "task": "design",
+        "agent": "design",
+        "skills": [],
+        "elapsed_s": 4.68
+      },
+      {
+        "type": "model_usage",
+        "task": "design",
+        "agent": "design",
+        "output_tokens": 659,
+        "input_tokens": 1235,
+        "duration_ms": 10905,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 15.59
+      },
+      {
+        "type": "task_started",
+        "task": "flutter.2",
+        "agent": "flutter",
+        "skills": [],
+        "elapsed_s": 15.6
+      },
+      {
+        "type": "model_usage",
+        "task": "flutter.2",
+        "agent": "flutter",
+        "output_tokens": 1012,
+        "input_tokens": 2531,
+        "duration_ms": 26841,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 42.44
+      },
+      {
+        "type": "task_started",
+        "task": "qa.1",
+        "agent": "qa",
+        "skills": [],
+        "elapsed_s": 42.45
+      },
+      {
+        "type": "model_usage",
+        "task": "qa.1",
+        "agent": "qa",
+        "output_tokens": 394,
+        "input_tokens": 3627,
+        "duration_ms": 7622,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 50.08
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "scaffold: passed",
+        "elapsed_s": 57.92
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "pub get: passed",
+        "elapsed_s": 59.21
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "format: passed",
+        "elapsed_s": 59.45
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "analyze: failed",
+        "elapsed_s": 117.43
+      },
+      {
+        "type": "task_started",
+        "task": "repair.1",
+        "agent": "repair",
+        "skills": [],
+        "elapsed_s": 118.06
+      },
+      {
+        "type": "model_usage",
+        "task": "repair.1",
+        "agent": "repair",
+        "output_tokens": 1955,
+        "input_tokens": 4319,
+        "duration_ms": 25320,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 143.4
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "scaffold: passed",
+        "elapsed_s": 144.59
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "pub get: passed",
+        "elapsed_s": 144.92
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "format: passed",
+        "elapsed_s": 144.95
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "analyze: passed",
+        "elapsed_s": 151.41
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "test: passed",
+        "elapsed_s": 158.79
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "service checks: passed",
+        "elapsed_s": 158.84
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "build web: passed",
+        "elapsed_s": 190.1
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "runtime health: passed",
+        "elapsed_s": 190.49
+      },
+      {
+        "type": "task_started",
+        "task": "release-notes",
+        "agent": "devops",
+        "skills": [],
+        "elapsed_s": 190.81
+      },
+      {
+        "type": "task_started",
+        "task": "review.performance.a996476034d2f9016640adefd079382c188239f4a91c20e708acfa73c38b10fe",
+        "agent": "performance",
+        "skills": [],
+        "elapsed_s": 190.81
+      },
+      {
+        "type": "task_started",
+        "task": "review.security.a996476034d2f9016640adefd079382c188239f4a91c20e708acfa73c38b10fe",
+        "agent": "security",
+        "skills": [],
+        "elapsed_s": 190.82
+      },
+      {
+        "type": "model_usage",
+        "task": "review.security.a996476034d2f9016640adefd079382c188239f4a91c20e708acfa73c38b10fe",
+        "agent": "security",
+        "output_tokens": 77,
+        "input_tokens": 5123,
+        "duration_ms": 1841,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 192.67
+      },
+      {
+        "type": "model_usage",
+        "task": "release-notes",
+        "agent": "devops",
+        "output_tokens": 254,
+        "input_tokens": 1390,
+        "duration_ms": 3599,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 194.41
+      },
+      {
+        "type": "model_usage",
+        "task": "review.performance.a996476034d2f9016640adefd079382c188239f4a91c20e708acfa73c38b10fe",
+        "agent": "performance",
+        "output_tokens": 228,
+        "input_tokens": 5126,
+        "duration_ms": 3630,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 194.45
+      },
+      {
+        "type": "completed",
+        "message": null,
+        "elapsed_s": 194.45
+      }
+    ]
+  },
+  "Fast with default skills": {
+    "prompt": "Build Tally, a dark Material 3 single-screen counter app with a large count initially 0, an Add button that increments by one, and Reset to zero. Use explicit Text labels Add and Reset. Test both actions. Flutter SDK only. Only pubspec.yaml, lib/main.dart and test/widget_test.dart.",
+    "effort": "fast",
+    "status": "completed",
+    "error": null,
+    "initial_generation_s": 49.11,
+    "overall_s": 130.24,
+    "timeline": [
+      {
+        "type": "task_started",
+        "task": "product",
+        "agent": "product",
+        "skills": [
+          "flutter-autonomous-template",
+          "superpowers"
+        ],
+        "elapsed_s": 0.18
+      },
+      {
+        "type": "model_usage",
+        "task": "product",
+        "agent": "product",
+        "output_tokens": 249,
+        "input_tokens": 861,
+        "duration_ms": 7570,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 7.76
+      },
+      {
+        "type": "task_started",
+        "task": "design",
+        "agent": "design",
+        "skills": [
+          "ui-ux-pro-max",
+          "flutter-autonomous-template"
+        ],
+        "elapsed_s": 7.77
+      },
+      {
+        "type": "model_usage",
+        "task": "design",
+        "agent": "design",
+        "output_tokens": 1836,
+        "input_tokens": 1473,
+        "duration_ms": 24383,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 32.16
+      },
+      {
+        "type": "task_started",
+        "task": "flutter.2",
+        "agent": "flutter",
+        "skills": [
+          "ui-ux-pro-max",
+          "flutter-autonomous-template",
+          "superpowers"
+        ],
+        "elapsed_s": 32.18
+      },
+      {
+        "type": "model_usage",
+        "task": "flutter.2",
+        "agent": "flutter",
+        "output_tokens": 685,
+        "input_tokens": 2528,
+        "duration_ms": 12094,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 44.27
+      },
+      {
+        "type": "task_started",
+        "task": "qa.1",
+        "agent": "qa",
+        "skills": [
+          "ui-ux-pro-max",
+          "flutter-autonomous-template",
+          "superpowers"
+        ],
+        "elapsed_s": 44.29
+      },
+      {
+        "type": "model_usage",
+        "task": "qa.1",
+        "agent": "qa",
+        "output_tokens": 303,
+        "input_tokens": 3275,
+        "duration_ms": 4808,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 49.11
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "scaffold: passed",
+        "elapsed_s": 51.26
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "pub get: passed",
+        "elapsed_s": 51.5
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "format: passed",
+        "elapsed_s": 51.52
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.1",
+        "message": "analyze: failed",
+        "elapsed_s": 61.34
+      },
+      {
+        "type": "task_started",
+        "task": "repair.1",
+        "agent": "repair",
+        "skills": [
+          "flutter-autonomous-template",
+          "superpowers"
+        ],
+        "elapsed_s": 61.51
+      },
+      {
+        "type": "model_usage",
+        "task": "repair.1",
+        "agent": "repair",
+        "output_tokens": 563,
+        "input_tokens": 3149,
+        "duration_ms": 7214,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 68.72
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "scaffold: passed",
+        "elapsed_s": 69.66
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "pub get: passed",
+        "elapsed_s": 69.92
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "format: passed",
+        "elapsed_s": 69.95
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "analyze: passed",
+        "elapsed_s": 75.86
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "test: passed",
+        "elapsed_s": 82.21
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "service checks: passed",
+        "elapsed_s": 82.25
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "build web: passed",
+        "elapsed_s": 124.13
+      },
+      {
+        "type": "validation_gate",
+        "task": "flutter-check.2",
+        "message": "runtime health: passed",
+        "elapsed_s": 124.58
+      },
+      {
+        "type": "task_started",
+        "task": "release-notes",
+        "agent": "devops",
+        "skills": [
+          "superpowers"
+        ],
+        "elapsed_s": 124.86
+      },
+      {
+        "type": "task_started",
+        "task": "review.security.85d6fc474dd0d43e5eaf7151106c5bab2f2fad89fb2ce7e15a291735c577cee9",
+        "agent": "security",
+        "skills": [
+          "superpowers"
+        ],
+        "elapsed_s": 124.86
+      },
+      {
+        "type": "task_started",
+        "task": "review.performance.85d6fc474dd0d43e5eaf7151106c5bab2f2fad89fb2ce7e15a291735c577cee9",
+        "agent": "performance",
+        "skills": [
+          "flutter-autonomous-template",
+          "superpowers"
+        ],
+        "elapsed_s": 124.88
+      },
+      {
+        "type": "model_usage",
+        "task": "review.security.85d6fc474dd0d43e5eaf7151106c5bab2f2fad89fb2ce7e15a291735c577cee9",
+        "agent": "security",
+        "output_tokens": 99,
+        "input_tokens": 2247,
+        "duration_ms": 1660,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 126.53
+      },
+      {
+        "type": "model_usage",
+        "task": "release-notes",
+        "agent": "devops",
+        "output_tokens": 196,
+        "input_tokens": 1085,
+        "duration_ms": 2841,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 127.72
+      },
+      {
+        "type": "model_usage",
+        "task": "review.performance.85d6fc474dd0d43e5eaf7151106c5bab2f2fad89fb2ce7e15a291735c577cee9",
+        "agent": "performance",
+        "output_tokens": 414,
+        "input_tokens": 2280,
+        "duration_ms": 5352,
+        "model": "qwen/qwen4-35b-a3b",
+        "effort": "fast",
+        "elapsed_s": 130.23
+      },
+      {
+        "type": "completed",
+        "message": null,
+        "elapsed_s": 130.24
+      }
+    ]
+  },
+  "notes": [
+    "One independent live run per configuration. Provider load and output size vary. The first two runs overlapped and did not use local skill packs.",
+    "The third run used the final worker code with the installed skills. No human approval delay is included.",
+    "Initial generation measures elapsed time through the first widget-test response. It excludes formatting, verification, repairs and reviews.",
+    "The original run failed a security review response schema after the web build. It cannot serve as a completed end-to-end baseline."
+  ]
+}

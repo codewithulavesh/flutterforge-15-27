@@ -1,0 +1,173 @@
+{
+  "experiment_id": "exp-live-taskpulse-langgraph-01",
+  "driver": "langgraph",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "status": "failed",
+  "error": "Flutter validation failed. Open the check report for the build output.",
+  "elapsed_seconds": 896.53,
+  "file_count": 0,
+  "file_paths": [],
+  "validation_passed": false,
+  "validation_duration_ms": 23192,
+  "validation_steps": [
+    {
+      "name": "scaffold",
+      "exit_code": 0
+    },
+    {
+      "name": "pub get",
+      "exit_code": 0
+    },
+    {
+      "name": "format",
+      "exit_code": 65
+    }
+  ],
+  "usage": [
+    {
+      "task": "product",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 9723,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "design",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 50788,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "architecture",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 57631,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "flutter.1",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 9634,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "flutter.2",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 40104,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "flutter.3",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 10582,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "flutter.4",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 132891,
+      "attempts": 2,
+      "effort": "fast"
+    },
+    {
+      "task": "flutter.5",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 20917,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "qa.1",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 40301,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "repair.1",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 97583,
+      "attempts": 2,
+      "effort": "fast"
+    },
+    {
+      "task": "repair.2",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 3894,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "repair.3",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 305433,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "repair.4",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 89961,
+      "attempts": 2,
+      "effort": "fast"
+    }
+  ],
+  "preview": {},
+  "browser_oracle": null
+}

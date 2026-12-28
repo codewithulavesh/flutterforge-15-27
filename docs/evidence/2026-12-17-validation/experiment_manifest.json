@@ -1,0 +1,14 @@
+{
+  "audit_date": "2026-12-17",
+  "git_commit": "5b91e0fe08c13a29c4fb329131937adf4f2bd611",
+  "working_tree_dirty_paths": 796,
+  "docker_worker_image": "flutterforge/flutter-worker:local",
+  "docker_worker_image_id": "sha256:47293623a571",
+  "flutter_version": "3.47.5",
+  "dart_version": "3.13.4",
+  "live_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "live_provider_endpoint": "https://integrate.api.nvidia.com/v1",
+  "python_tests": "111 passed, 2 skipped, 47 subtests in 27.21s",
+  "docker_worker_integration_test": "1 passed (all 8 gates FF_GATE 0..7) in 133.07s",
+  "frontend_tests": "NOT VERIFIED LOCALLY (node_modules absent at workspace root)"
+}

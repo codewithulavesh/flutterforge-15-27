@@ -1,0 +1,10 @@
+{
+  "case": "ecommerce",
+  "scope": "In-process FastAPI with a real configured provider and Docker validator; Python workflow nodes",
+  "job_status": "failed",
+  "error": "Model request for product failed.",
+  "models": [
+    "nvidia/nemotron-3.5-lightning:free"
+  ],
+  "duration_seconds": 3.48
+}

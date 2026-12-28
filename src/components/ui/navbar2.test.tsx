@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import Navbar2 from './navbar2';
+vi.mock('@/services/supabase', () => ({ isSupabaseConfigured: false }));
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (selector: (state: {session: null}) => unknown) => selector({ session: null }) }));
 beforeEach(() => {vi.stubGlobal('matchMedia', () => ({matches:true,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){}}));});
 afterEach(() => {cleanup();vi.unstubAllGlobals();});
@@ -18,6 +19,6 @@ it('renders mobile resources below their trigger and closes on outside interacti
  const nav=screen.getByRole('navigation',{name:'Mobile navigation'});
  await user.click(within(nav).getByRole('button',{name:'Resources'}));
  expect(within(nav).getByRole('link',{name:/Documentation/}).getAttribute('href')).toBe('/docs');
- expect(within(nav).getByRole('link',{name:'Try for free'}).getAttribute('href')).toBe('/signup');
+ expect(within(nav).getByRole('link',{name:'Open studio'}).getAttribute('href')).toBe('/dashboard');
  fireEvent.pointerDown(document.body);expect(screen.queryByRole('navigation',{name:'Mobile navigation'})).toBeNull();
 });

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { engineerRequest } from '@/agent/engineClient';
 import { useEngineerSession } from './useEngineerSession';
 
-import type { ProductSpec } from '../../../server/platform/engine/productSpec';
+import type { ProductSpec } from '@/agent/workspaceContracts';
 interface Snapshot {
   spec: ProductSpec | null;
   revision: number;

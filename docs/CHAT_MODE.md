@@ -1,5 +1,7 @@
 # Read-only Chat execution
 
+> **Current engine (December 2026):** the Python engine's project assistant can now inspect and edit the workspace through bounded, role-scoped tools (`read_file`, `search_source`, `list_files`, `write_file`, `delete_file`, `run_command`). Every call is recorded in the job trace with its arguments and bounded output, and workspace writes are settled back into the project source. `run_command` executes one allowlisted command inside the disposable, network-disabled Flutter container and rejects shell operators. The read-only enforcement described below documents the earlier LangGraph chat-mode implementation and is kept as its historical record.
+
 The workspace composer supports Chat, Plan and Build. Chat and Build use the same autonomous engineer; Plan remains the existing explicit tool-free product-specification request. Chat mode permits reading project source and project memory, but never invokes project mutation tools.
 
 ## Enforcement boundary

@@ -65,7 +65,7 @@ function SettingSelect({
         {label}
       </label>
       <select
-        className="h-10 w-full rounded-xl border border-[var(--fb-line)] bg-[var(--fb-card)] px-3 text-[12.5px] text-[var(--fb-ink)] outline-none transition-all focus:border-[var(--fb-lime)] focus:ring-1 focus:ring-[var(--fb-lime)]"
+        className="h-10 w-full rounded-xl border border-[var(--fb-line)] bg-[var(--fb-card)] px-3 text-[12.5px] text-[var(--fb-ink)] outline-none transition-all focus:border-[var(--dash-accent-text)] focus:ring-1 focus:ring-[var(--dash-accent-text)]"
         id={id}
         onChange={(e) => onChange(e.target.value)}
         value={value}
@@ -272,7 +272,7 @@ export function CreateProjectWizard({
           <section>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <label
-                className="font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--dash-accent-text,var(--fb-lime))]"
+                className="font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--dash-accent-text)]"
                 htmlFor={promptId}
               >
                 What do you want to build?
@@ -282,7 +282,7 @@ export function CreateProjectWizard({
               </span>
             </div>
             <textarea
-              className="min-h-[110px] w-full resize-none rounded-2xl border border-[var(--fb-line)] bg-[var(--fb-soft)] p-3.5 text-base leading-relaxed text-[var(--fb-ink)] placeholder:text-[var(--fb-muted)] outline-none transition-all focus:border-[var(--fb-lime)] focus:ring-2 focus:ring-[var(--fb-lime)]/20 sm:min-h-[100px] sm:text-sm"
+              className="min-h-[110px] w-full resize-none rounded-2xl border border-[var(--fb-line)] bg-[var(--fb-soft)] p-3.5 text-base leading-relaxed text-[var(--fb-ink)] placeholder:text-[var(--fb-muted)] outline-none transition-all focus:border-[var(--dash-accent-text)] focus:ring-2 focus:ring-[var(--dash-accent-text)]/20 sm:min-h-[100px] sm:text-sm"
               id={promptId}
               maxLength={MAX_PROMPT}
               onChange={(e) => setPrompt(e.target.value)}
@@ -303,13 +303,13 @@ export function CreateProjectWizard({
           {/* App name */}
           <section>
             <label
-              className="mb-1.5 block font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--dash-accent-text,var(--fb-lime))]"
+              className="mb-1.5 block font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--dash-accent-text)]"
               htmlFor={`${promptId}-name`}
             >
               App name <span className="font-normal normal-case tracking-normal text-[var(--fb-muted)]">(optional)</span>
             </label>
             <input
-              className="h-11 w-full rounded-xl border border-[var(--fb-line)] bg-[var(--fb-soft)] px-3.5 text-[13.5px] text-[var(--fb-ink)] placeholder:text-[var(--fb-muted)] outline-none transition-all focus:border-[var(--fb-lime)] focus:ring-2 focus:ring-[var(--fb-lime)]/20"
+              className="h-11 w-full rounded-xl border border-[var(--fb-line)] bg-[var(--fb-soft)] px-3.5 text-[13.5px] text-[var(--fb-ink)] placeholder:text-[var(--fb-muted)] outline-none transition-all focus:border-[var(--dash-accent-text)] focus:ring-2 focus:ring-[var(--dash-accent-text)]/20"
               id={`${promptId}-name`}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. ShopFlow, HabitPulse"
@@ -320,12 +320,12 @@ export function CreateProjectWizard({
           {/* Archetypes */}
           <section>
             <div className="mb-2 flex items-center justify-between">
-              <span className="font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--dash-accent-text,var(--fb-lime))]">
+              <span className="font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--dash-accent-text)]">
                 Start from an archetype
               </span>
               {selectedTemplate.id !== 'blank' && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fb-lime)]/30 bg-[var(--fb-lime)]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--dash-accent-text,var(--fb-lime))]">
-                  <span className="h-1 w-1 rounded-full bg-[var(--fb-lime)]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--dash-accent-text)]/30 bg-[var(--dash-accent-text)]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--dash-accent-text)]">
+                  <span className="h-1 w-1 rounded-full bg-[var(--dash-accent-text)]" />
                   {selectedTemplate.name}
                 </span>
               )}
@@ -346,7 +346,7 @@ export function CreateProjectWizard({
                     className={cn(
                       'group flex min-h-[46px] items-center gap-2.5 rounded-[16px] border px-3 py-2 text-left text-xs transition-all',
                       isSelected
-                        ? 'border-[var(--fb-lime)] bg-[var(--fb-lime)]/15 font-bold text-[var(--fb-ink)] shadow-sm'
+                        ? 'border-[var(--dash-accent-text)] bg-[var(--dash-accent-text)]/15 font-bold text-[var(--fb-ink)] shadow-sm'
                         : 'border-[var(--fb-line)] bg-[var(--fb-soft)] font-medium text-[var(--fb-muted)] hover:-translate-y-px hover:border-[var(--fb-line)] hover:bg-[var(--fb-elevated)] hover:text-[var(--fb-ink)]',
                     )}
                     key={tpl.id}
@@ -358,11 +358,11 @@ export function CreateProjectWizard({
                       className={cn(
                         'flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors',
                         isSelected
-                          ? 'bg-[var(--fb-lime)] text-[#141414] shadow-sm'
+                          ? 'bg-[var(--dash-accent-text)] text-[var(--fb-card)] shadow-sm'
                           : 'border border-[var(--fb-line)] bg-[var(--fb-soft)] text-[var(--fb-muted)] group-hover:text-[var(--fb-ink)]',
                       )}
                     >
-                      <Icon size={14} className={isSelected ? 'text-[#141414]' : undefined} />
+                      <Icon size={14} className={isSelected ? 'text-[var(--fb-card)]' : undefined} />
                     </span>
                     <span className="min-w-0 truncate">{tpl.name}</span>
                   </button>
@@ -381,12 +381,12 @@ export function CreateProjectWizard({
               type="button"
             >
               <span className="flex min-w-0 items-center gap-2">
-                <Layers className="shrink-0 text-[var(--dash-accent-text,var(--fb-lime))]" size={14} />
+                <Layers className="shrink-0 text-[var(--dash-accent-text)]" size={14} />
                 <span className="shrink-0 font-semibold text-[var(--fb-ink)]">Settings</span>
                 <span className="truncate font-mono text-[10.5px] text-[var(--fb-muted)]">{settingsSummary}</span>
               </span>
               <ChevronDown
-                className={cn('shrink-0 text-[var(--fb-muted)] transition-transform duration-200', showAdvanced && 'rotate-180 text-[var(--dash-accent-text,var(--fb-lime))]')}
+                className={cn('shrink-0 text-[var(--fb-muted)] transition-transform duration-200', showAdvanced && 'rotate-180 text-[var(--dash-accent-text)]')}
                 size={14}
               />
             </button>
@@ -435,12 +435,12 @@ export function CreateProjectWizard({
                   className={cn(
                     'flex items-start gap-2.5 rounded-xl px-3 py-2.5 text-[11px] leading-relaxed',
                     willUseSupabase
-                      ? 'border border-[var(--fb-lime)]/30 bg-[var(--fb-lime)]/10 text-[var(--dash-accent-text,var(--fb-lime))]'
+                      ? 'border border-[var(--dash-accent-text)]/30 bg-[var(--dash-accent-text)]/10 text-[var(--dash-accent-text)]'
                       : 'border border-[var(--fb-line)] bg-[var(--fb-soft)] text-[var(--fb-muted)]',
                   )}
                 >
                   {willUseSupabase ? (
-                    <Database className="mt-0.5 shrink-0 text-[var(--dash-accent-text,var(--fb-lime))]" size={14} />
+                    <Database className="mt-0.5 shrink-0 text-[var(--dash-accent-text)]" size={14} />
                   ) : (
                     <HardDrive className="mt-0.5 shrink-0 text-[var(--fb-muted)]" size={14} />
                   )}
@@ -467,7 +467,7 @@ export function CreateProjectWizard({
             Cancel
           </button>
           <button
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[var(--fb-lime)] px-6 text-xs font-bold uppercase tracking-wider text-[#141414] transition-all hover:-translate-y-px hover:shadow-[0_4px_20px_rgba(244,182,141,0.35)] disabled:opacity-40 disabled:pointer-events-none sm:w-auto"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[var(--dash-accent-text)] px-6 text-xs font-bold uppercase tracking-wider text-[var(--fb-card)] transition-all hover:-translate-y-px hover:shadow-[0_4px_20px_rgba(244,182,141,0.35)] disabled:bg-[var(--fb-soft)] disabled:text-[var(--fb-muted)] disabled:pointer-events-none sm:w-auto"
             disabled={!prompt.trim() || loading}
             onClick={handleCreate}
             type="button"
@@ -475,7 +475,7 @@ export function CreateProjectWizard({
             {loading ? (
               <span className="size-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
             ) : (
-              <Sparkles className="text-[#141414]" size={14} />
+              <Sparkles size={14} />
             )}
             <span>Generate App</span>
           </button>

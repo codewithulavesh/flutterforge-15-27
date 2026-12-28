@@ -2,6 +2,8 @@
 
 [Product delivery plan](PRODUCT_DELIVERY_PLAN.md) · [Detailed mobile delivery plan](FLUTTER_SUPABASE_DELIVERY_PLAN.md)
 
+[Current Python engine task tracker](PYTHON_ENGINE_TASKS.md)
+
 An open checkbox means current release evidence is pending. Existing implementations can satisfy a task after verification. Start with C01. When claiming a task, add the owner and start date. When blocked, record the dependency and next action. To close it, tick the box and link the tested revision and evidence alongside the item.
 
 ## Core product

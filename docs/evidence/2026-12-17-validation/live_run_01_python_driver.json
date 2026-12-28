@@ -1,0 +1,90 @@
+{
+  "status": "failed",
+  "error": "File pubspec.yaml is outside this task's assigned paths or appears twice",
+  "elapsed_seconds": 348.55,
+  "file_count": 0,
+  "file_paths": [],
+  "validation_passed": null,
+  "validation_duration_ms": null,
+  "validation_steps": null,
+  "usage": [
+    {
+      "task": "product",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 9982,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "architecture",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 15598,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "design",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 46370,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "flutter.2",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 10297,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "flutter.1",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 15872,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "flutter.4",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 36420,
+      "attempts": 1,
+      "effort": "fast"
+    },
+    {
+      "task": "flutter.3",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "duration_ms": 56058,
+      "attempts": 2,
+      "effort": "fast"
+    }
+  ],
+  "preview": null
+}

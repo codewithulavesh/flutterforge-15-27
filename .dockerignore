@@ -1,47 +1,14 @@
-# Dependencies (installed inside the image)
-node_modules
-
-# VCS and CI
 .git
-.github
-.gitignore
-
-# Secrets and local environment — never shipped in an image layer
-.env
-.env.*
-!.env.local.example
-
-# Build outputs (rebuilt inside the image)
+node_modules
 dist
+dist-ssr
 dist-server
-release
-build
-
-# Harness runtime data (workspaces, caches, SDK downloads)
-.flutterforge
-harness-workspaces
-.agent-cache
-
-# Docs, reports and samples
-docs
-*.pdf
-*.html
-!index.html
-
-# Misc
-.DS_Store
-*.log
 coverage
-.tmp
-preview-infra
-supabase
-
-# Self-hosted operator credentials
-deploy/selfhost.env
-
-# Original artwork is not required by the runtime image
-design/
-
-# Hosted engine secrets and desktop staging
-deploy/hosted.env
-.desktop-app/
+.flutterforge
+research
+docs
+paper
+backend/.venv
+**/__pycache__
+**/.pytest_cache
+**/*.egg-info

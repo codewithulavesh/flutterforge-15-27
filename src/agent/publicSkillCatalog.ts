@@ -1,5 +1,5 @@
 // Public display metadata only; engine rules remain on the server.
-import type { FlutterSkill } from '../../server/platform/engine/skillCatalog';
+import type { FlutterSkill } from './workspaceContracts';
 export const SKILL_DEFINITIONS: FlutterSkill[] = [
   {
     "id": "modern-ui",

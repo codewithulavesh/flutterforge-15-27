@@ -32,9 +32,10 @@
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.pl3-box:focus-within {
-  border-color: rgba(107, 168, 0, 0.65);
-  box-shadow: 0 0 0 3px rgba(168, 217, 70, 0.22), 0 8px 28px rgba(0, 0, 0, 0.1);
+.pl3-box textarea:focus-visible:not([data-pointer]) {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+  border-radius: 16px;
 }
 
 .pl3-box textarea {

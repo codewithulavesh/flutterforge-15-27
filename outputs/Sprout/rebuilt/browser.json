@@ -1,0 +1,61 @@
+{
+  "passed": true,
+  "views": [
+    {
+      "name": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "errors": [],
+      "checks": [
+        "empty",
+        "added",
+        "undo"
+      ],
+      "initial": {
+        "foreground": 0.08065123456790124,
+        "colors": 69,
+        "semantics": "- heading \"Sprout – Water Tracker\" [level=2]\n- progressbar \"0\"\n- text: 0% 0 / 2000 ml\n- button \"Add 250 ml\":\n  - button \"Add 250 ml\"\n- text: No entries yet. Tap \"Add 250 ml\" to start tracking.\n- button \"Undo\" [disabled]:\n  - button \"Undo\" [disabled]"
+      },
+      "added": {
+        "foreground": 0.08030246913580252,
+        "colors": 79,
+        "semantics": "- heading \"Sprout – Water Tracker\" [level=2]\n- progressbar \"13\"\n- text: 13% 250 / 2000 ml\n- button \"Add 250 ml\":\n  - button \"Add 250 ml\"\n- group: +250 ml 01:07\n- button \"Undo\":\n  - button \"Undo\""
+      },
+      "restored": {
+        "foreground": 0.08065123456790124,
+        "colors": 69,
+        "semantics": "- heading \"Sprout – Water Tracker\" [level=2]\n- progressbar \"0\"\n- text: 0% 0 / 2000 ml\n- button \"Add 250 ml\":\n  - button \"Add 250 ml\"\n- text: No entries yet. Tap \"Add 250 ml\" to start tracking.\n- button \"Undo\" [disabled]:\n  - button \"Undo\" [disabled]"
+      }
+    },
+    {
+      "name": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "errors": [],
+      "checks": [
+        "empty",
+        "added",
+        "undo"
+      ],
+      "initial": {
+        "foreground": 0.12671041438813946,
+        "colors": 64,
+        "semantics": "- heading \"Sprout – Water Tracker\" [level=2]\n- group:\n  - progressbar \"0\"\n  - text: 0% 0 / 2000 ml\n  - button \"Add 250 ml\":\n    - button \"Add 250 ml\"\n  - button \"Undo\" [disabled]:\n    - button \"Undo\" [disabled]\n  - text: No entries yet. Tap \"Add 250 ml\" to start tracking."
+      },
+      "added": {
+        "foreground": 0.12554380848219715,
+        "colors": 80,
+        "semantics": "- heading \"Sprout – Water Tracker\" [level=2]\n- group:\n  - progressbar \"13\"\n  - text: 13% 250 / 2000 ml\n  - button \"Add 250 ml\":\n    - button \"Add 250 ml\"\n  - button \"Undo\":\n    - button \"Undo\"\n  - group: +250 ml 01:07"
+      },
+      "restored": {
+        "foreground": 0.12671041438813946,
+        "colors": 64,
+        "semantics": "- heading \"Sprout – Water Tracker\" [level=2]\n- group:\n  - progressbar \"0\"\n  - text: 0% 0 / 2000 ml\n  - button \"Add 250 ml\":\n    - button \"Add 250 ml\"\n  - button \"Undo\" [disabled]:\n    - button \"Undo\" [disabled]\n  - text: No entries yet. Tap \"Add 250 ml\" to start tracking."
+      }
+    }
+  ]
+}

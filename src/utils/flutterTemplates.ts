@@ -1333,6 +1333,33 @@ CREATE POLICY "Users can manage own items" ON public.items FOR ALL USING (auth.u
 
 
 
+export const PROJECT_RECIPES = [
+  {
+    id: 'required-app-files',
+    description: 'Require the Flutter entry point, app shell and pubspec before delivery.',
+    operation: 'required_paths',
+    roles: ['flutter', 'qa', 'devops'],
+    paths: ['pubspec.yaml', 'lib/main.dart', 'lib/app.dart'],
+  },
+  {
+    id: 'find-feature-screens',
+    description: 'Rank screen and widget source files relevant to a feature request.',
+    operation: 'search',
+    roles: ['architecture', 'flutter', 'integration', 'qa'],
+    query: 'screen widget route',
+  },
+  {
+    id: 'index-project-source',
+    description: 'Index Dart, SQL and service source metadata for deterministic inspection.',
+    operation: 'index',
+    roles: ['database', 'flutter', 'qa', 'devops'],
+  },
+] as const;
+
+export function generateProjectSkillsManifest(): string {
+  return `${JSON.stringify(PROJECT_RECIPES, null, 2)}\n`;
+}
+
 /**
  * Clean starter for a blank or local-only app.
  *
@@ -1379,6 +1406,11 @@ flutter:
       path: 'README.md',
       action: 'created',
       content: `# ${appName}\n\nA Flutter application generated with FlutterForge.\n\n## Run\n\n\`\`\`bash\nflutter pub get\nflutter run\n\`\`\`\n`,
+    },
+    {
+      path: 'flutterforge.skills.json',
+      action: 'created',
+      content: generateProjectSkillsManifest(),
     },
     {
       path: 'lib/main.dart',
@@ -1470,6 +1502,7 @@ export function generateFlutterProjectFiles(
   changes.push({ path: 'pubspec.yaml', action: 'created', content: generatePubspec(appName, dependencies, appIdSeed) });
   changes.push({ path: 'analysis_options.yaml', action: 'created', content: generateAnalysisOptions() });
   changes.push({ path: 'README.md', action: 'created', content: generateReadme(appName) });
+  changes.push({ path: 'flutterforge.skills.json', action: 'created', content: generateProjectSkillsManifest() });
 
   // App entry
   changes.push({ path: 'lib/main.dart', action: 'created', content: generateMainDart(appName, appId) });
