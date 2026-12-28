@@ -131,3 +131,12 @@
   background: var(--studio-raised); color: var(--studio-text); text-decoration: none;
 }
 .python-engine .ff-trace-output .ff-file-link:hover { border-color: var(--studio-muted); }
+
+.python-engine-plan {
+  margin-block: 12px; padding: 14px; border: 1px solid var(--studio-line);
+  border-radius: 12px; background: var(--studio-raised); overflow-wrap: anywhere;
+}
+.python-engine-plan summary { cursor: pointer; padding-block: 8px; font-size: .85rem; }
+.python-engine-plan .python-engine-actions, .python-engine-card .python-engine-actions { flex-wrap: wrap; }
+.python-engine-actions a { color: var(--studio-accent); font-size: .84rem; }
+.studio-plan-body { max-height: min(55vh, 36rem); overflow: auto; overscroll-behavior: contain; font-size: .85rem; }

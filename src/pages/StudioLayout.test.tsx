@@ -8,7 +8,7 @@ const project = { id: 'demo', name: 'Campus Connect' };
 const loadProject = vi.fn();
 const clearCurrent = vi.fn();
 vi.mock('@/stores/project.store', () => ({
-  useProjectStore: () => ({ currentProject: project, files: [], loadProject, clearCurrent }),
+  useProjectStore: Object.assign(() => ({ currentProject: project, files: [], loadProject, clearCurrent }), { getState: () => ({ files: [] }) }),
 }));
 vi.mock('@/services/supabase', () => ({ isSupabaseConfigured: false }));
 vi.mock('@/agent/pythonEngineClient', async original => ({

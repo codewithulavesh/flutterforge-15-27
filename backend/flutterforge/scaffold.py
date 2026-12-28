@@ -44,3 +44,12 @@ def sdk_plan(request: str) -> Architecture | None:
                                 depends_on=[*libraries, "pubspec.yaml"]) for p in tests)
     return Architecture(pattern="Flutter SDK", decisions=["Use the exact requested files and Flutter SDK packages."],
                         navigation=[], models=[], endpoints=[], dependencies=["flutter", "flutter_test"], files=files)
+
+
+def sdk_test_entry(source: str) -> str:
+    """Normalize only generated tests targeting the fixed forge_app SDK scaffold."""
+    source = re.sub(r"""(?m)^import ['"](?:\.\/)?main\.dart['"] as app;""",
+                    "import 'package:forge_app/main.dart' as app;", source)
+    if re.search(r"""(?m)^import ['"]package:forge_app/main\.dart['"] as app;""", source):
+        source = re.sub(r"(?m)^(\s*)await tester\.pumpWidget\(app\.main\(\)\);", r"\1app.main();", source)
+    return source

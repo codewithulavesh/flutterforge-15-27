@@ -157,7 +157,8 @@ class ProductFlow(unittest.IsolatedAsyncioTestCase):
                     await work()
                     job_url = f"/api/jobs/{job['id']}"
                     self.assertEqual((await api.get(job_url)).json()["status"], "approval")
-                    self.assertIn("'Shop'", (await api.get(f"{job_url}/review")).json()[0]["diff"])
+                    diffs = (await api.get(f"{job_url}/review")).json()
+                    self.assertTrue(any("'Shop'" in d["diff"] for d in diffs))
                     self.assertEqual((await api.post(f"{job_url}/approve")).status_code, 200)
                     await work()
                     self.assertEqual((await api.get(job_url)).json()["status"], "completed")

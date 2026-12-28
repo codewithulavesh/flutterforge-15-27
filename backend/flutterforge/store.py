@@ -386,6 +386,8 @@ class Store:
                 raise Missing("Conversation does not belong to this project")
             # Exclude the new optional field when absent to preserve old idempotency digests.
             new_fields = {"conversation_id"} if not conversation_id else set()
+            if not item.plan_id:
+                new_fields.add("plan_id")
             if not item.runtime_key:
                 new_fields.add("runtime_key")
             if not item.images:
@@ -417,6 +419,15 @@ class Store:
             inputs = item.model_dump(mode="json", exclude={"source", "request_id"})
             inputs["instructions"] = context["instructions"] if context else ""
             files = project["files"] if item.source is None else item.source
+            if item.plan_id:
+                saved = self._job(db, owner, str(item.plan_id))
+                if saved["project_id"] != project_id or saved["kind"] not in {"plan", "generate"} or kind != "generate":
+                    raise Conflict("Choose a plan from this project for generation.")
+                result = saved["result"] or {}
+                if not all(result.get(k) for k in ("product", "architecture", "design")):
+                    raise Conflict("Planning did not finish. Create a new plan.")
+                inputs["saved_plan"] = {k: result[k] for k in ("product", "architecture", "design")}
+                inputs["prompt"] = saved["prompt"]
             if item.runtime_key:
                 preview = project.get("preview") or {}
                 if (kind != "repair" or preview.get("key") != item.runtime_key
@@ -543,7 +554,7 @@ class Store:
                     raise Conflict("This project already has an active job")
                 # Re-run verification from the reviewed candidate while retaining expensive completed agent work.
                 db("""DELETE FROM ff_steps WHERE job_id=? AND
-                      (name LIKE 'flutter-check.%' OR name LIKE 'repair.%'
+                      (name='review-candidate' OR name LIKE 'flutter-check.%' OR name LIKE 'repair.%'
                        OR name LIKE 'decision:repair.%' OR name LIKE 'tool:repair.%')""", (job_id,))
                 db("UPDATE ff_jobs SET status='queued',error=NULL,result=NULL WHERE id=?", (job_id,))
                 self._event(db, job_id, "retried", status="queued")
@@ -607,6 +618,23 @@ class Store:
             db("""INSERT INTO ff_steps VALUES (?, 'working-source', ?) ON CONFLICT(job_id,name)
                   DO UPDATE SET output=excluded.output""", (job["id"], dump(files)))
 
+    def recover_entry(self, job, files, missing):
+        """Restore only when every remaining file matches the last verified snapshot."""
+        with self.connect() as db:
+            self._lease(db, job)
+            row = db("SELECT preview FROM ff_projects WHERE id=?", (job["project_id"],)).fetchone()
+            preview = json.loads(row["preview"] or "null") or {}
+            if not preview.get("revision"):
+                return {}
+            version = db("SELECT files FROM ff_versions WHERE project_id=? AND revision=? LIMIT 1",
+                         (job["project_id"], preview["revision"])).fetchone()
+            if not version:
+                return {}
+            saved = json.loads(version["files"])
+            if saved.keys() - files.keys() != missing or any(saved.get(k) != v for k, v in files.items()):
+                return {}
+            return {p: saved[p] for p in missing}
+
     def latest_working_source(self, job):
         """Only expose unapplied files from the current thread."""
         with self.connect() as db:
@@ -622,10 +650,33 @@ class Store:
 
     def working_source(self, owner, job_id):
         with self.connect() as db:
-            self._job(db, owner, job_id)
-            row = db("SELECT output FROM ff_steps WHERE job_id=? AND name='working-source'",
-                     (job_id,)).fetchone()
+            job = self._job(db, owner, job_id)
+            result = job["result"] or {}
+            # Pin links to this job, even after a subsequent build or editor change.
+            if job["status"] == "completed" and (result.get("validation") or {}).get("passed"):
+                row = db("""SELECT files AS output FROM ff_versions WHERE project_id=? AND revision=?
+                            ORDER BY created DESC LIMIT 1""", (job["project_id"], result["revision"])).fetchone()
+            else:
+                name = "review-candidate" if job["status"] == "approval" else "working-source"
+                row = db("SELECT output FROM ff_steps WHERE job_id=? AND name=?", (job_id, name)).fetchone()
             return json.loads(row["output"]) if row else None
+
+    def last_validation(self, job):
+        """Only return diagnostics tied to the current source and thread."""
+        thread = job["input"].get("conversation_id")
+        scope = "c.conversation_id=?" if thread else "c.conversation_id IS NULL"
+        args = (job["project_id"], job["created"]) + ((thread,) if thread else ())
+        with self.connect() as db:
+            self._lease(db, job)
+            rows = db("""SELECT j.result FROM ff_jobs j LEFT JOIN ff_conversation_jobs c ON c.job_id=j.id
+                         WHERE j.project_id=? AND j.created<=? AND j.status IN ('completed','failed')
+                         AND j.result IS NOT NULL AND """ + scope + " ORDER BY j.created DESC LIMIT 12", args).fetchall()
+        for row in rows:
+            result = json.loads(row["result"]) or {}
+            report = result.get("validation")
+            if report and result.get("revision") == job["revision"]:
+                return report
+        return None
 
     def memory(self, job):
         with self.connect() as db:

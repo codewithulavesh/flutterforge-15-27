@@ -6,6 +6,12 @@ export function parseDiagnostics(log:string,paths:string[]):Issue[]{
  const resolve=(value:string)=>paths.find(p=>value===p||value.endsWith('/'+p))
  for(const [index,raw] of lines.entries()){
  const s=raw.trim()
+ const dartFormat=s.match(/^line (\d+), column (\d+) of ([\w./-]+\.dart): (.+)$/)
+ if(dartFormat){
+  const path=resolve(dartFormat[3])
+  if(path)issues.push({path,line:+dartFormat[1],column:+dartFormat[2],message:dartFormat[4],severity:'error'})
+  continue
+ }
  const header=resolve(s)
  if(header){eslintPath=header;continue}
  const eslint=eslintPath&&s.match(/^(\d+):(\d+)\s+(error|warning|info)\s+(.+)/)

@@ -93,13 +93,14 @@ class Settings:
             for key, values in json.loads(read("FF_PROVIDERS_JSON", "{}")).items()
         }
         if not providers and read("NVIDIA_API_KEY"):
+            nvidia_model = read("FF_NVIDIA_MODEL") or "nvidia/nemotron-3-ultra-550b-a55b"
             providers["nvidia"] = Provider(
                 base_url="https://integrate.api.nvidia.com/v1",
                 api_key=read("NVIDIA_API_KEY"),
-                model=read("FF_NVIDIA_MODEL") or "nvidia/nemotron-3-ultra-550b-a55b",
+                model=nvidia_model,
                 context_tokens=int(read("FF_NVIDIA_CONTEXT_TOKENS") or 131072),
                 stream_usage=read("FF_NVIDIA_STREAM_USAGE", "false").lower() == "true",
-                streaming=True, nemotron_thinking=True, json_mode=True,
+                streaming=True, nemotron_thinking="nemotron" in nvidia_model.lower(), json_mode=True,
                 token_field="max_tokens", max_tokens=16_384, timeout=240, context_chars=400_000,
             )
         if not providers and read("FF_OPENAI_API_KEY") and read("FF_OPENAI_MODEL"):

@@ -69,7 +69,7 @@ export default function CodeStudio({light}:{light:boolean}){
  window.addEventListener('keydown',keys,true);return()=>window.removeEventListener('keydown',keys,true)
  },[])
  const events=engine?.events||[]
- const workingPaths=events.flatMap(event=>event.type==='candidate_file_updated'&&event.path&&event.operation!=='delete'?[event.path]:[])
+ const workingPaths=engine?.workingPaths??[]
  const feed=<div className="ide-feed">{!events.length&&<p>Agent actions will appear here when a run starts.</p>}{events.slice().reverse().map(e=><div key={e.seq}><small>{e.at?new Date(e.at*1000).toLocaleTimeString():e.seq} · {e.agent||e.task||'Engine'}</small><div>{e.message||e.operation||e.tool||e.type.replaceAll('_',' ')}</div>{e.path&&(paths.includes(e.path)?<button onClick={()=>select(e.path!)}><FileIcon path={e.path}/>{e.path}</button>:<code>{e.path}</code>)}</div>)}</div>
  const sidebar=activity&&!small
  return <div className="ide-root">

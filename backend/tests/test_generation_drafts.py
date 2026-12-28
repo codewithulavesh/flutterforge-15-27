@@ -34,6 +34,26 @@ class GenerationDraftTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["error"], "The project needs lib/main.dart.")
         self.assertEqual([e["message"] for e in events if e["type"] == "validation_gate"], ["Preflight: failed"])
 
+    async def test_blocked_entry_survives_failed_screen_and_stray_file(self):
+        job = self.begin()
+        flow = Workflow(self.store, None, None, job)
+        screen, entry = "lib/ui/screen.dart", "lib/main.dart"
+        flow.architecture = {"files": [
+            {"role": "flutter", "path": screen},
+            {"role": "flutter", "path": entry, "depends_on": [screen]},
+        ]}
+        async def batch(role, items, number, handoffs):
+            if items[0]["path"] == screen:
+                raise ValueError("screen failed")
+            return {"summary": "entry", "changes": [
+                {"operation": "create", "path": entry, "after": "void main() => runApp(Screen());"},
+                {"operation": "create", "path": screen, "after": "stray output"}]}
+        flow.implement_batch = batch
+        with self.assertRaisesRegex(ValueError, "screen failed"):
+            await flow.implement()
+        self.assertEqual(self.store.working_source("owner", job["id"]),
+                         {entry: "void main() => runApp(Screen());"})
+
     async def test_ready_consumer_starts_before_unrelated_batch_finishes(self):
         job = self.begin()
         work = Workflow(self.store, None, None, job)
@@ -108,3 +128,18 @@ class GenerationDraftTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.store.project("owner", self.key)["files"], {"lib/a.dart": "manual"})
         with self.assertRaises(Conflict):
             self.store.action("owner", second["id"], "retry")
+
+
+class EntryContractTests(unittest.TestCase):
+    def test_sdk_test_calls_entry_and_preserves_assertions(self):
+        from flutterforge.scaffold import sdk_test_entry
+        code = "import 'main.dart' as app;\n  await tester.pumpWidget(app.main());\n  expect(total, 1);"
+        fixed = sdk_test_entry(code)
+        self.assertEqual(fixed, "import 'package:forge_app/main.dart' as app;\n  app.main();\n  expect(total, 1);")
+        self.assertEqual(sdk_test_entry(fixed), fixed)
+
+    def test_dart_formatter_points_to_exact_line(self):
+        from flutterforge.diagnostics import evidence
+        result = evidence({"lib/app.dart": "one\ntwo\nthree"}, "line 2, column 4 of lib/app.dart: Expected ;")
+        self.assertEqual(result["locations"][0]["line"], 2)
+        self.assertEqual(result["locations"][0]["column"], 4)

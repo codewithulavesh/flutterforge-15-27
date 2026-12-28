@@ -23,6 +23,17 @@ def redact(text: str) -> str:
     return _SECRET.sub("[redacted]", text)
 
 
+EXCERPT_LIMIT = 1400
+EXCERPT_BUDGET = 12_000
+
+
+def _excerpt(files: dict[str, str], path: str, number: int) -> str:
+    lines = files[path].splitlines()
+    start = max(0, number - 9)
+    snippet = "\n".join(f"{i + 1}: {lines[i]}" for i in range(start, min(number + 8, len(lines))))
+    return redact(snippet)[:EXCERPT_LIMIT]
+
+
 def evidence(files: dict[str, str], log: str, steps=()) -> dict:
     log = redact(log)
     failed = next((s for s in reversed(steps) if s.get("exit_code")), {})
@@ -31,7 +42,9 @@ def evidence(files: dict[str, str], log: str, steps=()) -> dict:
     sources = {}
     related = set()
     seen = set()
-    for match in _LOCATION.finditer(log):
+    # dart format uses "line 9, column 2 of lib/app.dart" unlike analyze.
+    normalized = re.sub(r"line (\d+), column (\d+) of ([\w./-]+\.dart)", r"\3:\1:\2", log)
+    for match in _LOCATION.finditer(normalized):
         path, line, col = match.groups()
         if path not in files:
             parts = path.split("/")
@@ -41,20 +54,35 @@ def evidence(files: dict[str, str], log: str, steps=()) -> dict:
             continue
         seen.add((path, line))
         number = int(line[:8]) if line else 1
-        lines = files[path].splitlines()
-        start = max(0, number - 9)
-        snippet = "\n".join(f"{i + 1}: {lines[i]}" for i in range(start, min(number + 8, len(lines))))
-        locations.append({"path": path, "line": number if line else None, "column": int(col[:8]) if col else None,
-                          "excerpt": redact(snippet)[:1400]})
-        imports = index_file(path, files[path])["imports"]
-        sources[path] = imports[:12]
-        for dep in imports:
-            target = ("lib/" + dep.partition("/")[2] if dep.startswith("package:") else
-                      posixpath.normpath(posixpath.join(posixpath.dirname(path), dep)))
-            if target in files:
-                related.add(target)
-        if len(locations) >= 8:
+        locations.append({"path": path, "line": number if line else None,
+                          "column": int(col[:8]) if col else None, "excerpt": ""})
+        if path not in sources:
+            imports = index_file(path, files[path])["imports"]
+            sources[path] = imports[:12]
+            for dep in imports:
+                target = ("lib/" + dep.partition("/")[2] if dep.startswith("package:") else
+                          posixpath.normpath(posixpath.join(posixpath.dirname(path), dep)))
+                if target in files:
+                    related.add(target)
+    # Keep every failing location for allowed-path and repair targeting while bounding excerpts.
+    distinct = list(dict.fromkeys(item["path"] for item in locations))
+    shared = min(EXCERPT_LIMIT, max(160, EXCERPT_BUDGET // max(1, len(distinct))))
+    first = {}
+    for index, item in enumerate(locations):
+        first.setdefault(item["path"], index)
+    first_indices = set(first.values())
+    ordered = [*first.values(), *(index for index in range(len(locations)) if index not in first_indices)]
+    remaining = EXCERPT_BUDGET
+    for index in ordered:
+        if remaining <= 0:
             break
+        item = locations[index]
+        number = item["line"] or 1
+        excerpt = _excerpt(files, item["path"], number)
+        allowance = shared if index in first_indices else EXCERPT_LIMIT
+        excerpt = excerpt[:min(allowance, remaining)]
+        item["excerpt"] = excerpt
+        remaining -= len(excerpt)
     return {"gate": gate, "command": _COMMANDS.get(gate, gate), "exit_code": failed.get("exit_code"),
             "locations": locations, "imports": sources, "related": sorted(related - sources.keys())[:12],
             "log": log if len(log) <= 12000 else log[:4000] + "\n…\n" + log[-8000:]}

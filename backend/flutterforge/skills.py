@@ -134,14 +134,10 @@ def palette_contrast(palette: dict[str, str]) -> list[dict]:
 
 def apply_patch(files: dict[str, str], patch: Patch, allowed: set[str]) -> dict[str, str]:
     result = dict(files)
-    seen = set()
     for change in patch.changes:
         path = change.path
         if path not in allowed:
             raise ValueError(f"File {path} is outside this task's assigned paths. Remove it from the patch.")
-        if path in seen:
-            raise ValueError(f"File {path} appears twice. Combine edits into one operation per path.")
-        seen.add(path)
         original = result.get(path)
         if change.operation == "create":
             if original is not None:

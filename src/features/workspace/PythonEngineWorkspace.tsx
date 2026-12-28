@@ -79,6 +79,7 @@ interface EngineContext {
   events: PythonEvent[];
   liveReply: string;
   draftPaths: string[];
+  workingPaths: string[];
   preview?: PythonPreview;
   reloadPreview: () => Promise<void>;
   visual: boolean;
@@ -88,7 +89,7 @@ interface EngineContext {
   webSearch: boolean;
   begin: (kind: PythonJobKind, prompt: string, visual?: VisualContext, images?: EngineImage[],
     effort?: 'fast' | 'balanced' | 'deep', search?: boolean, runtimeKey?: string,
-    requireApproval?: boolean) => Promise<boolean>;
+    requireApproval?: boolean, planId?: string) => Promise<boolean>;
   act: (action: JobAction) => Promise<void>;
   apply: () => Promise<void>;
   exportFiles: () => Promise<void>;
@@ -111,26 +112,36 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
   const [conversationId, setConversationId] = useState(() =>
     sessionStorage.getItem(`flutterforge:conversation:${project.id}`) || '');
   const [conversations, setConversations] = useState<EngineConversation[]>([]);
-  const [loadingThread, setLoadingThread] = useState(false);
+  const [loadingThread, setLoadingThread] = useState(true);
   const [job, setJob] = useState<PythonJob>();
   const [history, setHistory] = useState<PythonJob[]>([]);
   const [events, setEvents] = useState<PythonEvent[]>([]);
   const [liveReply, setLiveReply] = useState('');
+  const [streamWarning, setStreamWarning] = useState('');
+  const [pollWarning, setPollWarning] = useState('');
+  // The timeline is bounded. Keep the file index separately across SSE reconnects.
+  const [liveFiles, setLiveFiles] = useState<{ id: string; paths: string[] }>({ id: '', paths: [] });
   const eventCursor = useRef({ id: '', seq: 0 });
   const autoApplied = useRef('');
   const [preview, setPreview] = useState<PythonPreview>();
   const [visual, setVisual] = useState(false);
   const [webSearch, setWebSearch] = useState(false);
+  const submitting = useRef(false);
   const [pending, setPending] = useState(false);
   const [applied, setApplied] = useState(false);
   const [error, setError] = useState('');
   const projectPath = `projects/${project.id}`;
   const handoffKey = `ff-handoff:${project.id}`;
 
-  const refreshPreview = useCallback(async (signal?: AbortSignal) => {
+  const refreshPreview = useCallback(async (signal?: AbortSignal, retry = false): Promise<PythonPreview | undefined> => {
     try {
-      const value = await pythonRequest<PythonPreview>(`${projectPath}/preview`, token, { signal });
+      let value = await pythonRequest<PythonPreview>(`${projectPath}/preview`, token, { signal });
+      for (let attempt = 0; retry && value.status !== 'ready' && attempt < 3 && !signal?.aborted; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 600 * (attempt + 1)));
+        if (!signal?.aborted) value = await pythonRequest<PythonPreview>(`${projectPath}/preview`, token, { signal });
+      }
       if (!signal?.aborted) setPreview(value);
+      return value;
     } catch (err) {
       if (!signal?.aborted && !(err instanceof PythonRequestError && err.status === 404)) throw err;
     }
@@ -213,6 +224,8 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
       setEvents([]);
       setLiveReply('');
     }
+    setStreamWarning('');
+    setPollWarning('');
     let readingStatus = false;
     async function checkStatus() {
       if (!active || readingStatus || abort.signal.aborted) return;
@@ -220,9 +233,10 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
       try {
         const current = await pythonRequest<PythonJob>(`jobs/${jobId}`, token, { signal: abort.signal });
         if (abort.signal.aborted) return;
+        setPollWarning('');
         setJob(previous => previous?.id === current.id && isActive(previous) ? current : previous);
       } catch (err) {
-        if (!abort.signal.aborted) setError(message(err));
+        if (!abort.signal.aborted) setPollWarning('Retrying job status. ' + message(err));
       } finally {
         readingStatus = false;
       }
@@ -233,6 +247,15 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
           await streamPythonEvents(jobId, eventCursor.current.seq, token, event => {
             if (abort.signal.aborted || event.seq <= eventCursor.current.seq) return;
             eventCursor.current.seq = event.seq;
+            setStreamWarning('');
+            if (event.type === 'candidate_file_updated' && event.path) {
+              const path = event.path;
+              setLiveFiles(previous => {
+                const paths = previous.id === jobId ? previous.paths.filter(p => p !== path) : [];
+                if (event.operation !== 'delete') paths.push(path);
+                return { id: jobId, paths };
+              });
+            }
             const addLine = useTerminalStore.getState().addLine;
             const label = '[' + (event.agent || 'engine') + '] ';
             if (event.type === 'terminal_output' && event.text) {
@@ -255,8 +278,10 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
             if (event.status && !['queued', 'running'].includes(event.status)) void checkStatus();
           }, abort.signal);
           await checkStatus();
+          if (!abort.signal.aborted) setStreamWarning('');
         } catch (err) {
-          if (!abort.signal.aborted) setError(message(err));
+          if (!abort.signal.aborted) setStreamWarning(active
+            ? 'Reconnecting to the activity stream. Job status is checked separately.' : message(err));
         }
         if (!active || abort.signal.aborted) return;
         await new Promise(resolve => setTimeout(resolve, 1200));
@@ -270,6 +295,9 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
     };
   }, [active, jobId, token]);
 
+  const workingPaths = job?.result && !active && job.status !== 'paused'
+    ? job.result.changes.filter(change => change.action !== 'deleted').map(change => change.path)
+    : liveFiles.id === jobId ? liveFiles.paths : [];
   const [draftPaths, setDraftPaths] = useState<string[]>([]);
   useEffect(() => {
     setDraftPaths([]);
@@ -287,26 +315,43 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
     return () => abort.abort();
   }, [active, conversationId, jobId, job?.status, project.id, projectPath, token]);
 
+  const previewRequested = useRef<string>();
+  useEffect(() => {
+    if (jobId && active && job?.kind !== 'chat' && job?.kind !== 'plan') previewRequested.current = jobId;
+  }, [active, jobId, job?.kind]);
+
   const verifiedRevision = job?.status === 'completed' && job.result?.validation?.passed ? job.result.revision : null;
   useEffect(() => {
     if (!verifiedRevision || !jobId) return;
     const abort = new AbortController();
+    // Preview availability is independent of Studio source import and merge conflicts.
+    void refreshPreview(abort.signal, true).then(value => {
+      if (!abort.signal.aborted && value?.status === 'ready' && verifiedPreviewUrl(value)
+        && previewRequested.current === jobId) {
+        previewRequested.current = undefined;
+        useWorkspaceStore.getState().setLayoutMode('build');
+      }
+    }).catch(err => { if (!abort.signal.aborted) setError(message(err)); });
     void (async () => {
       try {
         const marker = `${jobId}:${verifiedRevision}`;
         if (autoApplied.current !== marker) {
-          autoApplied.current = marker;
           const output = await pythonRequest<{ base: EngineSource; files: EngineSource }>(
             `jobs/${jobId}/output`, token, { signal: abort.signal });
+          if (abort.signal.aborted) return;
+          autoApplied.current = marker;
+          const fileCount = Object.keys(output.files).length;
+          setJob(previous => previous?.id === jobId && previous.result && previous.result.file_count == null
+            ? { ...previous, result: { ...previous.result, file_count: fileCount } } : previous);
           const current = sourceOf(useProjectStore.getState().files);
-          if (!sameEngineSource(current, output.files)) {
-            await importOutput(output, jobId);
-            if (!abort.signal.aborted) setApplied(true);
-          }
+          if (!sameEngineSource(current, output.files)) await importOutput(output, jobId);
+          if (!abort.signal.aborted) setApplied(true);
         }
-        await refreshPreview(abort.signal);
       } catch (err) {
-        if (!abort.signal.aborted) setError(message(err));
+        if (!abort.signal.aborted) {
+          autoApplied.current = '';
+          setError(message(err));
+        }
       }
     })();
     return () => abort.abort();
@@ -364,8 +409,9 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
   }
 
   async function begin(kind: PythonJobKind, prompt: string, context?: VisualContext, images?: EngineImage[],
-    effort?: 'fast' | 'balanced' | 'deep', search?: boolean, runtimeKey?: string, requireApproval = true) {
-    if (pending || active || loadingThread || job?.status === 'paused' || job?.status === 'approval') return false;
+    effort?: 'fast' | 'balanced' | 'deep', search?: boolean, runtimeKey?: string, requireApproval = true, planId?: string) {
+    if (submitting.current || pending || active || loadingThread || job?.status === 'paused' || job?.status === 'approval') return false;
+    submitting.current = true;
     setError('');
     setPending(true);
     try {
@@ -401,14 +447,26 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
         }
       }
       const endpoint = conversationId ? `conversations/${conversationId}/messages` : `${projectPath}/${kind}`;
-      const created = await pythonRequest<PythonJob>(endpoint, token, {
-        method: 'POST', body: JSON.stringify({
-          prompt, expected_revision: saved.revision, visual: context,
+      const latest = useProjectStore.getState();
+      if (latest.currentProject?.id !== project.id || Object.keys(useWorkspaceStore.getState().editorDrafts).length
+        || !sameEngineSource(files, sourceOf(latest.files))) {
+        throw new Error('Code changed while preparing the request. Save your changes and send it again.');
+      }
+      const body = JSON.stringify({
+          prompt, plan_id: planId, expected_revision: saved.revision, visual: context,
           require_approval: runtimeKey ? false : requireApproval, runtime_key: runtimeKey, effort: effort ?? 'fast',
           search: search || undefined,
           kind: conversationId ? kind : undefined, images: images?.length ? images : undefined,
           request_id: crypto.randomUUID(), source: sameEngineSource(files, saved.files) ? undefined : files,
-        }),
+      });
+      const submit = () => pythonRequest<PythonJob>(endpoint, token, { method: 'POST', body });
+      // A lost acknowledgement can follow a committed enqueue. Reuse the exact
+      // request ID and body so the backend returns the original job.
+      const created = await submit().catch(err => {
+        if (err instanceof TypeError || (err instanceof PythonRequestError && [502, 503, 504].includes(err.status))) {
+          return submit();
+        }
+        throw err;
       });
       setEvents([]);
       setLiveReply('');
@@ -420,6 +478,7 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
       setError(message(err));
       return false;
     } finally {
+      submitting.current = false;
       setPending(false);
     }
   }
@@ -507,7 +566,7 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
   }
 
   return <Context.Provider value={{
-    token, handoffKey, projectPath, initialPrompt, conversationId, conversations, selectConversation, createConversation, connect, job, history, events, liveReply, draftPaths, preview, visual, setVisual, webSearch, pending: pending || loadingThread, error, begin, act, apply, exportFiles, applied,
+    token, handoffKey, projectPath, initialPrompt, conversationId, conversations, selectConversation, createConversation, connect, job, history, events, liveReply, draftPaths, workingPaths, preview, visual, setVisual, webSearch, pending: pending || loadingThread, error: error || pollWarning || streamWarning, begin, act, apply, exportFiles, applied,
     reloadPreview: async () => {
       try { await refreshPreview(); } catch (err) { setError(message(err)); }
     },
@@ -553,10 +612,46 @@ function ElapsedTime({ job, events }: { job: PythonJob; events: PythonEvent[] })
   if (!active) return null;
   // Every event carries `at` (epoch seconds). The earliest stamp is the closest
   // thing we have to the job start; fall back to when we first saw the job.
-  const eventStart = events.find(event => typeof event.at === 'number')?.at;
+  const eventStart = job.created ?? events.find(event => typeof event.at === 'number')?.at;
   const startMs = eventStart !== undefined ? eventStart * 1000 : firstSeen.current?.at ?? now;
   const seconds = Math.max(0, Math.floor((now - startMs) / 1000));
   return <span className="python-engine-elapsed">{job.status === 'queued' ? 'queued' : 'running'} {elapsedLabel(seconds)}</span>;
+}
+
+// Keep explicit action choices authoritative. Only infer short, unambiguous
+// project commands. Never convert a question about errors into an edit.
+export function automaticAction(text: string, hasFiles: boolean, fallback: PythonJobKind): PythonJobKind {
+  const command = text.trim().replace(/^(?:please |can you )/i, '').replace(/[.!?' ]+$/, '');
+  if (/^(?:hi|hey|hello|how many files(?: are there)?(?: in (?:this|the|my) project)?)$/i.test(command)
+    || /^(?:what|why|where|how|which|explain|tell me)\b/i.test(command)) return 'chat';
+  if (hasFiles && /^(?:run|validate|preview|test)(?: (?:this|it|(?:this |my |the )?(?:project|app)))?$/i.test(command)) return 'validate';
+  if (hasFiles && /^(?:(?:fix|repair) (?:this|it|(?:the |all )?(?:errors?|build|app|project))|(?:create|restore|add|fix) (?:lib\/)?main\.dart(?: and (?:run|build)(?: it| the project| the app)?)?)$/i.test(command)) return 'repair';
+  return fallback;
+}
+
+function QueueHealth({ token }: { token: string }) {
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    const abort = new AbortController();
+    let timer: number;
+    const check = async () => {
+      try {
+        const state = await pythonRequest<{workers: {capabilities: {flutter_image_ready: boolean}}[]}>(
+          'readiness', token, { signal: abort.signal });
+        if (abort.signal.aborted) return;
+        setNotice(!state.workers.length ? 'No worker heartbeat. This request stays queued until a worker connects.'
+          : !state.workers.some(worker => worker.capabilities.flutter_image_ready)
+            ? 'Worker connected. The local Flutter image is unavailable for build checks.'
+            : 'Waiting for a worker slot. You can leave this page and return to the same job.');
+      } catch {
+        if (!abort.signal.aborted) setNotice('Could not reach the worker status service. Reconnecting…');
+      }
+      if (!abort.signal.aborted) timer = window.setTimeout(check, 15000);
+    };
+    timer = window.setTimeout(check, 8000);
+    return () => { abort.abort(); window.clearTimeout(timer); };
+  }, [token]);
+  return notice ? <p role="status">{notice}</p> : null;
 }
 
 export function PythonEngineConversation() {
@@ -564,10 +659,31 @@ export function PythonEngineConversation() {
   const [prompt, setPrompt] = useState(() => {
     try { return localStorage.getItem(engine.handoffKey) || engine.initialPrompt; } catch { return engine.initialPrompt; }
   });
+  const handoffAttempted = useRef(false);
+  useEffect(() => {
+    // Only the wizard carries an explicit Generate App intent. Never auto-send saved chat drafts.
+    if (!engine.initialPrompt || handoffAttempted.current || engine.pending || engine.error || engine.conversationId
+      || (!isSupabaseConfigured && !engine.token)) return;
+    if (engine.job) {
+      handoffAttempted.current = true;
+      if (prompt === engine.initialPrompt) setPrompt('');
+      return;
+    }
+    if (prompt && prompt !== engine.initialPrompt) return;
+    handoffAttempted.current = true;
+    setPrompt(engine.initialPrompt);
+    void engine.begin('generate', engine.initialPrompt, undefined, undefined, 'fast', false, undefined, false)
+      .then(started => {
+        if (!started) return;
+        setPrompt(current => current === engine.initialPrompt ? '' : current);
+        try { localStorage.removeItem(engine.handoffKey); } catch { /* Private storage */ }
+      });
+  }, [engine, prompt]);
   const [mode, setMode] = useState<PythonJobKind>();
   const [effort, setEffort] = useState<'fast' | 'balanced' | 'deep'>('fast');
   const [search, setSearch] = useState(false);
-  const [requireApproval, setRequireApproval] = useState(true);
+  const [approvalChoice, setRequireApproval] = useState<boolean>();
+  const requireApproval = approvalChoice ?? useProjectStore.getState().files.some(file => !file.is_directory);
   const [screen, setScreen] = useState('');
   const [component, setComponent] = useState('');
   const [path, setPath] = useState('');
@@ -579,6 +695,7 @@ export function PythonEngineConversation() {
   const [openCode, setOpenCode] = useState<{ path: string; content: string }>();
   const [fileError, setFileError] = useState('');
   const sourceCache = useRef<EngineSource>();
+  const fileRequest = useRef(0);
   const composer = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const jobId = engine.job?.id;
@@ -591,8 +708,9 @@ export function PythonEngineConversation() {
   }, [jobId, engine.history, engine.events, engine.liveReply, engine.draftPaths, engine.job?.status]);
   useEffect(() => {
     setDiff(undefined); setDiffError(''); setOpenCode(undefined); setFileError('');
+    fileRequest.current++;
     sourceCache.current = undefined;
-  }, [jobId]);
+  }, [jobId, engine.job?.status]);
 
   if (!isSupabaseConfigured && !engine.token) return <EngineConnect />;
   const job = engine.job;
@@ -604,25 +722,29 @@ export function PythonEngineConversation() {
   // After a failure, a typed message is usually a question about the error - default to chat
   // instead of silently starting another build.
   const failedJob = job?.status === 'failed' || job?.status === 'cancelled';
-  const effectiveMode = engine.visual ? 'modify' : mode ?? (failedJob || engine.draftPaths.length ? 'chat' : hasBuilt ? 'modify' : 'generate');
+  const fallback = failedJob || engine.draftPaths.length ? 'chat' : hasBuilt ? 'modify' : 'generate';
+  const effectiveMode = engine.visual ? 'modify' : mode ?? (images.length ? fallback :
+    automaticAction(prompt, useProjectStore.getState().files.some(file => !file.is_directory), fallback));
   const needsPrompt = !['validate', 'repair'].includes(effectiveMode);
-  const generatedFiles = [...new Set([
-    ...engine.events.filter(event => event.type === 'candidate_file_updated' && event.path)
-      .map(event => event.path as string),
-    ...(result?.changes ?? []).map(change => change.path),
-  ])];
+  const generatedFiles = engine.workingPaths;
+  function buildFromPlan(saved: PythonJob) {
+    void engine.begin('generate', saved.prompt, undefined, undefined, effort, false, undefined, requireApproval, saved.id);
+  }
   async function showFile(path: string) {
+    const request = ++fileRequest.current;
     setFileError('');
     try {
       const saved = useProjectStore.getState().files.find(file => file.path === path && !file.is_directory);
-      if (saved && !generatedFiles.includes(path)) {
+      if (saved && (!generatedFiles.includes(path) || engine.applied)) {
         useWorkspaceStore.getState().openFile(path);
         return;
       }
-      const files = active ? await engine.readSource() : sourceCache.current ?? (sourceCache.current = await engine.readSource());
+      const files = (!active && sourceCache.current) || await engine.readSource();
+      if (request !== fileRequest.current) return;
+      if (!active) sourceCache.current = files;
       setOpenCode({ path, content: files[path] ?? 'This file is not part of the working source.' });
     } catch (err) {
-      setFileError(message(err));
+      if (request === fileRequest.current) setFileError(message(err));
     }
   }
   async function attach(files: FileList | null) {
@@ -691,7 +813,7 @@ export function PythonEngineConversation() {
           {!!previous.attachments?.length && <p>{previous.attachments.map(item => item.name).join(', ')}</p>}
           {previous.result?.reply ? <EngineReply text={previous.result.reply} />
             : !previous.error && previous.result?.summary && <p className="python-engine-message-summary">{previous.result.summary}</p>}
-          {previous.result?.product && <ConversationPlan result={previous.result} />}
+          {previous.result?.product && <ConversationPlan job={previous} build={buildFromPlan} />}
           {previous.error && <p className="python-engine-error">{previous.error}</p>}
         </article>)}
       </div>}
@@ -700,12 +822,13 @@ export function PythonEngineConversation() {
           <span role="status">{statusNames[job.status]}</span>
           <ElapsedTime job={job} events={engine.events} />
         </span></div>
+        {job.status === 'queued' && <QueueHealth token={engine.token} />}
         {engine.draftPaths.length > 0 && <FileCitations files={engine.draftPaths} label="draft files saved in Code"
           onOpenFile={path => useWorkspaceStore.getState().openFile(path)} />}
         {job.error && <p role="alert" className="python-engine-error">{job.error}</p>}
         {job.prompt && <ChatMessage role="user" content={job.prompt} />}
         {!!job.attachments?.length && <p>{job.attachments.map(item => item.name).join(', ')}</p>}
-        <JobProgress events={engine.events} files={generatedFiles.filter(path => !engine.draftPaths.includes(path))} active={active}
+        <JobProgress validating={job.kind === 'validate'} events={engine.events} files={generatedFiles.filter(path => !engine.draftPaths.includes(path))} active={active}
           onOpenFile={path => void showFile(path)} />
         {(result?.reply || (job.kind === 'chat' && engine.liveReply)) && (
           <EngineReply text={result?.reply || engine.liveReply} animating={active} />
@@ -740,9 +863,9 @@ export function PythonEngineConversation() {
           </div>
           <pre>{openCode.content}</pre>
         </div>}
-        {result?.product && <ConversationPlan result={result} />}
+        {result?.product && <ConversationPlan key={job.id} job={job} build={buildFromPlan} />}
         {!!result?.changes.length && <details open={awaitingApproval || undefined}>
-          <summary>{result.changes.length} changed files</summary>
+          <summary>{result.changes.length} changed {result.changes.length === 1 ? 'file' : 'files'}</summary>
           <ul>{result.changes.map(change => <li key={change.path}><code>{change.path}</code> <small>{change.action}</small></li>)}</ul>
         </details>}
         {awaitingApproval && <>
@@ -769,6 +892,10 @@ export function PythonEngineConversation() {
           {active && <button type="button" disabled={engine.pending} onClick={() => void engine.act('pause')}>Pause</button>}
           {job.status === 'paused' && <button type="button" disabled={engine.pending} onClick={() => void engine.act('resume')}>Resume</button>}
           {(active || awaitingApproval || job.status === 'paused') && <button type="button" disabled={engine.pending} onClick={() => void engine.act('cancel')}>Cancel job</button>}
+          {job.status === 'failed' && job.kind === 'generate' && engine.draftPaths.length > 0 &&
+            <button type="button" disabled={engine.pending} onClick={() => void engine.begin('repair',
+              'Complete missing entry files and repair the saved Flutter draft. Preserve the project features and tests.',
+              undefined, undefined, effort, false, undefined, requireApproval)}>Repair saved draft</button>}
           {job.status === 'failed' && job.kind === 'validate' ? <>
             <button type="button" disabled={engine.pending} onClick={() => void engine.begin('validate', '')}>
               Validate current files
@@ -783,6 +910,11 @@ export function PythonEngineConversation() {
             {result.changes.length > 0 && <button type="button" disabled={engine.pending || engine.applied} onClick={() => void engine.apply()}>
               {engine.applied ? 'Applied to Studio' : 'Apply verified changes'}
             </button>}
+            {result.file_count != null && <span>{result.file_count} {result.file_count === 1 ? 'file' : 'files'} verified</span>}
+            {verifiedPreviewUrl(engine.preview) && <>
+              <button type="button" onClick={() => useWorkspaceStore.getState().setLayoutMode('build')}>Show preview</button>
+              <a href={verifiedPreviewUrl(engine.preview)!} target="_blank" rel="noopener noreferrer">Open preview ↗</a>
+            </>}
             <button type="button" onClick={() => void engine.exportFiles()}>Download engine source</button>
           </>}
         </div>
@@ -794,8 +926,9 @@ export function PythonEngineConversation() {
       void engine.begin(effectiveMode, prompt.trim(), context, images, effort, needsPrompt && search,
         undefined, requireApproval).then(started => {
         if (!started) return;
-        setPrompt('');
-        setImages([]);
+        setPrompt(current => current === prompt ? '' : current);
+        setMode(undefined);
+        setImages(current => current.filter(image => !images.includes(image)));
         try { localStorage.removeItem(engine.handoffKey); } catch { /* Storage can be unavailable. */ }
       });
     }}>
@@ -844,7 +977,7 @@ export function PythonEngineConversation() {
         </select><ChevronDown size={14} /></label>
         <button type="button" className="python-engine-approval" aria-label="Require approval" aria-pressed={requireApproval}
           title={requireApproval ? 'Approval required: review the candidate diff before validation' : 'Approval off: validate automatically after implementation'}
-          disabled={engine.pending} onClick={() => setRequireApproval(value => !value)}>
+          disabled={engine.pending} onClick={() => setRequireApproval(!requireApproval)}>
           {requireApproval ? <ShieldCheck size={16} /> : <ShieldOff size={16} />}<span>Approval</span>
         </button>
         {needsPrompt && engine.webSearch && <button type="button" className="python-engine-web" aria-label="Web search"
@@ -1037,17 +1170,41 @@ export function PythonEngineCatalog() {
   </div>;
 }
 
-function ConversationPlan({ result }: { result: NonNullable<PythonJob['result']> }) {
-  const { product, design } = result;
+function ConversationPlan({ job, build }: { job: PythonJob; build: (job: PythonJob) => void }) {
+  const engine = useContext(Context)!;
+  const [docs, setDocs] = useState<Record<string, string>>();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const product = job.result?.product;
   if (!product) return null;
+  async function load(name?: string) {
+    setLoading(true);
+    setError('');
+    try {
+      const files = docs ?? await pythonRequest<Record<string, string>>(`jobs/${job.id}/documents`, engine.token);
+      setDocs(files);
+      if (name) downloadBlob(new Blob([files[name]], { type: 'text/markdown;charset=utf-8' }), name);
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setLoading(false);
+    }
+  }
   return <section className="python-engine-plan">
     <h4>{product.title}</h4>
-    {design && <p>{design.direction}</p>}
-    <h4>Screens</h4>
-    <ul>{product.screens.map(name => <li key={name}>{name}</li>)}</ul>
-    <h4>Acceptance checks</h4>
-    <ul>{product.acceptance.map(check => <li key={check}>{check}</li>)}</ul>
-    {!!product.questions.length && <ul>{product.questions.map(q => <li key={q}>{q}</li>)}</ul>}
+    <p>{product.screens.length} screens · {product.acceptance.length} acceptance checks</p>
+    <details onToggle={event => { if (event.currentTarget.open && !docs && !loading) void load(); }}>
+      <summary>View project plan</summary>
+      {docs ? <div className="studio-plan-body"><MessageResponse isAnimating={false}>{docs['CLAUDE.md']}</MessageResponse></div>
+        : <ul>{product.screens.map((name, i) => <li key={i}>{name}</li>)}</ul>}
+    </details>
+    <div className="python-engine-actions">
+      {['CLAUDE.md', 'WATERMARK.md'].map(name => <button type="button" key={name}
+        disabled={loading} aria-label={`Download ${name}`} onClick={() => void load(name)}>{name} ↓</button>)}
+      <button type="button" disabled={engine.pending || isActive(engine.job) || ['approval', 'paused'].includes(engine.job?.status ?? '')}
+        onClick={() => build(job)}>Build from plan</button>
+    </div>
+    {error && <p role="alert">{error}</p>}
   </section>;
 }
 
@@ -1063,13 +1220,14 @@ export function EngineReply({ text, animating }: { text: string; animating?: boo
   </>;
 }
 
-function JobProgress({ events, files, active, onOpenFile }: {
+function JobProgress({ events, files, active, onOpenFile, validating }: {
+  validating: boolean;
   events: PythonEvent[]; files: string[]; active: boolean;
   onOpenFile: (path: string) => void;
 }) {
   return <>
     <EngineTrace events={events} active={active} onOpenFile={onOpenFile} />
-    {files.length > 0 && <FileCitations files={files} label={files.length === 1 ? 'generated file' : 'generated files'}
+    {files.length > 0 && <FileCitations files={files} label={validating ? (files.length === 1 ? 'file changed during validation' : 'files changed during validation') : files.length === 1 ? 'generated file' : 'generated files'}
       onOpenFile={onOpenFile} />}
   </>;
 }

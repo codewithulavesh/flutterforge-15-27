@@ -1,3 +1,4 @@
+import asyncio
 import json
 import unittest
 from unittest.mock import patch
@@ -10,13 +11,62 @@ from flutterforge.models import ModelGateway
 
 
 class NvidiaTests(unittest.IsolatedAsyncioTestCase):
+    async def test_fast_stream_heartbeats_do_not_extend_generation_deadline(self):
+        from flutterforge.models import ModelFailure
+
+        class Idle(httpx.AsyncByteStream):
+            async def __aiter__(self):
+                while True:
+                    yield b": heartbeat\n\n"
+                    await asyncio.sleep(.005)
+
+        with patch.dict("os.environ", {"NVIDIA_API_KEY": "test"}, clear=True):
+            settings = Settings.from_env()
+        attempts = []
+        def send(request):
+            attempts.append(request)
+            return httpx.Response(200, headers={"Content-Type": "text/event-stream"}, stream=Idle())
+        async with httpx.AsyncClient(transport=httpx.MockTransport(send)) as client:
+            gateway = ModelGateway(settings, client, use_sdk=False)
+            with patch("flutterforge.models.FAST_IDLE_SECONDS", .04), self.assertRaisesRegex(ModelFailure, "timed out"):
+                await asyncio.wait_for(gateway.generate("flutter", "Create", {}, Patch, effort="fast"), 4)
+        self.assertEqual(len(attempts), 2)
+
     def test_model_override_keeps_provider_origin_and_reports_usage(self):
         with patch.dict("os.environ", {"NVIDIA_API_KEY": "test", "FF_NVIDIA_MODEL": "qwen/example",
                                        "FF_NVIDIA_STREAM_USAGE": "true"}, clear=True):
             provider = Settings.from_env().providers["nvidia"]
             self.assertEqual(provider.base_url, "https://integrate.api.nvidia.com/v1")
             self.assertEqual(provider.model, "qwen/example")
+            self.assertFalse(provider.nemotron_thinking)
             self.assertTrue(provider.stream_usage)
+
+    def test_default_nemotron_model_enables_nemotron_thinking(self):
+        with patch.dict("os.environ", {"NVIDIA_API_KEY": "test"}, clear=True):
+            provider = Settings.from_env().providers["nvidia"]
+            self.assertEqual(provider.model, "nvidia/nemotron-3-ultra-550b-a55b")
+            self.assertTrue(provider.nemotron_thinking)
+
+    async def test_non_nemotron_model_omits_nemotron_template_options(self):
+        with patch.dict("os.environ", {"NVIDIA_API_KEY": "test", "FF_NVIDIA_MODEL": "qwen/example"}, clear=True):
+            settings = Settings.from_env()
+        seen = []
+
+        def completion(request):
+            seen.append(json.loads(request.content))
+            frames = [{"choices": [{"delta": {"content": '{"summary":"Ready","changes":[]}'},
+                                    "finish_reason": "stop"}]}]
+            return httpx.Response(200, headers={"content-type": "text/event-stream"},
+                                  text="".join(f"data: {json.dumps(frame)}\n\n" for frame in frames) + "data: [DONE]\n\n")
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(completion)) as client:
+            gateway = ModelGateway(settings, client, use_sdk=False)
+            result = await gateway.generate("flutter", "Edit", {}, Patch)
+        self.assertEqual(result.output.summary, "Ready")
+        self.assertEqual(seen[0]["model"], "qwen/example")
+        self.assertNotIn("chat_template_kwargs", seen[0])
+        self.assertNotIn("temperature", seen[0])
+        self.assertNotIn("top_p", seen[0])
 
     async def test_httpx(self):
         await self.check_streams(False)

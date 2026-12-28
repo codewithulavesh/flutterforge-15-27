@@ -1,0 +1,139 @@
+[
+  {
+    "job": "plan",
+    "status": "completed",
+    "files": 0,
+    "model_calls": [
+      {
+        "task": "product",
+        "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "ms": 5682
+      },
+      {
+        "task": "design",
+        "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "ms": 6095
+      }
+    ],
+    "steps": [],
+    "passed": null
+  },
+  {
+    "job": "generate",
+    "status": "completed",
+    "files": 6,
+    "model_calls": [
+      {
+        "task": "flutter",
+        "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "ms": 12245
+      },
+      {
+        "task": "qa",
+        "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "ms": 116148
+      },
+      {
+        "task": "repair",
+        "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "ms": 5509
+      },
+      {
+        "task": "repair",
+        "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "ms": 33323
+      },
+      {
+        "task": "release-notes",
+        "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "ms": 4895
+      },
+      {
+        "task": "review",
+        "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "ms": 5640
+      },
+      {
+        "task": "review",
+        "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "ms": 7214
+      }
+    ],
+    "steps": [
+      {
+        "name": "scaffold",
+        "exit_code": 0
+      },
+      {
+        "name": "pub get",
+        "exit_code": 0
+      },
+      {
+        "name": "format",
+        "exit_code": 0
+      },
+      {
+        "name": "analyze",
+        "exit_code": 0
+      },
+      {
+        "name": "test",
+        "exit_code": 0
+      },
+      {
+        "name": "service checks",
+        "exit_code": 0
+      },
+      {
+        "name": "build web",
+        "exit_code": 0
+      },
+      {
+        "name": "runtime health",
+        "exit_code": 0
+      }
+    ],
+    "passed": true
+  },
+  {
+    "job": "repair",
+    "status": "completed",
+    "files": 6,
+    "model_calls": [],
+    "steps": [
+      {
+        "name": "scaffold",
+        "exit_code": 0
+      },
+      {
+        "name": "pub get",
+        "exit_code": 0
+      },
+      {
+        "name": "format",
+        "exit_code": 0
+      },
+      {
+        "name": "analyze",
+        "exit_code": 0
+      },
+      {
+        "name": "test",
+        "exit_code": 0
+      },
+      {
+        "name": "service checks",
+        "exit_code": 0
+      },
+      {
+        "name": "build web",
+        "exit_code": 0
+      },
+      {
+        "name": "runtime health",
+        "exit_code": 0
+      }
+    ],
+    "passed": true
+  }
+]

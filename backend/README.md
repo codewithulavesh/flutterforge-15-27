@@ -199,3 +199,19 @@ From the repository root, run `backend/.venv/bin/python backend/install_skills.p
 For each fresh task, the worker includes relevant guidance in the provider context when space permits. The model can also call the read-only `run_skill` tool by registered ID if tools are available. Project recipes cannot shadow the IDs. The catalog is available through authenticated `GET /api/skills`. Job task events show selected IDs and model usage entries record IDs retained during context fitting. Existing completed checkpoints are reused.
 
 Lookup is local. The configured AI provider still receives selected guidance with ordinary generation requests. No upstream hooks, scripts, agents, MCP servers, template dependencies or device automation are installed. FlutterForge continues to own approval, file permissions, tool execution and validation. The template layout is optional guidance and the engine keeps its existing test ordering. A successful test-first development cycle is not implied by a skill name.
+
+### Studio integration check
+
+From the repository root, install the frontend and backend dependencies, configure `backend/.env` and start Docker with the Flutter worker image available. The following check starts an isolated API, worker and preview server on loopback. It runs Studio’s React components in jsdom and uses the configured model provider, which may incur charges.
+
+```sh
+backend/.venv/bin/python backend/benchmarks/studio_live.py
+```
+
+The test submits a counter app prompt, remounts Studio during the job and checks for a single job, a passing validation report, matching Code and API files, reusable Markdown, a reachable preview bootstrap and a downloadable export. It does not execute the Flutter preview in a browser. Temporary project data is removed when the test exits.
+
+To exercise the same services without model inference, supply an exported SDK-only counter project with `pubspec.yaml`, `lib/main.dart`, `test/widget_test.dart`, `CLAUDE.md` and `WATERMARK.md`. The test imports those five files, submits “run this” and checks that the generated lockfile reaches Studio.
+
+```sh
+backend/.venv/bin/python backend/benchmarks/studio_live.py --fixture outputs/plan-recovery/Count.zip
+```

@@ -103,6 +103,90 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
                 "duration_ms": 20,
                 "preview": None if first else {"key": uuid4().hex, "revision": revision(files)}}
 
+    async def test_current_diagnostics_without_inference(self):
+        self.validation_calls = []
+        self.enqueue("validate", approval=False)
+        await execute_job(self.store, None, ToolRegistry(self.validate), self.store.claim(1), "python")
+        chat = self.enqueue("chat", approval=False, prompt="tell me the errors in this project now and how to correct them")
+        await execute_job(self.store, None, None, self.store.claim(1), "python")
+        answer = self.store.job(self.owner, chat["id"])
+        self.assertEqual(answer["status"], "completed", answer["error"])
+        self.assertIn("analyze failed", answer["result"]["reply"])
+        self.assertFalse(answer["result"].get("usage"))
+
+    async def test_repair_shows_real_diff_before_approval_and_replays_once(self):
+        self.validation_calls = []
+        self.store.replace(self.owner, self.project_id, self.project["revision"],
+                           {**SOURCE, "lib/main.dart": "const title = 'Shop';\n"})
+        job = self.enqueue("repair", approval=True)
+        model = FakeModel()
+        await execute_job(self.store, model, ToolRegistry(self.validate), self.store.claim(1), "python")
+        review = self.store.job(self.owner, job["id"])
+        self.assertEqual(review["status"], "approval", review["error"])
+        self.assertEqual(len(self.validation_calls), 1)
+        base, candidate = self.store.compare_job_source(self.owner, job["id"], review=True)
+        self.assertNotEqual(base, candidate)
+        self.assertEqual(self.store.working_source(self.owner, job["id"]), candidate)
+        self.assertEqual(self.store.project(self.owner, self.project_id)["files"], base)
+        self.store.action(self.owner, job["id"], "approve")
+        await execute_job(self.store, model, ToolRegistry(self.validate), self.store.claim(1), "python")
+        self.assertEqual(self.store.job(self.owner, job["id"])["status"], "completed")
+        self.assertEqual(len(self.validation_calls), 2)
+        self.assertEqual([role for role, _ in model.calls], ["repair"])
+
+    async def test_verified_source_link_includes_lock_and_remains_pinned_after_edits(self):
+        from flutterforge.contracts import revision
+        verified = SOURCE | {"pubspec.lock": "locked"}
+        async def check(files):
+            return {"passed": True, "steps": [{"name": "build web", "exit_code": 0}],
+                    "logs": "ok", "duration_ms": 10, "lockfile": "locked",
+                    "preview": {"key": uuid4().hex, "revision": revision(verified)}}
+        job = self.enqueue("validate", approval=False)
+        await execute_job(self.store, None, ToolRegistry(check), self.store.claim(1), "python")
+        self.store.replace(self.owner, self.project_id, revision(verified), SOURCE)
+        self.assertEqual(self.store.working_source(self.owner, job["id"]), verified)
+
+    async def test_saved_plan_roundtrip_and_project_scope(self):
+        plan = self.enqueue("plan")
+        await execute_job(self.store, FakeModel(), None, self.store.claim(1), "python")
+        settings = Settings(data_dir=self.root, local_token=LOCAL_TOKEN, providers={"default": PROVIDER})
+        with TestClient(create_app(settings, store=self.store)) as api:
+            response = api.get(f"/api/jobs/{plan['id']}/documents", headers=HEADERS)
+            self.assertEqual(response.status_code, 200)
+            docs = response.json()
+            self.assertIn("- [ ] Checkout displays the total", docs["CLAUDE.md"])
+            self.assertIn("lib/main.dart", docs["CLAUDE.md"])
+            import hashlib
+            self.assertIn(hashlib.sha256(docs["CLAUDE.md"].encode()).hexdigest(), docs["WATERMARK.md"])
+        item = JobInput(prompt="Build", expected_revision=self.project["revision"], plan_id=plan["id"])
+        other = self.store.create(self.owner, ProjectInput(name="Other", files=SOURCE))
+        with self.assertRaises(Conflict):
+            self.store.enqueue(self.owner, other["id"], "generate", item)
+        self.store.enqueue(self.owner, self.project_id, "generate", item)
+        flow = Workflow(self.store, FakeModel(), None, self.store.claim(1))
+        self.assertEqual(await flow.plan(), {"route": "implement"})
+        self.assertFalse(flow.gateway.calls)
+        self.assertEqual(flow.plan_files, docs)
+        flow.files["CLAUDE.md"] = "Handwritten"
+        await flow.add_documents()
+        self.assertEqual(flow.files["CLAUDE.md"], "Handwritten")
+
+    async def test_verified_entry_recovery_requires_unchanged_siblings(self):
+        self.validation_calls = [{}]
+        self.enqueue("validate", approval=False)
+        await execute_job(self.store, None, ToolRegistry(self.validate), self.store.claim(1), "python")
+        current = self.store.project(self.owner, self.project_id)
+        files = dict(current["files"])
+        del files["lib/main.dart"]
+        self.store.replace(self.owner, self.project_id, current["revision"], files)
+        self.enqueue("generate", approval=False, prompt="can you create main.dart and run the project")
+        job = self.store.claim(1)
+        self.assertFalse(self.store.recover_entry(job, {**files, "pubspec.yaml": "changed"}, {"lib/main.dart"}))
+        flow = Workflow(self.store, None, None, job)
+        self.assertEqual(await flow.plan(), {"route": "verify"})
+        await flow.repair(0, {"logs": "The project needs lib/main.dart.", "steps": []})
+        self.assertEqual(self.store.working_source(self.owner, job["id"]), SOURCE)
+
     async def test_release_notes_cannot_run_commands(self):
         self.enqueue()
         def respond(request):
@@ -212,6 +296,8 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
                 "Patch": {"summary": "Add entry", "changes": [{"operation": "create", "path": "lib/main.dart",
                           "after": "import 'package:flutter/material.dart';\nvoid main() => runApp(const MaterialApp(home: Text('India')));"}]},
             }
+            if schema == "Patch" and json.loads(body["messages"][1]["content"])["assigned_paths"] == ["pubspec.yaml"]:
+                plans[schema]["changes"] = [{"operation": "create", "path": "pubspec.yaml", "after": "name: india"}]
             return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(plans[schema]),
                                                                       "reasoning_content": "private"}}]})
 
@@ -220,9 +306,9 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
             await flow.plan()
             # Stop before external validation and reviews to inspect the durable implementation.
             await flow.implement()
-        self.assertCountEqual(seen, ["Product", "Design", "Architecture", "Patch"])
+        self.assertCountEqual(seen, ["Product", "Design", "Architecture", "Patch", "Patch"])
         files = self.store.step(claimed, "working-source")
-        self.assertEqual(list(files), ["lib/main.dart"])
+        self.assertCountEqual(files, ["lib/main.dart", "pubspec.yaml", "CLAUDE.md", "WATERMARK.md"])
         self.assertIn("India", files["lib/main.dart"])
         _, events = self.store.events(self.owner, job["id"])
         self.assertFalse(any(e["type"] == "reasoning_delta" for e in events))
@@ -347,7 +433,9 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["status"], "completed", result["error"])
         self.assertEqual([role for role, _ in model.calls].count("flutter"), 1)
         self.assertEqual(len(self.validation_calls), 2)
-        self.assertEqual(result["result"]["changes"], [{"path": "lib/main.dart", "action": "modified"}])
+        self.assertCountEqual(result["result"]["changes"], [
+            {"path": "lib/main.dart", "action": "modified"},
+            {"path": "CLAUDE.md", "action": "created"}, {"path": "WATERMARK.md", "action": "created"}])
         _, verified = restarted.compare_job_source(self.owner, job["id"])
         self.assertIn("Shop verified", verified["lib/main.dart"])
         self.assertEqual(verified["lib/untouched.dart"], SOURCE["lib/untouched.dart"])

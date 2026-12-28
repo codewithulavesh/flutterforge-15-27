@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PythonEngineConversation, PythonEnginePreview, PythonEngineProvider } from './PythonEngineWorkspace';
+import { automaticAction, PythonEngineConversation, PythonEnginePreview, PythonEngineProvider } from './PythonEngineWorkspace';
 import type { PythonJob } from '@/agent/pythonEngineClient';
 import type { Project, ProjectFile } from '@/types';
 import { readBrowserProject, writeBrowserProjects } from '@/services/browserProjects';
@@ -63,6 +63,81 @@ describe('Python engine Studio wiring', () => {
   });
 
   afterEach(() => { cleanup(); sessionStorage.clear(); localStorage.clear(); });
+
+  it('routes short project commands without turning error questions into repairs', () => {
+    expect(automaticAction('run this', true, 'chat')).toBe('validate');
+    expect(automaticAction('can you create main.dart and run the project?', true, 'chat')).toBe('repair');
+    expect(automaticAction('tell me the errors in this project', true, 'modify')).toBe('chat');
+    expect(automaticAction('fix all errors', true, 'chat')).toBe('repair');
+    expect(automaticAction('add a calendar', true, 'modify')).toBe('modify');
+    expect(automaticAction('Create a habit journal', false, 'generate')).toBe('generate');
+  });
+
+  it('starts one automatic build for a new wizard handoff', async () => {
+    mocks.request.mockImplementation(async (path: string) => {
+      if (path.endsWith('/files')) return { revision: 'base', files: base };
+      if (path.endsWith('/generate')) return job;
+      return [];
+    });
+    localStorage.setItem('ff-handoff:' + project.id, job.prompt);
+    render(<PythonEngineProvider project={project} initialPrompt={job.prompt}><PythonEngineConversation /></PythonEngineProvider>);
+    await waitFor(() => expect(localStorage.getItem('ff-handoff:' + project.id)).toBeNull());
+    const jobs = mocks.request.mock.calls.filter(([path]) => path.endsWith('/generate'));
+    expect(jobs).toHaveLength(1);
+    expect(JSON.parse(jobs[0][2].body)).toMatchObject({ prompt: job.prompt, require_approval: false });
+  });
+
+  it('reuses the exact submission after a lost acknowledgement', async () => {
+    const bodies: string[] = [];
+    mocks.request.mockImplementation(async (path: string, _token: string, init: RequestInit) => {
+      if (path.endsWith('/files')) return { revision: 'base', files: base };
+      if (path.endsWith('/generate')) {
+        bodies.push(String(init.body));
+        if (bodies.length === 1) throw new TypeError('Network connection lost');
+        return job;
+      }
+      return [];
+    });
+    render(<PythonEngineProvider project={project} initialPrompt={job.prompt}><PythonEngineConversation /></PythonEngineProvider>);
+    await screen.findByLabelText('Current job');
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0]).toBe(bodies[1]);
+    expect(JSON.parse(bodies[1]).request_id).toBeTruthy();
+  });
+
+  it('keeps early file links after 120 events and removes deleted files', async () => {
+    const activeJob = { ...job, status: 'running', result: null };
+    mocks.request.mockImplementation(async (path: string) =>
+      path.includes('/jobs?') ? [activeJob] : path === 'jobs/job-1' ? activeJob : []);
+    mocks.stream.mockImplementationOnce(async (_id, _cursor, _token, emit) => {
+      emit({ seq: 1, type: 'candidate_file_updated', path: 'lib/earliest.dart', operation: 'create' });
+      emit({ seq: 2, type: 'candidate_file_updated', path: 'lib/removed.dart', operation: 'create' });
+      for (let seq = 3; seq < 150; seq++) emit({ seq, type: 'task_started', task: 'flutter.' + seq });
+      emit({ seq: 150, type: 'candidate_file_updated', path: 'lib/removed.dart', operation: 'delete' });
+    });
+    render(<PythonEngineProvider project={project}><PythonEngineConversation /></PythonEngineProvider>);
+    await screen.findByText('earliest.dart');
+    expect(screen.queryByText('removed.dart')).toBeNull();
+  });
+
+  it('opens the saved plan and reuses its job ID for generation', async () => {
+    const plan = { ...job, kind: 'plan', status: 'completed', result: { ...job.result,
+      changes: [], product: { title: 'Shop plan', screens: ['Catalog'], acceptance: ['Show total'], questions: [] } } };
+    mocks.request.mockImplementation(async (path: string) => {
+      if (path.includes('/jobs?default_thread=true')) return [plan];
+      if (path.endsWith('/documents')) return { 'CLAUDE.md': 'Plan body', 'WATERMARK.md': 'FlutterForge' };
+      if (path.endsWith('/files')) return { revision: 'base', files: base };
+      if (path.endsWith('/generate')) return job;
+      return [];
+    });
+    render(<PythonEngineProvider project={project}><PythonEngineConversation /></PythonEngineProvider>);
+    fireEvent.click(await screen.findByText('View project plan'));
+    await screen.findByText('Plan body');
+    fireEvent.click(screen.getByRole('button', { name: 'Build from plan' }));
+    await waitFor(() => expect(mocks.request.mock.calls.some(([path]) => path.endsWith('/generate'))).toBe(true));
+    const request = mocks.request.mock.calls.find(([path]) => path.endsWith('/generate'));
+    expect(JSON.parse(request?.[2].body)).toMatchObject({ plan_id: job.id, prompt: job.prompt });
+  });
 
   it('loads the first prompt in full across history pages without a click', async () => {
     const prompt = 'A'.repeat(900) + ' original request';

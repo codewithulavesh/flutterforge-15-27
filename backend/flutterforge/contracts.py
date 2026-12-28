@@ -134,6 +134,7 @@ class ConversationInput(Strict):
 
 
 class JobInput(Strict):
+    plan_id: UUID | None = None
     runtime_key: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     prompt: Annotated[str, StringConstraints(strip_whitespace=True, max_length=12_000)] = ""
     expected_revision: Digest

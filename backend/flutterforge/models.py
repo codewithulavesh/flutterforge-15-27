@@ -1,19 +1,23 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import math
 import random
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, get_args
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError, create_model
 
 from .config import Provider, Settings
-from .contracts import Architecture, Design, Product
+from .contracts import Architecture, Design, Patch, Product
+
+
+FAST_IDLE_SECONDS = 60.0
 
 
 class ModelFailure(RuntimeError):
@@ -32,6 +36,104 @@ class ModelOutputLimit(ModelOutputError):
     """The provider ended a response at its generation limit."""
 
 
+def _agent_inner(result: type[BaseModel]) -> type[BaseModel] | None:
+    """Return the result payload schema of a dynamically built AgentDecision envelope."""
+    if set(result.model_fields) != {"result", "calls"}:
+        return None
+    annotation = result.model_fields["result"].annotation
+    models = [arg for arg in (get_args(annotation) or (annotation,))
+              if isinstance(arg, type) and issubclass(arg, BaseModel)]
+    return models[0] if len(models) == 1 else None
+
+
+def _normalize_patch(value: dict) -> dict:
+    """Repair common, unambiguous model mistakes in Patch payloads without weakening required fields."""
+    data: dict[str, Any] = {}
+    summary = value.get("summary")
+    if isinstance(summary, str) and not summary.strip():
+        summary = None
+    data["summary"] = summary if summary is not None else "Apply requested changes"
+
+    changes = value.get("changes", [])
+    if isinstance(changes, str):
+        with contextlib.suppress(json.JSONDecodeError):
+            changes = json.loads(changes)
+    if changes is None:
+        changes = []
+    if isinstance(changes, dict) and any(key in changes for key in ("path", "operation")):
+        changes = [changes]
+    if isinstance(changes, list):
+        cleaned = []
+        operations = {"add": "create", "new": "create", "write": "create",
+                      "update": "replace", "edit": "replace", "modify": "replace",
+                      "remove": "delete"}
+        for item in changes:
+            if not isinstance(item, dict):
+                cleaned.append(item)
+                continue
+            change = {key: item[key] for key in ("path", "operation", "before", "after") if key in item}
+            if isinstance(change.get("operation"), str):
+                operation = change["operation"].strip().lower()
+                change["operation"] = operations.get(operation, operation)
+            operation = change.get("operation")
+            if operation == "create":
+                if change.get("before") in ("", None):
+                    change["before"] = None
+                if "after" not in change and "content" in item:
+                    change["after"] = item["content"]
+            elif operation == "delete":
+                if change.get("after") in ("", None):
+                    change["after"] = None
+            elif (operation == "replace" and change.get("before") is not None
+                  and change.get("before") == change.get("after")):
+                continue
+            cleaned.append(change)
+        changes = cleaned
+    data["changes"] = changes
+    return data
+
+
+def _normalize_structured_value(result: type[BaseModel], value, inner: type[BaseModel] | None):
+    """Normalize common wrapper shapes before strict schema validation."""
+    if not isinstance(value, dict):
+        return value
+    # A single named envelope is unambiguous. Keep the full inner schema
+    # and reject wrappers carrying sibling operations or metadata.
+    if len(value) == 1:
+        key, wrapped = next(iter(value.items()))
+        if isinstance(key, str) and key.lower() == result.__name__.lower() and isinstance(wrapped, dict):
+            return _normalize_structured_value(result, wrapped, inner)
+    if inner is not None:
+        # AgentDecision shape: {"result": ..., "calls": [...]} with optional empty calls.
+        if isinstance(value.get("result"), dict):
+            normalized = _normalize_structured_value(inner, value["result"], _agent_inner(inner))
+            calls = value.get("calls", [])
+            if calls is None:
+                calls = []
+            return {"result": normalized, "calls": calls}
+        if value.get("result") is None and not value.get("calls"):
+            candidate = {key: item for key, item in value.items() if key not in {"calls", "result"}}
+            try:
+                normalized = _normalize_structured_value(inner, candidate, _agent_inner(inner))
+                inner.model_validate(normalized)
+                return {"result": normalized, "calls": []}
+            except ValidationError:
+                return value
+        return value
+    # Some providers wrap a direct result in a tool envelope, or place calls inside it.
+    # Never promote those calls to executable instructions.
+    if set(value) <= {"result", "calls"} and isinstance(value.get("result"), dict):
+        value = value["result"]
+    if result is Patch:
+        return _normalize_patch(value)
+    if result in (Product, Design, Architecture) and isinstance(value, dict):
+        return {key: item for key, item in value.items() if key != "calls"}
+    if "calls" in result.model_fields and isinstance(value.get("result"), dict) \
+            and "calls" in value["result"] and not value.get("calls"):
+        value["result"].pop("calls")
+    return value
+
+
 def parse_structured(result: type[BaseModel], content: str):
     """Validate a structured reply, tolerating a code fence or prose after one complete JSON value.
 
@@ -47,25 +149,13 @@ def parse_structured(result: type[BaseModel], content: str):
         if start is not None:
             try:
                 value, _ = json.JSONDecoder().raw_decode(text[start:])
-                # Some providers wrap a direct plan in a tool envelope, or place calls
-                # inside result. Never promote those calls to executable instructions.
-                if isinstance(value, dict):
-                    # A single named envelope is unambiguous. Keep the full inner schema
-                    # and reject wrappers carrying sibling operations or metadata.
-                    name = result.__name__.lower()
-                    if set(value) == {name} and isinstance(value[name], dict):
-                        return result.model_validate(value[name])
-                    if result in (Product, Design, Architecture):
-                        if "result" in value and value.keys() <= {"result", "calls"}:
-                            value = value["result"]
-                        if isinstance(value, dict):
-                            value = {k: v for k, v in value.items() if k != "calls"}
-                    elif ("calls" in result.model_fields and isinstance(value.get("result"), dict)
-                          and "calls" in value["result"] and not value.get("calls")):
-                        value["result"].pop("calls")
-                return result.model_validate(value)
-            except (json.JSONDecodeError, ValidationError):
-                pass
+            except json.JSONDecodeError:
+                raise original from None
+            try:
+                normalized = _normalize_structured_value(result, value, _agent_inner(result))
+                return result.model_validate(normalized)
+            except ValidationError as error:
+                raise error from None
         raise original from None
 
 
@@ -299,9 +389,10 @@ class ModelGateway:
                 role,
                 instruction + " The tool budget is exhausted. Return the final result now using only the "
                 "evidence already gathered; do not request tools.",
-                {**context, "available_tools": [], "tool_results": transcript}, envelope,
+                {**context, "available_tools": [], "tool_results": transcript}, result,
                 on_reasoning=on_reasoning, effort=effort)
-            cached = {"value": response.output.model_dump(mode="json"), "usage": response.usage}
+            cached = {"value": {"result": response.output.model_dump(mode="json"), "calls": []},
+                      "usage": response.usage}
             await asyncio.to_thread(runtime.store.checkpoint, runtime.job, final_checkpoint, cached)
         decision = envelope.model_validate(cached["value"])
         if decision.result is not None:
@@ -551,7 +642,8 @@ class ModelGateway:
 
     async def _exchange(self, role, provider, payload, *, on_delta=None, on_reasoning=None,
                         limit=1_500_000, effort="balanced"):
-        if provider.nemotron_thinking:
+        if provider.nemotron_thinking or (provider.model.startswith("qwen/qwen4-") and
+                                          provider.base_url.rstrip("/") == "https://integrate.api.nvidia.com/v1"):
             options = {"chat_template_kwargs": {"enable_thinking": effort != "fast"}}
             payload = {**payload, "temperature": 1, "top_p": 0.95,
                        **({"extra_body": options} if self.use_sdk else options)}
@@ -567,22 +659,36 @@ class ModelGateway:
             emitted = True
             await on_reasoning(delta)
 
-        # Detect stalled streams without shortening the overall deadline for
-        # productive responses. Keep provider-defined shorter limits intact.
-        transport = provider
-        if effort == "fast" and provider.streaming and provider.timeout > 90:
-            transport = provider.model_copy(update={"timeout": 90})
+        # HTTP read timeouts reset on keepalives. Bound time to actual content
+        # separately from the total deadline, which also caps a productive stream.
+        watch_progress = effort == "fast" and provider.streaming and provider.timeout > FAST_IDLE_SECONDS
         attempts = 2 if effort == "fast" else 3
         for attempt in range(attempts):
             try:
                 async with asyncio.timeout(provider.timeout):
-                    return await self._request(transport, payload, publish if on_delta else None,
-                                               publish_reasoning if on_reasoning else None, limit)
+                    if not watch_progress:
+                        return await self._request(provider, payload, publish if on_delta else None,
+                                                   publish_reasoning if on_reasoning else None, limit)
+                    async with asyncio.timeout(FAST_IDLE_SECONDS) as idle:
+                        async def progress(delta):
+                            if delta.strip():
+                                idle.reschedule(asyncio.get_running_loop().time() + FAST_IDLE_SECONDS)
+                            # Structured generation remains buffered until schema validation.
+                            if on_delta:
+                                await publish(delta)
+
+                        return await self._request(provider, payload, progress,
+                                                   publish_reasoning if on_reasoning else None, limit)
             except (httpx.TransportError, TimeoutError, httpx.HTTPStatusError) as exc:
                 response = exc.response if isinstance(exc, httpx.HTTPStatusError) else None
                 status = response.status_code if response is not None else None
                 retryable = status is None or status == 429 or status >= 500
                 if not retryable or emitted or attempt == attempts - 1:
+                    if isinstance(exc, (TimeoutError, httpx.TimeoutException)):
+                        raise ModelFailure(f"The {role} provider timed out. Retry to resume from saved work.") from None
+                    if status == 404:
+                        raise ModelFailure(f"The model endpoint did not find {provider.model} for {role}. "
+                                           "Check the provider URL and model access before retrying.") from None
                     suffix = f" (HTTP {status})" if status else ""
                     raise ModelFailure(f"Model request for {role} failed{suffix}.") from None
                 delay = random.uniform(0, 0.3) + (2 ** attempt)

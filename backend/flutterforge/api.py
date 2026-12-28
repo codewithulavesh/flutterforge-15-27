@@ -33,6 +33,7 @@ from .contracts import (
     SourceInput,
     TerminalInput,
 )
+from .project_plan import documents
 from .skills import SKILLS, execute_skill
 from .store import TERMINAL, Conflict, Missing, RateLimited, Store
 from .terminal import TerminalSession, parse_command
@@ -441,6 +442,19 @@ def create_app(config: Settings | None = None, *, store: Store | None = None, tr
     def output(job_id: UUID, db: Store = database, user: str = account):
         source, files = db.compare_job_source(user, str(job_id))
         return {"base": source, "files": files}
+
+    @app.get("/api/jobs/{job_id}/documents")
+    def plan_documents(job_id: UUID, db: Store = database, user: str = account):
+        job = db.job(user, str(job_id))
+        result = job["result"] or {}
+        with db.connect() as conn:
+            row = conn("SELECT output FROM ff_steps WHERE job_id=? AND name='plan-documents'",
+                       (str(job_id),)).fetchone()
+        if row:
+            return json.loads(row["output"])
+        if all(result.get(k) for k in ("product", "architecture", "design")):
+            return documents(result)
+        raise Missing("No complete plan is available yet.")
 
     @app.get("/api/jobs/{job_id}/source")
     def job_source(job_id: UUID, db: Store = database, user: str = account):

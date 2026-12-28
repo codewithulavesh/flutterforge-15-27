@@ -15,6 +15,7 @@ export type PythonJobStatus = 'queued' | 'running' | 'approval' | 'paused' | 'co
 export type VisualContext = { screen: string; component: string; path?: string };
 
 export interface PythonResult {
+  file_count?: number;
   summary: string;
   reply?: string | null;
   revision: string;
@@ -33,6 +34,7 @@ export type EngineImage = { name: string; media_type: string; data: string };
 export type EngineConversation = { id: string; title: string };
 
 export interface PythonJob {
+  created?: number;
   id: string;
   kind: PythonJobKind;
   status: PythonJobStatus;

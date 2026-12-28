@@ -15,7 +15,8 @@ from .contracts import Architecture, Design, FileAssignment, Patch, Product, Rel
 from .diagnostics import evidence, redact
 from .local_skills import defaults
 from .models import ModelFailure, ModelGateway, ModelOutputError, ModelResponse
-from .scaffold import SDK_MANIFEST, sdk_plan
+from .project_plan import documents
+from .scaffold import SDK_MANIFEST, sdk_plan, sdk_test_entry
 from .skills import execute_skill, index_file, project_graph
 from .store import LeaseLost, Store
 from .tools import ToolRegistry
@@ -159,7 +160,7 @@ class Workflow:
         self.crawler = crawler if job["input"].get("search") else None
         self.kind = job["kind"]
         self.original = job["source"]
-        self.sdk_plan = sdk_plan(self.prompt) if self.kind == "generate" and not self.original else None
+        self.sdk_plan = sdk_plan(self.prompt) if self.kind in {"plan", "generate"} and not self.original else None
         # A copy: workspace tools mutate this mapping in place, and the original must stay
         # untouched for diffs, validation and the approval candidate.
         self.files = dict(self.original)
@@ -168,6 +169,7 @@ class Workflow:
         self.decisions = []
         self.index = {}
         self.usage = []
+        self.plan_files = {}
         self.product = None
         self.architecture = None
         self.design = None
@@ -248,6 +250,8 @@ class Workflow:
             scoped = False
             if role in ("security", "performance"):
                 instruction += " Keep summary under 300 characters and each finding field under 400 characters."
+            if role == "repair" and inputs.get("focused_edits"):
+                instruction += " Use the supplied source lines without the diagnostic line numbers. Edit only the failing expression or function."
             if self.effort == "fast":
                 instruction += (" Keep summaries to one sentence. Return only required fields and complete code. "
                                 "Avoid boilerplate, redundant comments and speculative abstractions.")
@@ -267,7 +271,8 @@ class Workflow:
                     }
             # Release notes consume the existing gate results and handoffs. A documentation
             # task must not launch another build or change a verified candidate.
-            use_tools = (schema is not ReleaseNotes and not specification and not complete_source
+            use_tools = (not (role == "repair" and (inputs.get("create_only") or inputs.get("focused_edits")))
+                         and schema is not ReleaseNotes and not specification and not complete_source
                          and isinstance(self.gateway, ModelGateway)
                          and self.gateway.route(role)[1].agent_tools)
             started = asyncio.get_running_loop().time()
@@ -427,6 +432,11 @@ class Workflow:
             # A project whose generated source was never applied still exists in the job history;
             # let the assistant read it instead of claiming it cannot see the files.
             self.recent = await asyncio.to_thread(self.store.latest_working_source, self.job) or {}
+        if (self.kind in {"generate", "modify"} and self.files and "lib/main.dart" not in self.files
+                and re.fullmatch(r"(?i)(?:can you |please )?(?:create|restore|fix|add|generate) (?:lib/)?main\.dart(?: and (?:run|build)(?: the project| it| the app)?)?[?!. ']*", self.prompt.strip())):
+            self.kind = "repair"
+            await asyncio.to_thread(self.store.record, self.job, "repair_requested",
+                                    message="Repairing the missing entry point in the current project.")
         if self.kind == "chat":
             working = await asyncio.to_thread(self.store.step, self.job, "working-source")
             if working is not None:
@@ -439,8 +449,20 @@ class Workflow:
                                   "steps": [{"name": "preview runtime", "exit_code": 1}]}, prefix="runtime")
         if self.kind in {"repair", "validate"}:
             return {"route": "verify"}
-        await self.research()
-        if self.kind == "modify":
+        saved = self.job["input"].get("saved_plan")
+        if not saved:
+            await self.research()
+        if saved:
+            self.product = Product.model_validate(saved["product"]).model_dump(mode="json")
+            self.design = Design.model_validate(saved["design"]).model_dump(mode="json")
+            arch = Architecture.model_validate(saved["architecture"])
+            self.complete_flutter_assignments(arch)
+            self.architecture = arch.model_dump(mode="json")
+            self._implementation_waves()
+            if self.sdk_plan and self.sdk_plan.model_dump(mode="json") != self.architecture:
+                self.sdk_plan = None
+            await asyncio.to_thread(self.store.record, self.job, "plan_loaded", message="Reusing saved project plan")
+        elif self.kind == "modify":
             # A focused edit reuses the existing product and design. Running those agents again
             # adds latency and, on small requests, can consume the whole tool budget.
             self.product = None
@@ -458,10 +480,15 @@ class Workflow:
                 design = group.create_task(self.model("design", "design", design_context))
                 group.create_task(self.plan_architecture())
             self.design = design.result()
+        if self.design:
             self.design_checks = {
                 "light": execute_skill("design", "palette-contrast", self.design["palette"]),
                 "dark": execute_skill("design", "palette-contrast", self.design.get("dark_palette", {})),
             }
+            snapshot = documents({"product": self.product, "architecture": self.architecture, "design": self.design})
+            if await asyncio.to_thread(self.store.step, self.job, "plan-documents") is None:
+                await asyncio.to_thread(self.store.checkpoint, self.job, "plan-documents", snapshot)
+            self.plan_files = snapshot
         return {"route": "finish" if self.kind == "plan" else "implement"}
 
     async def plan_architecture(self):
@@ -513,7 +540,18 @@ class Workflow:
             count_request = re.fullmatch(
                 r"how many files (?:are (?:there )?in (?:this|the|my) (?:project|workspace)|does (?:this|the|my) project have)[?.! ]*",
                 self.prompt.strip(), re.I)
-            if count_request and not self.job["input"].get("images"):
+            source = self.files or self.recent
+            diagnostic_request = not self.job["input"].get("images") and re.fullmatch(
+                r"(?:tell me |show me |list |what are |what is |what.s )?(?:the |all )?"
+                r"(?:errors?|wrong|failing|failed|build errors?|validation errors?)"
+                r"(?: (?:in|with) (?:this|the|my) (?:app|project|build))?(?: now)?"
+                r"(?: and how to (?:fix|correct) (?:them|it))?[?.! ]*", self.prompt.strip(), re.I)
+            diagnosis = await self.diagnosis(source) if source and diagnostic_request else None
+            if diagnosis:
+                reply = diagnosis
+                await publish(reply)
+                usage = None
+            elif count_request and not self.job["input"].get("images"):
                 inventory = self.files or self.recent
                 runtime = AgentTools(self.store, self.job, "assistant", inventory, "inventory")
                 try:
@@ -563,11 +601,43 @@ class Workflow:
         if cached.get("candidate") is not None:
             self.files = cached["candidate"]
         if self.files != self.original:
-            if self.needs_review():
+            if self.requires_approval():
                 return {"route": "approval"}
             if "pubspec.yaml" in self.original or "pubspec.yaml" in self.files:
                 return {"route": "verify"}
         return {"route": "finish"}
+
+    async def diagnosis(self, source):
+        missing = [p for p in ("pubspec.yaml", "lib/main.dart") if not source.get(p, "").strip()]
+        if missing:
+            return ("Flutter cannot start without " + " and ".join(f"`{p}`" for p in missing)
+                    + ". Choose Repair to create the missing files and rerun checks. Other errors may appear after preflight.")
+        if source != self.original:
+            return None
+        report = await asyncio.to_thread(self.store.last_validation, self.job)
+        if not report:
+            return None
+        if report["passed"]:
+            return ("The last Flutter checks passed for these files. If the app fails at runtime, "
+                    "open Preview logs to inspect the error.")
+        failed = next((step["name"] for step in report["steps"] if step["exit_code"]), None)
+        if not failed:
+            return "Flutter checks stopped before completion. Check the worker and validation report before editing source."
+        log = redact(report["logs"])
+        messages = [line.strip()[:350] for line in log.splitlines()
+                    if re.search(r"(?i)\b(error|failed|warning|exception|expected|could not)\b", line)]
+        details = "\n".join(dict.fromkeys(messages[:5])).replace("```", "---") if messages else ""
+        return (f"**{failed} failed** on the current source.\n\n"
+                + (f"```text\n{details}\n```\n\n" if details else "")
+                + "Choose Repair to propose a focused patch, or open Code → Problems to inspect the failing lines.")
+
+    def requires_approval(self):
+        # A clean repair first needs diagnostic evidence. Only request review
+        # once the user can inspect the actual patch.
+        return self.needs_review() or (
+            self.kind != "validate" and self.job["input"]["require_approval"]
+            and not self.job["approved"] and self.files != self.original
+        )
 
     def needs_review(self):
         if self.job["approved"]:
@@ -596,9 +666,21 @@ class Workflow:
 
     def complete_flutter_assignments(self, plan: Architecture):
         """Schedule omitted Dart dependencies before their consumers on a new build."""
-        if self.kind != "generate":
+        if self.kind not in {"generate", "plan"}:
             return
         known = set(self.original) | {item.path for item in plan.files}
+        if not self.original and any(p.startswith("lib/") and p.endswith(".dart") for p in known):
+            for path, purpose in (("pubspec.yaml", "Flutter manifest and dependencies"),
+                                  ("lib/main.dart", "Initialize state and run the root Flutter application")):
+                if path not in known:
+                    plan.files.append(FileAssignment(path=path, purpose=purpose, role="flutter",
+                        depends_on=[p for p in ("pubspec.yaml", "lib/app.dart") if p in known]
+                        if path == "lib/main.dart" else []))
+                    known.add(path)
+                    if path == "pubspec.yaml":
+                        for item in plan.files:
+                            if item.path == "lib/main.dart" and path not in item.depends_on:
+                                item.depends_on.append(path)
         consumers = {}
         for item in plan.files:
             for path in item.depends_on:
@@ -686,15 +768,34 @@ class Workflow:
                         pending.remove(entry)
                         running[group.create_task(produce(role, batch, number))] = (role, batch)
                 if not running:
-                    break  # Only dependents of failed tasks remain.
+                    # A failed screen can block the whole dependency chain. Save a real
+                    # entry-point draft against the plan without marking the build passed.
+                    blocked = next(((role, item) for role, batch, _, _ in pending for item in batch
+                                    if item["path"] == "lib/main.dart"), None)
+                    if errors and blocked and self.kind == "generate" and "lib/main.dart" not in self.files:
+                        role, item = blocked
+                        pending.clear()
+                        await asyncio.to_thread(self.store.record, self.job, "entry_recovery",
+                                                message="Saving entry point from the partial project and planned contracts.")
+                        running[group.create_task(produce(role, [item], "entry-draft"))] = (role, [item])
+                    else:
+                        break
                 done, _ = await asyncio.wait(running, return_when=asyncio.FIRST_COMPLETED)
                 for task in done:
                     role, batch = running.pop(task)
                     patch = task.result()
+                    if isinstance(patch, (ModelOutputError, ValueError, TimeoutError)) and len(batch) > 1:
+                        # A bounded second pass isolates oversized or incomplete batches.
+                        for item in batch:
+                            number = "single-" + item["path"]
+                            running[group.create_task(produce(role, [item], number))] = (role, [item])
+                        continue
                     if isinstance(patch, Exception):
                         errors.append(patch)
                         continue
                     allowed = {item["path"] for item in batch}
+                    if self.kind == "generate" and not self.original and allowed <= {c.path for c in patch.changes}:
+                        patch.changes = [c for c in patch.changes if c.path in allowed]
                     self.files = execute_skill(role, "apply-patch", self.files, patch, allowed)
                     missing = allowed - self.original.keys() - self.files.keys()
                     if missing:
@@ -706,9 +807,13 @@ class Workflow:
                     handoffs.append({"role": role, "paths": sorted(allowed), "summary": patch.summary})
                     landed.update(allowed)
         if errors:
+            if self.kind == "generate" and self.files != self.original:
+                await self.add_documents()
             raise errors[0]
         if self.files == self.original:
             raise ValueError("The proposed implementation contained no source changes")
+        if self.kind == "generate":
+            await self.add_documents()
         await self.format_changes(self.original)
         self.handoffs = handoffs
         # When a human approves before validation, reviews belong on the approval screen.
@@ -717,6 +822,23 @@ class Workflow:
             await self.gather_reports()
         self.stage = "integrated"
         return {"route": "verify"}
+
+    async def add_documents(self):
+        from .contracts import checked_source
+        existing = {path.casefold() for path in self.files}
+        if not self.plan_files or existing.intersection({"claude.md", "watermark.md"}):
+            return
+        try:
+            checked_source(self.files | self.plan_files)
+        except ValueError:
+            await asyncio.to_thread(self.store.record, self.job, "plan_download_only",
+                                    message="Download plan documents from chat. Project size limit reached.")
+            return
+        self.files.update(self.plan_files)
+        await asyncio.to_thread(self.store.save_working_source, self.job, self.files)
+        for path in self.plan_files:
+            await asyncio.to_thread(self.store.record, self.job, "candidate_file_updated",
+                                    agent="architecture", path=path, operation="create")
 
     async def format_changes(self, before):
         if self.tools is None:
@@ -795,15 +917,26 @@ class Workflow:
                    "exact_sources": selected,
                    "handoffs": [{"role": item["role"], "paths": item["paths"][:8], "summary": item["summary"][:400]}
                                 for item in handoffs[-6:]]}
+        if number == "entry-draft":
+            context["missing_dependencies"] = sorted(dependencies - self.files.keys())
+            context["entry_instruction"] = ("Write the real entry point against the planned interfaces. "
+                                            "Other tasks will supply missing imports. Do not create a placeholder UI.")
         def validate(patch):
             if not patch.changes and len(allowed) == len(self.architecture["files"]):
                 raise ValueError("The entire implementation is empty. Return a concrete change for the requested task.")
             disallowed = sorted({change.path for change in patch.changes if change.path not in allowed})
-            if disallowed:
+            if disallowed and self.kind == "generate" and not self.original and allowed <= {c.path for c in patch.changes}:
+                # Keep only a complete owned patch. Never apply another batch's writes.
+                patch.changes = [c for c in patch.changes if c.path in allowed]
+            elif disallowed:
                 raise ValueError(
                     f"File(s) {disallowed} are outside this task's assigned_paths {sorted(allowed)}. "
                     f"Remove those entries and edit only {sorted(allowed)}."
                 )
+            if self.sdk_plan and role == "qa":
+                for change in patch.changes:
+                    if change.operation == "create" and change.path.endswith("_test.dart"):
+                        change.after = sdk_test_entry(change.after)
             candidate = execute_skill(role, "apply-patch", self.files, patch, allowed)
             if self.sdk_plan:
                 for path in allowed:
@@ -833,12 +966,13 @@ class Workflow:
             "Preserve user-specified labels and acceptance values verbatim. For Flutter use responsive layouts, "
             "stable accessible button labels, and Flutter SDK APIs only unless the manifest declares other packages. "
             "Use exact_sources as the current contents of existing assigned files. Create all missing assigned files. "
-            "Use one operation per path. Combine multiple edits into one contiguous replacement, preserving unrelated text. "
+            "Use minimal line or function replacements in order. Preserve unrelated text. "
             "If previous_rejection is present, the previous patch was discarded. Return the complete corrected patch. "
             "For replace, send a unique exact excerpt in before and its replacement in after. For create, send the "
             "entire file in after. Return at most 10 file changes in one patch; prioritize the assigned files. "
             "When upgrading an existing dependency, use only a version listed in offline_packages."
             + (" Keep code short, use built-in progress indicators instead of CustomPainter. "
+               "In main.dart call runApp(MaterialApp(home: ...)) or return MaterialApp in the root widget. "
                "Use a StatefulWidget with dynamic text bound to its state. Disable actions when invalid. "
                "In test files import package:forge_app/main.dart as app. Use testWidgets('title', (tester) async "
                "{ app.main(); await tester.pumpAndSettle(); /* assertions */ }); never pumpWidget(app.main()). "
@@ -847,7 +981,7 @@ class Workflow:
                if self.sdk_plan else ""))
 
     async def verify(self, _state=None):
-        if self.needs_review() or (self.kind not in {"validate", "chat"} and self.job["input"]["require_approval"] and not self.job["approved"]):
+        if self.requires_approval():
             return {"route": "approval"}
         self.stage = "validating"
         checked_revisions = set()
@@ -889,10 +1023,13 @@ class Workflow:
                 self.stage = "preview-ready"
                 break
             missing = not checked["steps"] and checked["logs"].startswith(("Add a Flutter test", "The project needs"))
-            if self.kind == "validate" or attempt == 4 or (not checked["steps"] and not missing):
+            # A stopped container or rejected artifact has no failing source gate.
+            # Never ask a model to rewrite code to compensate for worker failure.
+            if self.kind == "validate" or attempt == 4 or (not missing and not any(
+                    step["exit_code"] for step in checked["steps"])):
                 break
             await self.repair(attempt, checked)
-            if self.needs_review():
+            if self.requires_approval():
                 return {"route": "approval"}
         return {"route": "finish"}
 
@@ -902,24 +1039,61 @@ class Workflow:
         located = {item["path"] for item in report["locations"]}
         related = set(report["related"])
         allowed = located | related
-        if not allowed:
+        preflight = not validation["steps"] and failure_log.startswith(("The project needs", "Add a Flutter test"))
+        if not allowed and not preflight:
             allowed = set(self.context("repair", extra=failure_log)["source_excerpts"])
-        if "Add a Flutter test" in failure_log:
-            allowed.add("test/widget_test.dart")
-        if "The project needs" in failure_log:
-            allowed.update({"lib/main.dart", "pubspec.yaml"})
-        if "pubspec.yaml" in self.files:
+        if preflight:
+            allowed = {p for p in ("lib/main.dart", "pubspec.yaml") if not self.files.get(p, "").strip()}
+            if "Add a Flutter test" in failure_log:
+                allowed.add("test/widget_test.dart")
+        if not preflight and "pubspec.yaml" in self.files:
             allowed.add("pubspec.yaml")
+        syntax_files = {v["path"] for v in report["locations"] if v["line"] and v["path"].endswith(".dart")}
+        if report["gate"] == "format" and syntax_files:
+            allowed = syntax_files
         task = f"{prefix}.{attempt + 1}"
         await asyncio.to_thread(self.store.record, self.job, "debug_started", task=task, agent="repair",
                                 paths=sorted(located | related), message=f"Investigating {report['gate'] or 'project structure'}",
                                 output=failure_log[-3000:])
-        context = {**self.context("repair", extra=failure_log), "validation": failure_log,
+        if preflight and allowed:
+            recovered = await asyncio.to_thread(self.store.recover_entry, self.job, self.files, allowed)
+            if recovered:
+                self.files.update(recovered)
+                await asyncio.to_thread(self.store.save_working_source, self.job, self.files)
+                for path in recovered:
+                    await asyncio.to_thread(self.store.record, self.job, "candidate_file_updated", agent="repair",
+                                            task=task, path=path, operation="create",
+                                            message="Restored missing file from the matching verified version.")
+                return
+        scope = {p: self.files[p] for p in sorted(allowed) if p in self.files}
+        context = {**self.context("repair", files=scope or None, extra=failure_log), "validation": failure_log,
                    "diagnostics": {k: v for k, v in report.items() if k != "log"},
                    "allowed_paths": sorted(allowed), "available_packages": OFFLINE_PACKAGES,
                    "create_only": sorted(allowed - self.files.keys()),
                    "replace_only": sorted(allowed & self.files.keys())}
+        if preflight:
+            # Supply entry point contracts explicitly, even when retrieval prefers a large screen.
+            context["source_excerpts"] = {
+                p: text[:4000] for p, text in self.files.items()
+                if p in {"lib/app.dart", "pubspec.yaml", "lib/main.dart", "test/widget_test.dart"}}
+            context["exact_sources"] = scope
+            context["entry_contracts"] = {
+                p: index_file(p, text)["symbols"][:8] for p, text in self.files.items()
+                if p.startswith("lib/") and ("/providers/" in p or p.count("/") == 1 or "router" in p)}
+        locations = [v for v in report["locations"] if v.get("line")]
+        if locations:
+            snippets = []
+            for v in locations[:8]:
+                lines = self.files[v["path"]].splitlines()
+                line = v["line"]
+                snippets.append({"path": v["path"], "line": line,
+                    "source": redact("\n".join(lines[max(0, line - 6):line + 5]))[:1800]})
+            context["focused_edits"] = snippets
+            if report["gate"] == "format":
+                context["repair_focus"] = "Fix Dart parser errors at the indicated lines. Leave tests and dependencies alone."
         def check_patch(patch):
+            if preflight and not allowed <= {c.path for c in patch.changes if (c.after or "").strip()}:
+                raise ValueError(f"Supply complete source for each missing or empty file {sorted(allowed)}.")
             if any(c.operation == "delete" for c in patch.changes):
                 raise ValueError("Repair must preserve files and tests.")
             if execute_skill("repair", "apply-patch", self.files, patch, allowed) == self.files:
@@ -932,7 +1106,7 @@ class Workflow:
             "If dependency resolution failed, rewrite the pubspec.yaml dependencies so they contain only the "
             "Flutter SDK packages and the packages in available_packages (plus their transitive dependencies). "
             "Remove every unavailable dependency and dev_dependency, including code-generation packages. "
-            "For pubspec.yaml use exact_pubspec. For other files use their own source. Use one operation per path. "
+            "For pubspec.yaml use exact_pubspec. For other files use their own source. Prefer separate small, unique line or function replacements from focused_edits. Apply them in order. "
             "Use create with after only for missing files. For replace, before and after must differ. "
             "Omit unchanged files. After rejection, return the complete corrected patch against the unchanged source.",
             validate=check_patch)
@@ -985,13 +1159,14 @@ class Workflow:
         summary = (
             self.reply if self.reply else
             "The build passed. Open the preview to try it." if self.report and self.report["passed"] else
+            "Review the proposed repair before Flutter checks run again." if self.report and self.requires_approval() else
             "Flutter checks failed." if self.report else
             "A candidate is ready for review." if diff else
             "Product plan prepared." if self.product else "No source changes."
         )
         return {"summary": summary, "reply": self.reply, "stage": self.stage, "product": self.product, "architecture": self.architecture,
                 "design": self.design, "design_checks": self.design_checks, "changes": diff, "validation": validation, "revision": revision(self.files),
-                "usage": self.usage, "release": self.release, "reviews": self.reviews}
+                "file_count": len(self.files), "usage": self.usage, "release": self.release, "reviews": self.reviews}
 
     async def run(self, driver="langgraph"):
         if driver == "python":

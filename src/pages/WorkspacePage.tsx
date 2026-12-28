@@ -116,7 +116,7 @@ export function WorkspacePage() {
     </div>
   </div>;
   return pythonEngineUrl
-    ? <PythonEngineProvider key={currentProject.id} project={currentProject} initialPrompt={typeof handoff === 'string' ? handoff : undefined}>{workspace}</PythonEngineProvider>
+    ? <PythonEngineProvider key={currentProject.id} project={currentProject} initialPrompt={settledProjectId === projectId && typeof handoff === 'string' ? handoff : undefined}>{workspace}</PythonEngineProvider>
     : workspace;
 }
 
