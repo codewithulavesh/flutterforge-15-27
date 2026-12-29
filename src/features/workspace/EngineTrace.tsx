@@ -1,20 +1,21 @@
 import { useState } from 'react';
 import {
-  CircleAlertIcon, CircleCheckIcon, FilePenLine, FileText, FolderTree, Globe,
-  LoaderCircleIcon, Search, SquareTerminal, Trash2, Wrench,
+  CircleAlertIcon, CircleCheckIcon, FilePenLine, FileText, FlaskConical, FolderTree, Globe,
+  Clock, LoaderCircleIcon, Search, SquareTerminal, Trash2, Wrench,
 } from 'lucide-react';
 import {
   Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger,
-  TraceIcon, TraceLine, TraceTitle,
+  TraceDescription, TraceIcon, TraceLine, TraceTitle,
 } from '@/components/ui/trace';
+import { Badge } from '@/components/ui/Badge';
 import { InlineCitation } from '@/components/ui/inline-citation';
-import type { PythonEvent } from '@/agent/pythonEngineClient';
+import type { PythonEvent, PythonJobStatus } from '@/agent/pythonEngineClient';
 import { CodeBlock } from './chat/CodeBlock';
 import {
-  buildEngineTrace, type EngineTraceStatus, type EngineTraceStep, type EngineTraceTask,
+  buildEngineTrace, stepLabel, type EngineTraceStatus, type EngineTraceStep, type EngineTraceTask,
 } from './traceModel';
 
-type Status = 'running' | 'error' | undefined;
+type Status = 'running' | 'error' | 'pending' | undefined;
 
 function displayStatus(status: EngineTraceStatus, streaming: boolean): EngineTraceStatus {
   return status === 'running' && !streaming ? 'error' : status;
@@ -25,6 +26,7 @@ function toLineStatus(status: EngineTraceStatus): Status {
 }
 
 function StatusIcon({ status }: { status: Status }) {
+  if (status === 'pending') return <Clock />;
   if (status === 'running') return <LoaderCircleIcon className="animate-spin" />;
   return status === 'error' ? <CircleAlertIcon /> : <CircleCheckIcon />;
 }
@@ -35,9 +37,10 @@ function ToolIcon({ tool }: { tool?: string }) {
   if (tool === 'read_file') return <FileText />;
   if (tool === 'search_source') return <Search />;
   if (tool === 'list_files') return <FolderTree />;
-  if (tool === 'write_file' || tool === 'file') return <FilePenLine />;
+  if (tool === 'write_file' || tool === 'patch_file' || tool === 'file') return <FilePenLine />;
   if (tool === 'delete_file') return <Trash2 />;
   if (tool === 'web_search' || tool === 'web_read') return <Globe />;
+  if (tool === 'flutter-validation' || tool === 'flutter_validation') return <FlaskConical />;
   return <Wrench />;
 }
 
@@ -48,29 +51,35 @@ function Citations({ step, onOpenFile }: { step: EngineTraceStep; onOpenFile?: (
       {step.citations.map(source => source.kind === 'file' && onOpenFile ? (
         <button key={source.path} type="button" className="ff-file-link" title={source.path} aria-label={'Open ' + source.path}
           onClick={() => onOpenFile(source.path)}><FileText size={13} />{source.path.split('/').pop()}</button>
+      ) : source.kind === 'web' ? (
+        <a key={source.url} href={source.url} target="_blank" rel="noreferrer" className="no-underline">
+          <Badge variant="secondary" className="gap-1 text-[11px]">
+            <Globe size={11} aria-hidden="true" />
+            {(() => { try { return new URL(source.url).hostname.replace(/^www\./, ''); } catch { return source.title; } })()}
+          </Badge>
+        </a>
       ) : (
-        <InlineCitation key={source.kind === 'web' ? source.url : source.path} source={source} />
+        <InlineCitation key={source.path} source={source} />
       ))}
     </span>
   );
 }
 
-function StepRow({ step, streaming, latest, onOpenFile }: {
+function StepRow({ step, streaming, waiting, onOpenFile }: {
+  waiting?: string;
   step: EngineTraceStep;
   streaming: boolean;
-  latest: boolean;
   onOpenFile?: (path: string) => void;
 }) {
   const [override, setOverride] = useState<boolean>();
-  const status = displayStatus(step.status, streaming);
-  const lineStatus = toLineStatus(status);
+  const status = displayStatus(step.status, streaming || Boolean(waiting));
+  const lineStatus = waiting && status === 'running' ? 'pending' : toLineStatus(status);
   const canOpenFile = Boolean(step.path && onOpenFile);
   const expandable = Boolean(step.output?.trim()) || canOpenFile;
-  // Active and latest rows stay open by default so live output is visible without a click.
-  const open = override ?? (status === 'error' || (streaming && (step.status === 'running' || latest)));
+  const open = override ?? (streaming || status === 'error');
   const title = (
     <>
-      {step.title}
+      {lineStatus === 'pending' ? `${waiting} · ${step.title}` : stepLabel(step, status)}
       {step.detail && <span className="ff-trace-detail">{step.detail}</span>}
     </>
   );
@@ -101,7 +110,7 @@ function StepRow({ step, streaming, latest, onOpenFile }: {
           )}
           {step.output?.trim() && (
             <CodeBlock
-              language={step.tool === 'run_command' ? 'terminal' : step.tool ?? 'output'}
+              language={step.tool === 'run_command' ? 'terminal' : (step.tool === 'file' || step.tool === 'patch_file') ? 'diff' : step.tool ?? 'output'}
               code={step.output}
               maxHeight={240}
             />
@@ -113,78 +122,115 @@ function StepRow({ step, streaming, latest, onOpenFile }: {
   );
 }
 
-function TaskRow({ task, streaming, onOpenFile }: {
+function TaskRow({ task, streaming, waiting, onOpenFile }: {
+  waiting?: string;
   task: EngineTraceTask;
   streaming: boolean;
   onOpenFile?: (path: string) => void;
 }) {
   const [open, setOpen] = useState<boolean>();
-  const status = displayStatus(task.status, streaming);
-  const lineStatus = toLineStatus(status);
-  const steps = task.steps.map(step => ({
-    ...step,
-    status: displayStatus(step.status, streaming),
-  }));
+  const status = displayStatus(task.status, streaming || Boolean(waiting));
+  const lineStatus = waiting && status === 'running' ? 'pending' : toLineStatus(status);
+  const steps = task.steps;
   const title = status === 'done' ? task.finishedTitle
     : status === 'error' ? task.failedTitle : task.title;
 
-  if (steps.length === 0) {
-    return (
-      <TraceLine status={lineStatus}>
-        <TraceIcon><StatusIcon status={lineStatus} /></TraceIcon>
-        <TraceTitle>{title}</TraceTitle>
-      </TraceLine>
-    );
-  }
-
   return (
-    <TraceCollapsible open={open ?? status === 'running'} onOpenChange={setOpen}>
+    <TraceCollapsible open={open ?? (streaming || status === 'error')} onOpenChange={setOpen}>
       <TraceCollapsibleTrigger>
         <TraceLine status={lineStatus}>
           <TraceIcon><StatusIcon status={lineStatus} /></TraceIcon>
-          <TraceTitle>{title}</TraceTitle>
+          <TraceTitle>{lineStatus === 'pending' ? `${task.agent} · ${waiting}` : title}</TraceTitle>
+          {(steps.length > 0 || task.duration != null) && (
+            <TraceDescription>
+              {steps.length > 0 && `${steps.length} ${steps.length === 1 ? 'step' : 'steps'}`}
+              {task.duration != null && `${steps.length ? ' · ' : ''}${task.duration.toFixed(1)} s`}
+            </TraceDescription>
+          )}
         </TraceLine>
       </TraceCollapsibleTrigger>
       <TraceCollapsibleContent keepMounted>
-        <Trace className="pl-[30px]">
-          {steps.map((step, index) => (
+        <div className="ff-agent-label">{task.agent} agent</div>
+        <Trace className="ff-trace-nested">
+          {steps.length > 0 ? steps.map(step => (
             <StepRow
               key={step.key}
               step={step}
               streaming={streaming}
-              latest={index === steps.length - 1}
+              waiting={waiting}
               onOpenFile={onOpenFile}
             />
-          ))}
+          )) : (
+            <TraceLine status={lineStatus}>
+              <TraceIcon><StatusIcon status={lineStatus} /></TraceIcon>
+              <TraceTitle>
+                {lineStatus === 'pending' ? waiting : status === 'running' ? `Running ${task.agent} agent…` : status === 'error' ? 'Stopped before completion' : 'Completed'}
+              </TraceTitle>
+            </TraceLine>
+          )}
         </Trace>
+        {task.result && <p className="ff-agent-result">{task.result}</p>}
       </TraceCollapsibleContent>
     </TraceCollapsible>
   );
 }
 
-export function EngineTrace({ events, active, onOpenFile }: {
+export function EngineTrace({ events, active: busy, jobStatus, onOpenFile, embedded = false }: {
+  embedded?: boolean;
+  jobStatus?: PythonJobStatus;
   events: PythonEvent[];
   active: boolean;
   onOpenFile?: (path: string) => void;
 }) {
+  const waiting = jobStatus === 'paused' ? 'Paused' : jobStatus === 'queued' ? 'Queued'
+    : jobStatus === 'approval' ? 'Awaiting approval' : jobStatus === 'cancelled' ? 'Cancelled' : undefined;
+  const active = busy && !waiting;
   const tasks = buildEngineTrace(events);
+  const start = events.findLast(event => event.type === 'reply_started');
+  const answer = start && events.find(event => event.seq > start.seq && event.type === 'answer_started');
+  const thinking = active && start && !answer;
+  const duration = start?.at != null && answer?.at != null ? Math.max(0, answer.at - start.at) : undefined;
+  const [expanded, setExpanded] = useState<boolean>();
+  const failed = tasks.some(task => displayStatus(task.status, active || Boolean(waiting)) === 'error');
+  const summaryStatus = active ? 'running' : failed ? 'error' : waiting ? 'pending' : 'done';
+  const count = tasks.reduce((sum, task) => sum + Math.max(1, task.steps.length), 0);
 
   if (!tasks.length) {
-    return active ? (
+    return active && !answer ? (
       <Trace className="my-1" aria-label="Engine progress">
         <TraceLine status="running">
           <TraceIcon><StatusIcon status="running" /></TraceIcon>
-          <TraceTitle>Working on your request…</TraceTitle>
+          <TraceTitle>{thinking ? 'Thinking…' : 'Working on your request…'}</TraceTitle>
         </TraceLine>
       </Trace>
-    ) : null;
+    ) : duration != null ? (
+      <Trace aria-label="Engine progress">
+        <TraceLine><TraceIcon><CircleCheckIcon /></TraceIcon><TraceTitle>Response started in {duration.toFixed(1)} s</TraceTitle></TraceLine>
+      </Trace>
+    ) : embedded ? <p>No recorded activity.</p> : null;
   }
+
+  const rows = <Trace className="ff-trace-nested">
+    {tasks.map(task => (
+      <TaskRow key={task.key} task={task} waiting={waiting} streaming={active} onOpenFile={onOpenFile} />
+    ))}
+  </Trace>;
+  if (embedded) return rows;
 
   return (
     <Trace className="my-1" aria-label="Engine progress">
-      {tasks.map(task => (
-        <TaskRow key={task.key} task={task} streaming={active} onOpenFile={onOpenFile} />
-      ))}
+      <TraceCollapsible open={expanded ?? (active || failed)} onOpenChange={setExpanded}>
+        <TraceCollapsibleTrigger>
+          <TraceLine status={summaryStatus}>
+            <TraceIcon><StatusIcon status={summaryStatus === 'done' ? undefined : summaryStatus} /></TraceIcon>
+            <TraceTitle>{waiting ?? (thinking ? 'Thinking' : active ? 'Working' : failed ? 'Activity with errors' : 'Activity')} · {count} {count === 1 ? 'step' : 'steps'}</TraceTitle>
+            {duration != null && <TraceDescription title="Time to first reply">{duration.toFixed(1)} s to reply</TraceDescription>}
+          </TraceLine>
+        </TraceCollapsibleTrigger>
+        <TraceCollapsibleContent keepMounted>
+          {rows}
+        </TraceCollapsibleContent>
+      </TraceCollapsible>
     </Trace>
   );
 }

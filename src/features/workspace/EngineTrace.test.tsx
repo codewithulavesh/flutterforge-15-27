@@ -190,10 +190,21 @@ describe('EngineTrace component', () => {
     ];
     render(<EngineTrace events={events} active onOpenFile={onOpenFile} />);
     expect(screen.getByText('$ flutter analyze')).toBeTruthy();
-    const terminal = screen.getByRole('button', { name: /Running terminal command/ });
-    fireEvent.click(terminal);
     expect(screen.getByText('No issues found!')).toBeTruthy();
+    const terminal = screen.getByRole('button', { name: /Ran terminal command/ });
+    expect(terminal.getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'lib/theme.dart' }));
     expect(onOpenFile).toHaveBeenCalledWith('lib/theme.dart');
   });
+});
+
+it.each(['paused', 'queued', 'approval', 'cancelled'] as const)('does not mislabel %s work as failed or thinking', jobStatus => {
+  render(<EngineTrace active={jobStatus === 'queued'} jobStatus={jobStatus} events={[
+    event(1, { type: 'reply_started' }),
+    event(2, { type: 'tool_started', task: 'assistant', agent: 'assistant', tool: 'read_file' }),
+  ]} />);
+  expect(screen.queryByText(/Assistant failed|Activity with errors|Thinking/)).toBeNull();
+  const summary = screen.getByRole('button', { name: /1 step/ });
+  expect(summary.textContent).toContain(jobStatus === 'approval' ? 'Awaiting approval' : jobStatus[0].toUpperCase() + jobStatus.slice(1));
+  expect(summary.querySelector('[data-status=pending]')).toBeTruthy();
 });

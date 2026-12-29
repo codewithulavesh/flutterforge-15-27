@@ -64,6 +64,12 @@ def evidence(files: dict[str, str], log: str, steps=()) -> dict:
                           posixpath.normpath(posixpath.join(posixpath.dirname(path), dep)))
                 if target in files:
                     related.add(target)
+    if (gate == "pub get" or "version solving failed" in log or "Dart SDK version" in log) and "pubspec.yaml" in files:
+        if not any(item["path"] == "pubspec.yaml" for item in locations):
+            sdk_line = next((idx + 1 for idx, ln in enumerate(files["pubspec.yaml"].splitlines())
+                             if re.match(r"^\s*sdk\s*:", ln)), 1)
+            locations.append({"path": "pubspec.yaml", "line": sdk_line, "column": None, "excerpt": ""})
+            sources.setdefault("pubspec.yaml", [])
     # Keep every failing location for allowed-path and repair targeting while bounding excerpts.
     distinct = list(dict.fromkeys(item["path"] for item in locations))
     shared = min(EXCERPT_LIMIT, max(160, EXCERPT_BUDGET // max(1, len(distinct))))
@@ -83,6 +89,20 @@ def evidence(files: dict[str, str], log: str, steps=()) -> dict:
         excerpt = excerpt[:min(allowance, remaining)]
         item["excerpt"] = excerpt
         remaining -= len(excerpt)
+    if len(log) <= 12000:
+        compact_log = log
+    else:
+        # Preserve Flutter test assertion blocks (Expected / Actual / EXCEPTION CAUGHT) from the middle.
+        key_lines = []
+        capture = 0
+        for line in log.splitlines():
+            if any(marker in line for marker in ("EXCEPTION CAUGHT", "Expected:", "Actual:", "The following ", "Error:", "FAILED")):
+                capture = 6
+            if capture > 0:
+                key_lines.append(line)
+                capture -= 1
+        middle = "\n".join(key_lines)[:3500]
+        compact_log = log[:3500] + ("\n… [key failures] …\n" + middle if middle else "") + "\n…\n" + log[-5000:]
     return {"gate": gate, "command": _COMMANDS.get(gate, gate), "exit_code": failed.get("exit_code"),
             "locations": locations, "imports": sources, "related": sorted(related - sources.keys())[:12],
-            "log": log if len(log) <= 12000 else log[:4000] + "\n…\n" + log[-8000:]}
+            "log": compact_log}

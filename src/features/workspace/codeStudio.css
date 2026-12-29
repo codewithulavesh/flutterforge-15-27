@@ -1,9 +1,9 @@
 .ff-workspace-studio.workspace-shell[data-ide]{
- --studio-canvas:#15171b;--studio-surface:#1b1d22;--studio-raised:#252830;--studio-card:#353943;--studio-line:#343840;--studio-muted:#adb4c0;--studio-text:#edf0f5;--studio-accent:#82d9c0;--tint:#213e3b;--danger:#ff9797;--warn:#efbf80;--blue:#89bcff;--violet:#c2a5ff;
+ --studio-canvas:var(--india-night,#201d2b);--studio-surface:var(--india-night-surface,#2c273a);--studio-raised:var(--india-night-raised,#383147);--studio-card:#433b54;--studio-line:var(--india-night-line,#51485f);--studio-muted:var(--india-night-muted,#c4bbd0);--studio-text:var(--india-night-text,#faf6ef);--studio-accent:var(--india-saffron,#efad73);--tint:#efad7324;--danger:#ff9797;--warn:#efad73;--blue:#b8b2ff;--violet:#d8c4ff;
  color-scheme:dark;background:var(--studio-canvas);color:var(--studio-text);
 }
 .ff-workspace-studio.workspace-shell[data-ide=light]{
- --studio-canvas:#fff;--studio-surface:#f6f7f9;--studio-raised:#e9edf2;--studio-card:white;--studio-line:#d3d8df;--studio-muted:#505b6c;--studio-text:#182131;--studio-accent:#006b58;--tint:#d8f2eb;--danger:#b32430;--warn:#894c00;--blue:#165aa3;--violet:#7543ac;color-scheme:light
+ --studio-canvas:var(--india-paper,#faf8f3);--studio-surface:var(--india-surface,#fffdf9);--studio-raised:var(--india-lavender,#e8e3f3);--studio-card:#fff;--studio-line:var(--india-line,#ded8d0);--studio-muted:var(--india-muted,#666173);--studio-text:var(--india-ink,#292737);--studio-accent:var(--india-indigo,#514276);--tint:var(--india-lavender,#e8e3f3);--danger:#b32430;--warn:#b3641a;--blue:#514276;--violet:#7543ac;color-scheme:light
 }
 .workspace-shell[data-ide] .workspace-main{padding:0}
 .workspace-shell[data-ide] .workspace-content{border:0;border-radius:0}
@@ -13,7 +13,7 @@
 .ide-job:before{display:inline-block;width:7px;height:7px;content:'';border-radius:50%;background:currentColor;margin-right:7px}
 .ide-job:is([data-state=running],[data-state=completed]){color:var(--studio-accent)}
 .ide-job[data-state=failed]{color:var(--danger)}
-.ide-root{height:100%;position:relative;isolation:isolate;font:13px/1.5 system-ui,sans-serif;color:var(--studio-text);background:var(--studio-canvas);--line:1px solid var(--studio-line);--mono:Menlo,Consolas,monospace;scrollbar-width:thin;scrollbar-color:var(--studio-card) transparent}
+.ide-root{height:100%;position:relative;isolation:isolate;font:13px/1.5 var(--forge-body,system-ui,sans-serif);color:var(--studio-text);background:var(--studio-canvas);--line:1px solid var(--studio-line);--mono:Menlo,Consolas,monospace;scrollbar-width:thin;scrollbar-color:var(--studio-card) transparent}
 .ide-root [hidden]{display:none!important}
 .ide-root,.ide-center,.ide-tree,.ide-edit,.ide-dock,.ide-terminal,.ide-right{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
 .ide-work,.ide-center,.ide-edit,.ide-terminal,.ide-buffer,.ide-list,.ide-lines,.ide-feed{flex:1;min-width:0;min-height:0}

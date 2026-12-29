@@ -1,15 +1,61 @@
 import asyncio
 import tempfile
 import unittest
+from unittest.mock import AsyncMock, patch
 from pathlib import Path
 
-from flutterforge.contracts import JobInput, ProjectInput
+from flutterforge.contracts import Architecture, JobInput, ProjectInput
 from flutterforge.store import Conflict, Missing, Store
 from flutterforge.tools import DockerFlutter, ToolRegistry
 from flutterforge.workflow import Workflow, execute_job
 
 
 class GenerationDraftTests(unittest.IsolatedAsyncioTestCase):
+    def test_offline_lints_repair_only_changes_new_manifest(self):
+        flow = Workflow(self.store, None, None, self.begin())
+        log = "Because tallymint depends on flutter_lints ^30.0.1 which doesn't match any versions, version solving failed."
+        manifest = "dev_dependencies:\n  flutter_lints: ^30.0.1 # lint rules\n"
+        flow.files = {"pubspec.yaml": manifest}
+        self.assertTrue(flow._deterministic_repair(log, {"gate": "pub get"}))
+        self.assertEqual(flow.files["pubspec.yaml"], manifest.replace("30.0.1", "6.0.0"))
+        flow.original = {"pubspec.yaml": manifest}
+        flow.files = dict(flow.original)
+        self.assertEqual(flow._deterministic_repair(log, {"gate": "pub get"}), [])
+
+    def test_dart_plan_resolves_bare_dependencies_before_scheduling(self):
+        flow = Workflow(self.store, None, None, self.begin())
+        plan = Architecture(pattern="local", decisions=["local"], navigation=[], models=[], endpoints=[],
+                            dependencies=[], files=[
+            dict(path="lib/counter_screen.dart", role="flutter", purpose="screen",
+                 depends_on=["counter_provider.dart", "theme.dart"]),
+            dict(path="lib/styles/theme.dart", role="flutter", purpose="theme"),
+        ])
+        flow.complete_flutter_assignments(plan)
+        flow.architecture = plan.model_dump()
+        self.assertEqual(flow._implementation_dependencies()["lib/counter_screen.dart"],
+                         {"lib/counter_provider.dart", "lib/styles/theme.dart"})
+        plan.files[0].depends_on = ["theme.dart"]
+        plan.files.append(plan.files[1].model_copy(update={"path": "lib/other/theme.dart"}))
+        flow.complete_flutter_assignments(plan)
+        flow.architecture = plan.model_dump()
+        with self.assertRaisesRegex(ValueError, "Unknown dependency"):
+            flow._implementation_dependencies()
+
+    async def test_worker_warmup_and_precheck_timeout_cleanup(self):
+        tools = ToolRegistry(DockerFlutter(Path("."), "unused"))
+        warm, analysis, cleanup = AsyncMock(), AsyncMock(), AsyncMock()
+        analysis.returncode = None
+        analysis.communicate.side_effect = TimeoutError
+        with patch("asyncio.create_subprocess_exec", side_effect=[warm, analysis, cleanup]) as spawn:
+            await tools.warm_worker()
+            warm.wait.assert_awaited_once()
+            result = await tools.precheck_dart({"pubspec.yaml": "name: demo", "lib/main.dart": "void main() {}"},
+                                               {"lib/main.dart"})
+            self.assertIsNone(result)
+            self.assertEqual(spawn.await_args.args[:3], ("docker", "rm", "-f"))
+            cleanup.wait.assert_awaited_once()
+            analysis.wait.assert_awaited_once()
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

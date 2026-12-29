@@ -137,17 +137,6 @@
   border-radius: 9px;
   padding: 10px 16px;
 }
-.workspace-shell .python-engine-card[aria-label="Current job"] { display: flex; flex-direction: column; border: none; padding: 0; gap: 8px; }
-.workspace-shell .python-engine-card blockquote {
-  order: -1;
-  align-self: flex-end;
-  border: none;
-  border-radius: 16px 16px 4px 16px;
-  background: var(--studio-raised);
-  max-width: 92%;
-  padding: 10px 14px;
-  margin: 0 0 10px;
-}
 .workspace-shell .python-engine-plan :is(p, ul),
 .workspace-shell .python-engine-reply :is(p, ul, ol) {
   color: var(--studio-text);
@@ -186,7 +175,7 @@
   font-size: 14px;
   line-height: 1.5;
   padding: 3px;
-  min-height: 66px;
+  min-height: 52px;
   resize: none;
   field-sizing: content;
   max-height: 24dvh;
@@ -233,15 +222,28 @@
   background: var(--studio-raised);
   color: var(--studio-accent);
 }
-@container composer (max-width: 490px) {
+@container composer (max-width: 530px) {
   .studio-compose-tools button span { display: none; }
   .workspace-shell .studio-compose-tools select { font-size: 12px; padding-inline: 8px 23px; }
 }
-@container composer (max-width: 340px) {
-  .studio-compose-tools { display: grid; grid-template-columns: repeat(3, auto) 1fr; gap: 6px; }
-  .studio-compose-tools label:first-of-type { grid-area: 1 / 1 / 2 / 4; }
-  .studio-compose-tools label:last-of-type { grid-area: 1 / 4 / 2 / 5; }
-  .studio-compose-tools .python-engine-primary { grid-column: 4; }
+@container composer (max-width: 390px) {
+  .studio-compose-tools {
+    display: grid; grid-template-columns: 36px 36px 36px minmax(0, 1fr) minmax(90px, 40%);
+    gap: 4px;
+  }
+  .studio-compose-tools label:first-of-type { grid-area: 1 / 1 / 2 / 5; }
+  .studio-compose-tools label:last-of-type { grid-area: 1 / 5 / 2 / 6; }
+  .studio-compose-tools .python-engine-primary { grid-column: 5; }
+  .studio-compose-tools select { width: 100%; }
+}
+@container chatpane (max-width: 440px) {
+  .workspace-shell .python-engine-compose { padding: 8px; gap: 5px; margin-inline: 5px; border-radius: 16px; }
+  .workspace-shell .python-engine-compose textarea { min-height: 44px; max-height: 18dvh; }
+  .workspace-shell .python-engine-header { padding-block: 3px; }
+}
+@media (max-height: 540px) {
+  .workspace-shell .python-engine-compose { padding-block: 5px; gap: 3px; }
+  .workspace-shell .python-engine-compose textarea { min-height: 34px; max-height: 12dvh; }
 }
 .studio-canvas {
   height: 100%;

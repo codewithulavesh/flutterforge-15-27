@@ -51,7 +51,17 @@ export const SKILL_DEFINITIONS: FlutterSkill[] = [
     "name": "Accessible interactions",
     "description": "Keyboard navigation, descriptive labels, and readable text at larger sizes",
     "category": "ui",
-    "enabledByDefault": false,
+    "enabled": true,
+    "enabledByDefault": true,
+    "rules": []
+  },
+  {
+    "id": "superpowers-craft",
+    "name": "Superpowers & Production Craft",
+    "description": "Swarm planning, controller lifecycle hygiene, TDD verification, and root-cause repair",
+    "category": "architecture",
+    "enabled": true,
+    "enabledByDefault": true,
     "rules": []
   },
   {

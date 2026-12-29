@@ -30,5 +30,7 @@ def test_installed_data_matches_the_request_and_role():
     assert "Root Cause" in defaults("repair", "broken test")[SUPER]["reference"]
     assert "optional_layout" in defaults("architecture", "build")[FLUTTER]
     assert defaults("qa", "test")[SUPER]["guide"] == "test-driven-development"
+    assert defaults("flutter", "fitness")[FLUTTER]["production_standards"]
+    assert defaults("flutter", "fitness")[SUPER]["companions"]
     with pytest.raises(PermissionError):
         execute_skill("backend", UI, "fitness")

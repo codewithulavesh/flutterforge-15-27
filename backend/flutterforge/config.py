@@ -101,8 +101,21 @@ class Settings:
                 context_tokens=int(read("FF_NVIDIA_CONTEXT_TOKENS") or 131072),
                 stream_usage=read("FF_NVIDIA_STREAM_USAGE", "false").lower() == "true",
                 streaming=True, nemotron_thinking="nemotron" in nvidia_model.lower(), json_mode=True,
-                token_field="max_tokens", max_tokens=16_384, timeout=240, context_chars=400_000,
+                vision="vl" in nvidia_model.lower(),
+                token_field="max_tokens", max_tokens=16_384, timeout=60, context_chars=400_000,
             )
+            fallback_model = read("FF_NVIDIA_FALLBACK_MODEL", "").strip()
+            if fallback_model and fallback_model != nvidia_model:
+                providers["fallback"] = Provider(
+                    base_url="https://integrate.api.nvidia.com/v1",
+                    api_key=read("NVIDIA_API_KEY"),
+                    model=fallback_model,
+                    context_tokens=int(read("FF_NVIDIA_CONTEXT_TOKENS") or 131072),
+                    stream_usage=read("FF_NVIDIA_STREAM_USAGE", "false").lower() == "true",
+                    streaming=True, nemotron_thinking="nemotron" in fallback_model.lower(), json_mode=True,
+                    vision="vl" in fallback_model.lower(),
+                    token_field="max_tokens", max_tokens=16_384, timeout=90, context_chars=400_000,
+                )
         if not providers and read("FF_OPENAI_API_KEY") and read("FF_OPENAI_MODEL"):
             providers["default"] = Provider(
                 base_url=read("FF_OPENAI_BASE_URL", "https://api.openai.com/v1"),

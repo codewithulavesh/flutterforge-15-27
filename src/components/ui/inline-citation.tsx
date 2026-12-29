@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef } from "react";
+import { Children, forwardRef, useState, type ReactNode } from "react";
 import { FileText, Globe } from "lucide-react";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { cn } from "@/utils/cn";
@@ -49,10 +49,11 @@ export function fileCitations(
 }
 
 const CitationChip = forwardRef<HTMLButtonElement, { source: CitationSource; className?: string }>(
-  function CitationChip({ source, className }, ref) {
+  function CitationChip({ source, className, ...props }, ref) {
     const label = source.kind === "web" ? hostname(source.url) : basename(source.path);
     return (
       <button
+        {...props}
         ref={ref}
         type="button"
         className={cn(
@@ -118,12 +119,13 @@ function CitationCard({ source }: { source: CitationSource }) {
 /** Inline citation chip: the label sits in the prose, the hover card carries
  *  the full source. Used for web search results and locally searched files. */
 export function InlineCitation({ source, className }: { source: CitationSource; className?: string }) {
+  const [open, setOpen] = useState(false);
   return (
-    <HoverCard openDelay={10} closeDelay={100}>
-      <HoverCardTrigger asChild>
+    <HoverCard open={open} onOpenChange={setOpen} openDelay={10} closeDelay={100}>
+      <HoverCardTrigger asChild onClick={() => setOpen(true)} aria-expanded={open}>
         <CitationChip source={source} className={className} />
       </HoverCardTrigger>
-      <HoverCardContent>
+      <HoverCardContent collisionPadding={10} className="max-w-[calc(100vw-20px)] [overflow-wrap:anywhere]">
         <CitationCard source={source} />
       </HoverCardContent>
     </HoverCard>
@@ -165,10 +167,21 @@ export function splitReplySources(text: string): { text: string; sources: Citati
   const seen = new Set<string>();
   for (const line of match[1].split("\n")) {
     const item = line.match(SOURCE_LINE);
-    if (!item || seen.has(item[2])) continue;
+    if (!line.trim()) continue;
+    if (!item) return { text, sources: [] };
+    if (seen.has(item[2])) continue;
     seen.add(item[2]);
     sources.push({ kind: "web", title: item[1], url: item[2] });
   }
   if (!sources.length) return { text, sources: [] };
   return { text: text.slice(0, match.index).trimEnd(), sources };
+}
+
+// Only replace references in prose. Markdown links and inline code remain intact.
+export function citedProse(children: ReactNode, sources: CitationSource[]) {
+  return Children.map(children, child => typeof child !== 'string' ? child :
+    child.split(/(\[\d+\])/g).map((part, index) => {
+      const source = index % 2 ? sources[Number(part.slice(1, -1)) - 1] : undefined;
+      return source ? <InlineCitation key={index} source={source} /> : part;
+    }));
 }

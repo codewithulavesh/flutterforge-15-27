@@ -308,7 +308,7 @@ class AgentToolTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValidationError):
             await assistant.execute(ToolCall(name='write_file', arguments={'path': '../evil.dart', 'content': 'x'}), 4)
         with self.assertRaises(PermissionError):
-            await self.runtime.execute(ToolCall(name='write_file', arguments={'path': 'lib/x.dart', 'content': 'x'}), 4)
+            await self.runtime.execute(ToolCall(name='delete_file', arguments={'path': 'lib/x.dart'}), 4)
         with self.assertRaises(PermissionError):
             await self.runtime.execute(ToolCall(name='run_command', arguments={'command': 'ls'}), 5)
         unconfigured = await assistant.execute(ToolCall(name='run_command', arguments={'command': 'ls'}), 5)

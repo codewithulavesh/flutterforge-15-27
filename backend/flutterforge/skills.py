@@ -14,6 +14,8 @@ from .contracts import Patch, checked_source
 WORD = re.compile(r"[a-z][a-z0-9]+", re.IGNORECASE)
 SYMBOL = re.compile(r"(?m)^\s*(?:class|enum|mixin|extension|def|async def|interface|type)\s+(\w+)")
 IMPORT = re.compile(r"""(?m)^\s*(?:import|export|from)\s+(?:"([^"]+)"|'([^']+)'|([^;\n]+))""")
+EXPORT = re.compile(r"""(?m)^\s*export\s+["']([^"']+)["']""")
+CONSTRUCTOR = re.compile(r"(?m)^\s*(?:const\s+)?([A-Z]\w*(?:\.\w+)?)\s*\(([^)]{0,160})\)")
 WIDGET = re.compile(r"\bclass\s+(\w+)\s+extends\s+(?:StatelessWidget|StatefulWidget|ConsumerWidget|ConsumerStatefulWidget|HookWidget)\b")
 TABLE = re.compile(r'\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?([\w."]+)', re.I)
 TOKEN = re.compile(r"\b(?:static\s+)?const\s+(?:Color\s+)?(\w+)\s*=\s*Color\(0x([a-fA-F0-9]{8})\)")
@@ -25,14 +27,17 @@ TERM_STOP = frozenset(["the", "a", "an", "and", "or", "to", "on", "in", "is", "b
 
 
 def index_file(path: str, content: str) -> dict:
+    is_dart = path.endswith(".dart")
     return {
         "language": LANGUAGES.get(PurePosixPath(path).suffix.lower(), "text"),
         "symbols": list(dict.fromkeys(SYMBOL.findall(content)))[:40],
         "imports": list(dict.fromkeys("".join(match)[:240] for match in IMPORT.findall(content)))[:40],
+        "exports": list(dict.fromkeys(EXPORT.findall(content)))[:20] if is_dart else [],
+        "constructors": [f"{cls}({ ' '.join(params.split()) })" for cls, params in CONSTRUCTOR.findall(content)[:20]] if is_dart else [],
         "routes": list(dict.fromkeys(target[:240] for _, target in ROUTE.findall(content)))[:40],
-        "widgets": list(dict.fromkeys(WIDGET.findall(content)))[:40] if path.endswith(".dart") else [],
+        "widgets": list(dict.fromkeys(WIDGET.findall(content)))[:40] if is_dart else [],
         "tables": list(dict.fromkeys(TABLE.findall(content)))[:40] if path.endswith(".sql") else [],
-        "color_tokens": dict(TOKEN.findall(content)[:40]) if path.endswith(".dart") else {},
+        "color_tokens": dict(TOKEN.findall(content)[:40]) if is_dart else {},
     }
 
 
@@ -105,10 +110,41 @@ def ranked_source(files: dict[str, str], request: str, budget: int, index: dict 
     return result
 
 
+def symbol_references(files: dict[str, str]) -> dict[str, list[str]]:
+    """Map each defined top-level symbol to files that reference it."""
+    defined: dict[str, str] = {}
+    for path, content in files.items():
+        if path.endswith((".dart", ".py")):
+            for sym in index_file(path, content)["symbols"]:
+                defined.setdefault(sym, path)
+    refs: dict[str, list[str]] = {}
+    if not defined:
+        return refs
+    pattern = re.compile(r"\b(" + "|".join(re.escape(s) for s in sorted(defined, key=len, reverse=True)[:120]) + r")\b")
+    for path, content in files.items():
+        if not path.endswith((".dart", ".py")):
+            continue
+        for match in pattern.finditer(content):
+            sym = match.group(1)
+            if defined.get(sym) != path:
+                bucket = refs.setdefault(sym, [])
+                if path not in bucket:
+                    bucket.append(path)
+    return refs
+
+
 def project_inventory(files: dict[str, str], query: str) -> dict:
     selected = (ranked_source(files, query, 24_000) if query else
                 {path: files[path] for path in sorted(files)[:20]})
-    return {path: index_file(path, files[path]) for path in selected}
+    refs = symbol_references(files)
+    inventory = {}
+    for path in selected:
+        info = index_file(path, files[path])
+        sym_refs = {sym: refs[sym][:8] for sym in info["symbols"] if sym in refs}
+        if sym_refs:
+            info = {**info, "referenced_by": sym_refs}
+        inventory[path] = info
+    return inventory
 
 
 def palette_contrast(palette: dict[str, str]) -> list[dict]:
@@ -132,7 +168,44 @@ def palette_contrast(palette: dict[str, str]) -> list[dict]:
     return checks
 
 
-def apply_patch(files: dict[str, str], patch: Patch, allowed: set[str]) -> dict[str, str]:
+def _unique_line_block_span(original: str, before: str) -> tuple[int, int] | None:
+    """Find a single unique line-block match when exact substring matching misses minor whitespace."""
+    orig_lines = original.splitlines(keepends=True)
+    before_lines = before.splitlines()
+    if not before_lines or len(before_lines) > len(orig_lines):
+        return None
+    offsets = [0]
+    for line in orig_lines:
+        offsets.append(offsets[-1] + len(line))
+
+    def find_matches(normalizer) -> list[tuple[int, int]]:
+        target = [normalizer(line) for line in before_lines]
+        if not any(target):
+            return []
+        source = [normalizer(line.rstrip("\r\n")) for line in orig_lines]
+        width = len(target)
+        hits = []
+        for start in range(len(source) - width + 1):
+            if source[start:start + width] == target:
+                end_offset = offsets[start + width]
+                if not before.endswith(("\n", "\r")) and orig_lines[start + width - 1].endswith(("\n", "\r")):
+                    end_offset -= len(orig_lines[start + width - 1]) - len(orig_lines[start + width - 1].rstrip("\r\n"))
+                hits.append((offsets[start], end_offset))
+                if len(hits) > 1:
+                    return hits
+        return hits
+
+    for normalizer in (str.rstrip, str.strip):
+        hits = find_matches(normalizer)
+        if len(hits) == 1:
+            return hits[0]
+        if len(hits) > 1:
+            return (-1, -1)
+    return None
+
+
+def apply_patch(files: dict[str, str], patch: Patch, allowed: set[str],
+                allow_create_on_replace: bool = False) -> dict[str, str]:
     result = dict(files)
     for change in patch.changes:
         path = change.path
@@ -141,6 +214,11 @@ def apply_patch(files: dict[str, str], patch: Patch, allowed: set[str]) -> dict[
         original = result.get(path)
         if change.operation == "create":
             if original is not None:
+                if original == change.after:
+                    continue
+                if len(original.encode("utf-8")) <= 4096 or change.before is None:
+                    result[path] = change.after
+                    continue
                 raise ValueError(f"File {path} already exists")
             result[path] = change.after
         elif change.operation == "delete":
@@ -148,14 +226,38 @@ def apply_patch(files: dict[str, str], patch: Patch, allowed: set[str]) -> dict[
                 raise ValueError(f"File {path} changed before deletion")
             del result[path]
         else:
-            if original is None or (not change.before and original):
+            if original is None:
+                if (not change.before or allow_create_on_replace) and change.after is not None:
+                    result[path] = change.after
+                    continue
                 raise ValueError(f"Expected an unchanged source file at {path}")
-            index = original.find(change.before)
-            if index < 0:
-                raise ValueError(f"No match in {path}. Copy before exactly from current source, including whitespace.")
-            if original.find(change.before, index + 1) >= 0:
+            if change.before is None:
+                if len(original.encode("utf-8")) > 32768:
+                    raise ValueError(f"Full-file replace without before is only allowed for files <= 32 KB; supply an exact before excerpt for {path}.")
+                if change.after is None or change.after == original:
+                    raise ValueError("Replacement needs replacement content different from current source")
+                result[path] = change.after
+                continue
+            if not change.before and original:
+                raise ValueError(f"Expected an unchanged source file at {path}")
+            before = change.before
+            after = change.after
+            if "\r\n" not in original and "\r\n" in before:
+                before = before.replace("\r\n", "\n")
+                after = after.replace("\r\n", "\n")
+            index = original.find(before)
+            if index >= 0:
+                if original.find(before, index + 1) >= 0:
+                    raise ValueError(f"Multiple matches in {path}. Include unique surrounding lines in before and after.")
+                result[path] = original[:index] + after + original[index + len(before):]
+                continue
+            span = _unique_line_block_span(original, before)
+            if span == (-1, -1):
                 raise ValueError(f"Multiple matches in {path}. Include unique surrounding lines in before and after.")
-            result[path] = original[:index] + change.after + original[index + len(change.before):]
+            if span is None:
+                raise ValueError(f"No match in {path}. Copy before exactly from current source, including whitespace.")
+            start, end = span
+            result[path] = original[:start] + after + original[end:]
     return checked_source(result)
 
 

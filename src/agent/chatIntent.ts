@@ -263,7 +263,7 @@ Return ONLY valid JSON matching this schema:
 
     const raw = await callLLMText(messages, {
       apiKey: options.apiKey,
-      model: options.model || 'nvidia/nemotron-3.5-lightning:free',
+      model: options.model || 'nvidia/nemotron-3-ultra-550b-a55b:free',
       temperature: 0.1,
       maxTokens: 120,
       responseFormat: 'json',

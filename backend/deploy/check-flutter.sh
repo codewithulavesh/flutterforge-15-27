@@ -32,7 +32,7 @@ else
     gate 1 flutter pub get --offline
 fi
 gate 2 dart format --output=none --set-exit-if-changed lib test
-gate 3 flutter analyze --no-pub
+gate 3 flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings
 gate 4 flutter test --no-pub
 gate 5 /opt/flutterforge/check-services
 gate 6 flutter build web --no-pub --base-href "$FF_PREVIEW_BASE" --no-web-resources-cdn

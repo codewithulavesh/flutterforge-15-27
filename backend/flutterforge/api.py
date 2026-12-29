@@ -10,7 +10,7 @@ import time
 import zipfile
 from contextlib import asynccontextmanager
 from typing import Annotated
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
@@ -460,6 +460,9 @@ def create_app(config: Settings | None = None, *, store: Store | None = None, tr
     def job_source(job_id: UUID, db: Store = database, user: str = account):
         files = db.working_source(user, str(job_id))
         if files is None:
+            job = db.job(user, str(job_id))
+            if job["status"] in {"queued", "running"}:
+                return {"files": db.project(user, job["project_id"])["files"]}
             raise Missing("No generated source is available for this job yet")
         return {"files": files}
 
@@ -518,6 +521,18 @@ def create_app(config: Settings | None = None, *, store: Store | None = None, tr
     @app.post("/api/jobs/{job_id}/cancel")
     def cancel(job_id: UUID, db: Store = database, user: str = account):
         return db.action(user, str(job_id), "cancel")
+
+    @app.post("/api/jobs/{job_id}/steer")
+    def steer(job_id: UUID, body: ProjectContextInput, db: Store = database, user: str = account):
+        job = db.job(user, str(job_id))
+        directive = body.instructions.strip()
+        if not directive:
+            raise HTTPException(422, "Steering instruction cannot be empty.")
+        with db.connect() as conn:
+            conn("INSERT INTO ff_messages (job_id, operation_id, sender, recipient, content, created) VALUES (?,?,?,?,?,?)",
+                 (job["id"], f"steer:{uuid4().hex}", "user", "coordinator", directive, time.time()))
+            db._event(conn, job["id"], "steering_received", agent="user", message=directive[:300])
+        return {"ok": True, "job_id": job["id"], "message": directive}
 
     @app.post("/api/jobs/{job_id}/approve")
     def approve(job_id: UUID, db: Store = database, user: str = account):

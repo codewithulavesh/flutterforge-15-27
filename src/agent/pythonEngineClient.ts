@@ -22,7 +22,7 @@ export interface PythonResult {
   product: { title: string; screens: string[]; acceptance: string[]; questions: string[] } | null;
   design: { direction: string; palette: Record<string, string> } | null;
   changes: Array<{ path: string; action: string }>;
-  validation: { passed: boolean; steps: Array<{ name: string; exit_code: number }>; logs: string; duration_ms: number } | null;
+  validation: { passed: boolean; steps: Array<{ name: string; exit_code: number; duration_ms?: number }>; logs: string; duration_ms: number } | null;
   reviews?: Record<string, {
     summary: string; limitations: string[];
     findings: Array<{ severity: string; path: string; issue: string; recommendation: string }>;
@@ -94,6 +94,8 @@ export interface PythonEvent {
   outcome?: 'done' | 'error';
   error?: string;
   paths?: string[];
+  diff?: string;
+  board?: Record<string, { owner: string; status: string; depends_on?: string[]; summary?: string }>;
 }
 
 export interface PythonPreview {

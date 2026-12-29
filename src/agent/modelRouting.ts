@@ -1,5 +1,5 @@
 export const FRONTIER_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
-export const ECONOMY_MODEL = 'nvidia/nemotron-3.5-lightning:free';
+export const ECONOMY_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 
 export type ModelPreference = 'auto' | 'quality' | 'fast' | 'speed';
 

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "@/utils/cn";
 
-type TraceStatus = "done" | "running" | "error" | undefined;
+type TraceStatus = "pending" | "done" | "running" | "error" | undefined;
 
 type TraceCollapsibleContextValue = {
   open: boolean;
@@ -21,7 +21,7 @@ export function Trace({ className, children, ...props }: TraceProps) {
   return (
     <div
       className={cn(
-        "relative flex w-full flex-col before:absolute before:bottom-3 before:left-[11px] before:top-3 before:w-px before:bg-border before:content-['']",
+        "ff-trace relative flex min-w-0 w-full flex-col before:absolute before:bottom-3 before:left-[11px] before:top-3 before:w-px before:bg-border before:content-['']",
         className
       )}
       {...props}
@@ -45,7 +45,7 @@ export function TraceLine({
     <div
       data-status={status ?? "done"}
       className={cn(
-        "relative flex min-h-[26px] items-start gap-2 py-1 text-[13px] leading-5",
+        "ff-trace-line relative flex min-h-[26px] items-start gap-2 py-1 text-[13px] leading-5",
         status === "running"
           ? "text-foreground"
           : status === "error"
@@ -83,6 +83,19 @@ export function TraceTitle({ className, children, ...props }: TraceTitleProps) {
   return (
     <span
       className={cn("min-w-0 flex-1 break-words pt-px [overflow-wrap:anywhere]", className)}
+      {...props}
+    >
+      {children}
+    </span>
+  );
+}
+
+export type TraceDescriptionProps = React.HTMLAttributes<HTMLSpanElement>;
+
+export function TraceDescription({ className, children, ...props }: TraceDescriptionProps) {
+  return (
+    <span
+      className={cn("ff-trace-description ml-2 shrink-0 text-xs text-muted-foreground tabular-nums", className)}
       {...props}
     >
       {children}

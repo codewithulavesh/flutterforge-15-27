@@ -233,8 +233,8 @@ class FileChange(BaseModel):
     def validate_operation(self):
         if self.operation == "create" and (self.before is not None or self.after is None):
             raise ValueError("Creation needs new file content")
-        if self.operation == "replace" and (self.before is None or self.after is None or self.after == self.before):
-            raise ValueError("Replacement needs an exact old excerpt and different replacement")
+        if self.operation == "replace" and (self.after is None or (self.before is not None and self.after == self.before)):
+            raise ValueError("Replacement needs replacement content different from before")
         if self.operation == "delete" and (self.before is None or self.after is not None):
             raise ValueError("Deletion needs exact old file content")
         return self
@@ -242,7 +242,7 @@ class FileChange(BaseModel):
 
 class Patch(Strict):
     summary: ShortText
-    changes: list[FileChange] = Field(max_length=10)
+    changes: list[FileChange] = Field(max_length=40)
 
 
 class ReleaseNotes(Strict):

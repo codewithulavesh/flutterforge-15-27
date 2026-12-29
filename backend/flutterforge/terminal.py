@@ -179,17 +179,35 @@ class TerminalSession:
     async def _run(self, files, command, output):
         tokens = parse_command(command)
         digest = revision(files)
-        if digest != self.digest or (self.name and time.monotonic() >= self.expires):
+        if self.name and time.monotonic() >= self.expires:
             await self.close()
+        if digest != self.digest:
             if self.cwd and not any(p.startswith(self.cwd + "/") for p in files):
                 self.cwd = ""
-            self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
-            self.temporary = tempfile.TemporaryDirectory(dir=self.root)
-            for path, content in flutter_web_source(files).items():
-                target = Path(self.temporary.name) / path
+            if self.temporary is None:
+                self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
+                self.temporary = tempfile.TemporaryDirectory(dir=self.root)
+            root_path = Path(self.temporary.name)
+            expected = flutter_web_source(files)
+            # Remove deleted files from snapshot without tearing down the warm container.
+            for existing in list(root_path.rglob("*")):
+                if existing.is_file():
+                    rel = existing.relative_to(root_path).as_posix()
+                    if rel not in expected:
+                        existing.unlink(missing_ok=True)
+            for path, content in expected.items():
+                target = root_path / path
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(content, encoding="utf-8")
+                if not target.is_file() or target.read_text(encoding="utf-8") != content:
+                    target.write_text(content, encoding="utf-8")
             self.digest = digest
+            if self.name:
+                sync = await capture(
+                    ["docker", "exec", self.name, "/bin/sh", "-ec", "cp -R /source/. /tmp/app/"],
+                    timeout=20,
+                )
+                if sync["code"]:
+                    await self.close()
         if tokens == ["history"]:
             text = "\n".join(f"$ {r['command']} (exit {r['code']})\n{r['output']}" for r in self.history)
             return {"code": 0, "output": text[-12000:], "timedOut": False}

@@ -66,10 +66,14 @@ describe('Python engine Studio wiring', () => {
 
   it('routes short project commands without turning error questions into repairs', () => {
     expect(automaticAction('run this', true, 'chat')).toBe('validate');
+    expect(automaticAction('validate it and run the project', true, 'chat')).toBe('validate');
     expect(automaticAction('can you create main.dart and run the project?', true, 'chat')).toBe('repair');
     expect(automaticAction('tell me the errors in this project', true, 'modify')).toBe('chat');
     expect(automaticAction('fix all errors', true, 'chat')).toBe('repair');
-    expect(automaticAction('add a calendar', true, 'modify')).toBe('modify');
+    expect(automaticAction('correct all bugs and run the project', true, 'chat')).toBe('repair');
+    expect(automaticAction('fix pub get', true, 'chat')).toBe('repair');
+    expect(automaticAction('plan a budgeting flow', false, 'generate')).toBe('plan');
+    expect(automaticAction('add a calendar', true, 'chat')).toBe('modify');
     expect(automaticAction('Create a habit journal', false, 'generate')).toBe('generate');
   });
 
@@ -141,8 +145,9 @@ describe('Python engine Studio wiring', () => {
 
   it('loads the first prompt in full across history pages without a click', async () => {
     const prompt = 'A'.repeat(900) + ' original request';
+    const reply = 'Complete response. '.repeat(80) + 'Last paragraph.';
     mocks.request.mockImplementation(async (path: string) => {
-      if (path.endsWith('&before=id29')) return [{ ...job, id: 'first', prompt, result: null, status: 'failed' }];
+      if (path.endsWith('&before=id29')) return [{ ...job, id: 'first', prompt, result: { ...job.result!, reply, changes: [] }, status: 'completed' }];
       if (path.endsWith('?default_thread=true')) return Array.from({ length: 30 }, (_, index) => ({
         ...job, id: 'id' + index, prompt: 'Request ' + index, result: null, status: 'cancelled',
       }));
@@ -150,8 +155,27 @@ describe('Python engine Studio wiring', () => {
     });
     render(<PythonEngineProvider project={project}><PythonEngineConversation /></PythonEngineProvider>);
     const first = await screen.findByText(prompt);
+    expect(first.closest('details')).toBeNull();
+    expect(screen.getByText(reply).closest('details')).toBeNull();
+    expect(screen.queryByText(job.result!.summary)).toBeNull();
     expect(first.compareDocumentPosition(screen.getByText('Request 29')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getAllByLabelText('user message')).toHaveLength(31);
+  });
+
+  it('reopens search failures for previous answers without fetching every trace on load', async () => {
+    const earlier = { ...completed, id: 'previous', kind: 'chat', result: { ...completed.result, reply: 'Saved answer', changes: [] } };
+    mocks.request.mockImplementation(async (path: string) => path.includes('?default_thread=true') ? [completed, earlier] : []);
+    mocks.stream.mockImplementation(async (id, _cursor, _token, emit) => {
+      if (id === earlier.id) emit({ seq: 1, type: 'web_search', error: 'Offline', message: 'Web search failed: Offline' });
+    });
+    render(<PythonEngineProvider project={project}><PythonEngineConversation /></PythonEngineProvider>);
+    await screen.findByText('Saved answer');
+    const reads = () => mocks.stream.mock.calls.filter(([id]) => id === earlier.id);
+    expect(reads()).toHaveLength(0);
+    fireEvent.click(screen.getByText('Saved activity'));
+    expect(await screen.findByText('Web search failed: Offline')).toBeTruthy();
+    expect(reads()).toHaveLength(1);
+    mocks.stream.mockResolvedValue(undefined);
   });
 
   it('queues a project with the current source, shows a diff, approves, and applies verified output', async () => {
@@ -174,6 +198,7 @@ describe('Python engine Studio wiring', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Instructions' }), { target: { value: job.prompt } });
     const generate = screen.getByRole('button', { name: 'Generate' }) as HTMLButtonElement;
     await waitFor(() => expect(generate.disabled).toBe(false));
+    fireEvent.click(await screen.findByRole('button', { name: 'Require approval' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Web search' }));
     fireEvent.click(generate);
     await screen.findByText('Review required');
@@ -205,9 +230,9 @@ describe('Python engine Studio wiring', () => {
     });
     render(<PythonEngineProvider project={project}><PythonEngineConversation /></PythonEngineProvider>);
     const approval = await screen.findByRole('button', { name: 'Require approval' }) as HTMLButtonElement;
-    expect(approval.getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(approval);
     expect(approval.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(approval);
+    expect(approval.getAttribute('aria-pressed')).toBe('true');
     fireEvent.change(screen.getByRole('textbox', { name: 'Instructions' }), { target: { value: 'Build a catalog' } });
     const generate = screen.getByRole('button', { name: 'Generate' }) as HTMLButtonElement;
     await waitFor(() => expect(generate.disabled).toBe(false));
@@ -215,7 +240,7 @@ describe('Python engine Studio wiring', () => {
     await waitFor(() => expect(mocks.request.mock.calls.some(([path]) => path.endsWith('/generate'))).toBe(true));
     const generation = mocks.request.mock.calls.find(([path]) => path.endsWith('/generate'));
     expect(JSON.parse(generation?.[2].body)).toMatchObject({
-      prompt: 'Build a catalog', expected_revision: 'base', require_approval: false, effort: 'fast',
+      prompt: 'Build a catalog', expected_revision: 'base', require_approval: true, effort: 'fast',
     });
   });
 
@@ -351,15 +376,38 @@ describe('Python engine Studio wiring', () => {
     expect(screen.queryByText(/ in · .* out$/)).toBeNull();
   });
 
-  it('presents the prompt as a user bubble and the reply as an assistant message', async () => {
+  it('presents the prompt as a user message and the reply as an assistant message', async () => {
     const answered: PythonJob = { ...job, status: 'completed',
       result: { ...job.result!, reply: 'Here is **your** plan.' } };
     mocks.request.mockImplementation((path: string) => Promise.resolve(
       path.includes('/jobs?default_thread=true') ? [answered] : { status: 'unavailable', url: null }));
     render(<PythonEngineProvider project={project}><PythonEngineConversation /></PythonEngineProvider>);
-    const bubble = await screen.findByRole('article', { name: /user message/ });
-    expect(bubble.textContent).toContain('Build a catalog');
+    const userMessage = await screen.findByRole('article', { name: /user message/ });
+    expect(userMessage.textContent).toContain('Build a catalog');
     expect(screen.getByText(/Here is/)).toBeTruthy();
+  });
+
+  it('edits a prompt, rates a reply locally and regenerates completed chat through a new turn', async () => {
+    const answered = { ...job, kind: 'chat', status: 'completed',
+      result: { ...job.result!, reply: 'See the docs [1].\n\nSources:\n1. Flutter — https://flutter.dev', changes: [] } };
+    mocks.request.mockImplementation(async (path: string) => {
+      if (path.includes('/jobs?default_thread=true')) return [answered];
+      if (path.endsWith('/files')) return { revision: 'base', files: base };
+      if (path.endsWith('/chat')) return { ...answered, id: 'job-2' };
+      return [];
+    });
+    render(<PythonEngineProvider project={project}><PythonEngineConversation /></PythonEngineProvider>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit message' }));
+    expect((screen.getByLabelText('Instructions') as HTMLTextAreaElement).value).toBe(job.prompt);
+    expect(screen.getByText(/See the docs/).querySelector('button')?.getAttribute('aria-label')).toContain('flutter.dev');
+    const good = screen.getByRole('button', { name: 'Good response' });
+    fireEvent.click(good);
+    expect(good.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Bad response' }));
+    expect(good.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry reply' }));
+    await waitFor(() => expect(mocks.request.mock.calls.some(([path]) => path.endsWith('/chat'))).toBe(true));
+    expect(mocks.request.mock.calls.some(([path]) => path.endsWith('/retry'))).toBe(false);
   });
 
   it('ticks an elapsed label while the job is running', async () => {

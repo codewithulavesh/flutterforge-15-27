@@ -132,14 +132,9 @@ export function AIBuilderPanel({ variant = 'panel', handoffReady = true }: { var
       else if (event.type === 'instruction') content = `Direction received${event.content ? `: ${event.content}` : ''}`;
       else if (['completed', 'failed', 'cancelled'].includes(event.type)) content = event.message ?? event.summary ?? `Execution ${event.type}.`;
       else continue;
-      if (!content || lines.at(-1)?.content === content) continue;
+      if (!content) continue;
       lines.push({ id: `event-${event.seq}`, role: 'system', content, timestamp: event.at });
     }
-    const updates = lines.splice(0);
-    if (updates.length) lines.push({
-      id: `updates-${runId ?? 'current'}`, role: 'system', content: '', timestamp: updates.at(-1)?.timestamp,
-      children: <details className="studio-activity-log"><summary>Execution log · {updates.length} updates</summary><ol>{updates.map(update => <li key={update.id}>{update.content}</li>)}</ol></details>,
-    });
     const trace = executionTrace(session.events, runId, !engineTerminal);
     if (trace.length) lines.push({ id: `trace-${runId ?? 'current'}`, role: 'system', content: '',
       timestamp: session.events.find(event => event.runId === runId)?.at,

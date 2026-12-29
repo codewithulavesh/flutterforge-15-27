@@ -1,5 +1,5 @@
 import './python-engine-workspace.css';
-import { ArrowUp, ArrowUpRight, ChevronDown, Globe, ImagePlus, LogOut, MessageSquarePlus, Monitor, Smartphone, Tablet, RefreshCw, ShieldCheck, ShieldOff, Sparkles, Wand2, X, Loader2, Code2, Plug, Wallet, MapPin, CalendarCheck } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, Globe, ImagePlus, LogOut, MessageSquarePlus, Monitor, Smartphone, Tablet, RefreshCw, ShieldCheck, ShieldOff, Sparkles, Wand2, X, Loader2, Code2, Plug, Wallet, MapPin, CalendarCheck } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTerminalStore } from '@/stores/terminal.store';
 import { useProjectStore } from '@/stores/project.store';
@@ -7,9 +7,11 @@ import { useWorkspaceStore } from '@/stores/workspace.store';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 import { browserFile, updateBrowserProject } from '@/services/browserProjects';
 import { MessageResponse } from '@/components/ai-elements/message';
-import { InlineCitationList, splitReplySources } from '@/components/ui/inline-citation';
+import { citedProse, InlineCitationList, splitReplySources } from '@/components/ui/inline-citation';
 import { ChatMessage } from './chat/ChatMessage';
 import { importVerifiedFiles } from './verifiedImport';
+import { CheckResults, ImplementationPlan, RunError } from './chat/RunDetails';
+import { TurnActions } from './chat/TurnActions';
 import { EngineTrace } from './EngineTrace';
 import { downloadBlob } from '@/utils/exportProject';
 import {
@@ -227,6 +229,7 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
     setStreamWarning('');
     setPollWarning('');
     let readingStatus = false;
+    let waitingForReply = false;
     async function checkStatus() {
       if (!active || readingStatus || abort.signal.aborted) return;
       readingStatus = true;
@@ -255,6 +258,12 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
                 if (event.operation !== 'delete') paths.push(path);
                 return { id: jobId, paths };
               });
+              void pythonRequest<{ files: EngineSource; revision?: string }>(`jobs/${jobId}/source`, token, { signal: abort.signal })
+                .then(async payload => {
+                  if (abort.signal.aborted || !payload?.files || !Object.keys(payload.files).length) return;
+                  await restoreDraft(project.id, { files: payload.files, revision: payload.revision ?? '' });
+                })
+                .catch(() => { /* Live source sync is best-effort while running. */ });
             }
             const addLine = useTerminalStore.getState().addLine;
             const label = '[' + (event.agent || 'engine') + '] ';
@@ -272,9 +281,20 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
             if (['debug_started', 'debug_retry', 'validation_gate'].includes(event.type)) {
               addLine({ type: event.type === 'debug_started' ? 'error' : 'output', content: label + event.message });
             }
-            if (event.type === 'reply_started') setLiveReply('');
-            if (event.type === 'reply_delta' && event.text) setLiveReply(previous => previous + event.text);
-            if (!event.type.startsWith('reply_') && !event.type.startsWith('reasoning_')) setEvents(previous => [...previous, event].slice(-120));
+            // Only retain timing markers in activity. Reply text streams into the message.
+            if (event.type === 'reply_started') {
+              setLiveReply('');
+              waitingForReply = true;
+              setEvents(previous => [...previous, { seq: event.seq, at: event.at, type: 'reply_started' }]);
+            }
+            if (event.type === 'reply_delta' && event.text) {
+              if (waitingForReply) {
+                waitingForReply = false;
+                setEvents(previous => [...previous, { seq: event.seq, at: event.at, type: 'answer_started' }]);
+              }
+              setLiveReply(previous => previous + event.text);
+            }
+            if (!event.type.startsWith('reply_') && !event.type.startsWith('reasoning_')) setEvents(previous => [...previous, event].slice(-500));
             if (event.status && !['queued', 'running'].includes(event.status)) void checkStatus();
           }, abort.signal);
           await checkStatus();
@@ -610,22 +630,36 @@ function ElapsedTime({ job, events }: { job: PythonJob; events: PythonEvent[] })
     return () => window.clearInterval(timer);
   }, [active, job.id]);
   if (!active) return null;
-  // Every event carries `at` (epoch seconds). The earliest stamp is the closest
-  // thing we have to the job start; fall back to when we first saw the job.
-  const eventStart = job.created ?? events.find(event => typeof event.at === 'number')?.at;
+  // Re-queued jobs can have a long pause before the current phase.
+  const transitions = job.status === 'queued' ? ['queued', 'resume_requested', 'retried', 'approved'] : ['running', 'resumed'];
+  const eventStart = events.findLast(event => transitions.includes(event.type) && event.at != null)?.at ?? job.created;
   const startMs = eventStart !== undefined ? eventStart * 1000 : firstSeen.current?.at ?? now;
   const seconds = Math.max(0, Math.floor((now - startMs) / 1000));
   return <span className="python-engine-elapsed">{job.status === 'queued' ? 'queued' : 'running'} {elapsedLabel(seconds)}</span>;
 }
 
-// Keep explicit action choices authoritative. Only infer short, unambiguous
-// project commands. Never convert a question about errors into an edit.
+// Keep explicit action choices authoritative. Infer clear user intents automatically
+// so users don't have to pick a mode manually, while never converting error questions into edits.
 export function automaticAction(text: string, hasFiles: boolean, fallback: PythonJobKind): PythonJobKind {
-  const command = text.trim().replace(/^(?:please |can you )/i, '').replace(/[.!?' ]+$/, '');
+  const raw = text.trim();
+  if (!raw) return fallback;
+  const command = raw.replace(/^(?:please |can you |could you )/i, '').replace(/[.!?' ]+$/, '');
   if (/^(?:hi|hey|hello|how many files(?: are there)?(?: in (?:this|the|my) project)?)$/i.test(command)
     || /^(?:what|why|where|how|which|explain|tell me)\b/i.test(command)) return 'chat';
-  if (hasFiles && /^(?:run|validate|preview|test)(?: (?:this|it|(?:this |my |the )?(?:project|app)))?$/i.test(command)) return 'validate';
-  if (hasFiles && /^(?:(?:fix|repair) (?:this|it|(?:the |all )?(?:errors?|build|app|project))|(?:create|restore|add|fix) (?:lib\/)?main\.dart(?: and (?:run|build)(?: it| the project| the app)?)?)$/i.test(command)) return 'repair';
+  if (hasFiles && /^(?:(?:validate|run|preview|test|check)(?: (?:this|it|(?:this |my |the )?(?:project|app|build)))?(?: and (?:run|validate|preview|test)(?: (?:this|it|(?:this |my |the )?(?:project|app)))?)?)$/i.test(command)) {
+    return 'validate';
+  }
+  if (hasFiles && (
+    /^(?:(?:fix|repair|debug|correct|resolve)\b.*\b(?:errors?|bugs?|issues?|build|pub\s*get|pubspec|dependencies|app|project|it|this)\b|(?:fix|repair|debug|correct)\s+(?:this|it))$/i.test(command)
+    || /^(?:create|restore|add|fix) (?:lib\/)?main\.dart(?: and (?:run|build)(?: it| the project| the app)?)?$/i.test(command)
+  )) {
+    return 'repair';
+  }
+  if (/^(?:plan|design the architecture|create a plan)\b/i.test(command)) return 'plan';
+  if (!hasFiles && /^(?:build|create|generate|make|continue)\b/i.test(command)) return 'generate';
+  if (hasFiles && /^(?:add|change|update|modify|edit|remove|delete|implement|refactor|style|rename|replace)\b/i.test(command)) {
+    return 'modify';
+  }
   return fallback;
 }
 
@@ -683,7 +717,7 @@ export function PythonEngineConversation() {
   const [effort, setEffort] = useState<'fast' | 'balanced' | 'deep'>('fast');
   const [search, setSearch] = useState(false);
   const [approvalChoice, setRequireApproval] = useState<boolean>();
-  const requireApproval = approvalChoice ?? useProjectStore.getState().files.some(file => !file.is_directory);
+  const requireApproval = approvalChoice ?? false;
   const [screen, setScreen] = useState('');
   const [component, setComponent] = useState('');
   const [path, setPath] = useState('');
@@ -701,7 +735,8 @@ export function PythonEngineConversation() {
   const jobId = engine.job?.id;
   const thread = useRef<HTMLDivElement>(null);
   const followLatest = useRef(true);
-  useEffect(() => { followLatest.current = true; }, [jobId]);
+  const [showLatest, setShowLatest] = useState(false);
+  useEffect(() => { followLatest.current = true; setShowLatest(false); }, [jobId]);
   useEffect(() => {
     const element = thread.current;
     if (element && followLatest.current) element.scrollTop = element.scrollHeight;
@@ -723,10 +758,21 @@ export function PythonEngineConversation() {
   // instead of silently starting another build.
   const failedJob = job?.status === 'failed' || job?.status === 'cancelled';
   const fallback = failedJob || engine.draftPaths.length ? 'chat' : hasBuilt ? 'modify' : 'generate';
-  const effectiveMode = engine.visual ? 'modify' : mode ?? (images.length ? fallback :
+  const autoMode = engine.visual ? 'modify' : (images.length ? fallback :
     automaticAction(prompt, useProjectStore.getState().files.some(file => !file.is_directory), fallback));
+  const effectiveMode = engine.visual ? 'modify' : (mode ?? autoMode);
   const needsPrompt = !['validate', 'repair'].includes(effectiveMode);
   const generatedFiles = engine.workingPaths;
+  function userTurn(turn: PythonJob) {
+    if (!turn.prompt) return null;
+    return <ChatMessage role="user" content={turn.prompt}>
+      <TurnActions text={turn.prompt} onEdit={() => {
+        if (!active) setMode(turn.kind);
+        setPrompt(turn.prompt);
+        composer.current?.focus();
+      }} />
+    </ChatMessage>;
+  }
   function buildFromPlan(saved: PythonJob) {
     void engine.begin('generate', saved.prompt, undefined, undefined, effort, false, undefined, requireApproval, saved.id);
   }
@@ -742,9 +788,11 @@ export function PythonEngineConversation() {
       const files = (!active && sourceCache.current) || await engine.readSource();
       if (request !== fileRequest.current) return;
       if (!active) sourceCache.current = files;
-      setOpenCode({ path, content: files[path] ?? 'This file is not part of the working source.' });
+      setOpenCode({ path, content: files[path] ?? (active ? `Generating ${path}…` : 'This file is not part of the working source.') });
     } catch (err) {
-      if (request === fileRequest.current) setFileError(message(err));
+      if (request === fileRequest.current) {
+        setFileError(active ? `Generating ${path}… Check back in a moment.` : message(err));
+      }
     }
   }
   async function attach(files: FileList | null) {
@@ -783,9 +831,10 @@ export function PythonEngineConversation() {
       <button type="button" title="New conversation" aria-label="New conversation" disabled={engine.pending} onClick={() => void engine.createConversation()}><MessageSquarePlus size={17} /></button>
       {!isSupabaseConfigured && <button type="button" title="Disconnect" aria-label="Disconnect" onClick={() => engine.connect('')}><LogOut size={16} /></button>}
     </header>
-    <div className="python-engine-content" ref={thread} onScroll={event => {
+    <div className="python-engine-content" aria-label="Conversation messages" ref={thread} onScroll={event => {
       const node = event.currentTarget;
       followLatest.current = node.scrollHeight - node.clientHeight - node.scrollTop < 48;
+      setShowLatest(!followLatest.current);
     }}>
       {engine.error && <p role="alert" className="python-engine-error">{engine.error}</p>}
       {!job && !engine.pending && !engine.error && <div className="studio-welcome">
@@ -808,16 +857,25 @@ export function PythonEngineConversation() {
             <span>{operations[previous.kind]}</span>
             <span aria-hidden>·</span>
             <span>{statusNames[previous.status]}</span>
+            {previous.created != null && <>
+              <span aria-hidden>·</span>
+              <time>{new Date(previous.created * 1000).toLocaleTimeString()}</time>
+            </>}
           </div>
-          {previous.prompt && <ChatMessage role="user" content={previous.prompt} />}
+          {userTurn(previous)}
           {!!previous.attachments?.length && <p>{previous.attachments.map(item => item.name).join(', ')}</p>}
-          {previous.result?.reply ? <EngineReply text={previous.result.reply} />
-            : !previous.error && previous.result?.summary && <p className="python-engine-message-summary">{previous.result.summary}</p>}
+          {!isActive(previous) && <SavedActivity job={previous} token={engine.token} />}
+          <JobReply job={previous} />
           {previous.result?.product && <ConversationPlan job={previous} build={buildFromPlan} />}
-          {previous.error && <p className="python-engine-error">{previous.error}</p>}
+          {!!previous.result?.changes.length && <details open>
+            <summary>{previous.result.changes.length} changed {previous.result.changes.length === 1 ? 'file' : 'files'}</summary>
+            <ul>{previous.result.changes.map(change => <li key={change.path}><code>{change.path}</code> <small>{change.action}</small></li>)}</ul>
+          </details>}
+          <CheckResults job={previous} />
+          {previous.error && <RunError error={previous.error} />}
         </article>)}
       </div>}
-      {job && <section className="python-engine-card" aria-label="Current job">
+      {job && <section key={job.id} className="python-engine-card" aria-label="Current job">
         <div className="python-engine-heading"><h3>{operations[job.kind]}</h3><span className="python-engine-heading-meta">
           <span role="status">{statusNames[job.status]}</span>
           <ElapsedTime job={job} events={engine.events} />
@@ -825,15 +883,16 @@ export function PythonEngineConversation() {
         {job.status === 'queued' && <QueueHealth token={engine.token} />}
         {engine.draftPaths.length > 0 && <FileCitations files={engine.draftPaths} label="draft files saved in Code"
           onOpenFile={path => useWorkspaceStore.getState().openFile(path)} />}
-        {job.error && <p role="alert" className="python-engine-error">{job.error}</p>}
-        {job.prompt && <ChatMessage role="user" content={job.prompt} />}
+        {userTurn(job)}
         {!!job.attachments?.length && <p>{job.attachments.map(item => item.name).join(', ')}</p>}
-        <JobProgress validating={job.kind === 'validate'} events={engine.events} files={generatedFiles.filter(path => !engine.draftPaths.includes(path))} active={active}
+        <JobProgress status={job.status} validating={job.kind === 'validate'} events={engine.events} files={generatedFiles.filter(path => !engine.draftPaths.includes(path))} active={active}
           onOpenFile={path => void showFile(path)} />
-        {(result?.reply || (job.kind === 'chat' && engine.liveReply)) && (
-          <EngineReply text={result?.reply || engine.liveReply} animating={active} />
-        )}
-        {result && !job.error && !result.reply && <p>{result.summary}</p>}
+        <ImplementationPlan events={engine.events} active={active} />
+        {job.error && <RunError error={job.error} live />}
+        <JobReply job={job} liveReply={engine.liveReply} animating={active}
+          onRetry={job.status === 'completed' && job.kind === 'chat' && !job.attachments?.length && !engine.pending
+            ? () => void engine.begin('chat', job.prompt, undefined, undefined, effort, search, undefined, requireApproval)
+            : undefined} />
         {usage && <p className="python-engine-usage">{usage.input.toLocaleString()} in · {usage.output.toLocaleString()} out</p>}
         {result?.usage?.length && usage ? <details className="python-engine-usage">
           <summary>Agent performance · {result.usage.every(u => typeof u.cost === 'number')
@@ -864,16 +923,21 @@ export function PythonEngineConversation() {
           <pre>{openCode.content}</pre>
         </div>}
         {result?.product && <ConversationPlan key={job.id} job={job} build={buildFromPlan} />}
-        {!!result?.changes.length && <details open={awaitingApproval || undefined}>
+        {!!result?.changes.length && <details open>
           <summary>{result.changes.length} changed {result.changes.length === 1 ? 'file' : 'files'}</summary>
           <ul>{result.changes.map(change => <li key={change.path}><code>{change.path}</code> <small>{change.action}</small></li>)}</ul>
         </details>}
-        {awaitingApproval && <>
+        {awaitingApproval && <section className="ff-approval-request" aria-label="Validation approval">
+          <strong>Run Flutter checks on these changes?</strong>
           <button type="button" onClick={() => { setDiffError(''); void engine.readDiff().then(setDiff).catch(err => setDiffError(message(err))); }}>View candidate diff</button>
           {diffError && <p role="alert">{diffError}</p>}
           {diff?.map(file => <details key={file.path}><summary>{file.path}</summary><pre>{file.diff}</pre></details>)}
-        </>}
-        {result?.reviews && Object.entries(result.reviews).map(([role, review]) => <details key={role}>
+          <div className="python-engine-actions">
+            <button type="button" disabled={engine.pending} onClick={() => void engine.act('cancel')}>Cancel job</button>
+            <button type="button" className="python-engine-primary" disabled={engine.pending} onClick={() => void engine.act('approve')}>Approve validation</button>
+          </div>
+        </section>}
+        {result?.reviews && Object.entries(result.reviews).map(([role, review]) => <details key={role} open>
           <summary>{role === 'security' ? 'Security review' : 'Performance review'}</summary>
           <p>{review.summary}</p>
           {review.findings.map((finding, index) => <p key={index}>
@@ -881,17 +945,11 @@ export function PythonEngineConversation() {
           </p>)}
           {review.limitations.map(limit => <p key={limit}>{limit}</p>)}
         </details>)}
-        {result?.validation && <details open={job.status === 'failed' || undefined}>
-          <summary>{result.validation.steps.length ? 'Flutter checks · ' + (result.validation.duration_ms / 1000).toFixed(1) + ' s' : 'Preflight · Build did not start'}</summary>
-          <ul>{result.validation.steps.map(step => <li key={step.name}>{step.name} · {step.exit_code === 0 ? 'Passed' : `Exit ${step.exit_code}`}</li>)}</ul>
-          {result.validation.logs !== job.error && <pre>{result.validation.logs}</pre>}
-          {!result.validation.steps.length && <button type="button" onClick={() => useWorkspaceStore.getState().setActiveView('code')}>Review project files</button>}
-        </details>}
+        <CheckResults job={job} onReview={() => useWorkspaceStore.getState().setActiveView('code')} />
         <div className="python-engine-actions">
-          {awaitingApproval && <button type="button" disabled={engine.pending} onClick={() => void engine.act('approve')}>Approve validation</button>}
           {active && <button type="button" disabled={engine.pending} onClick={() => void engine.act('pause')}>Pause</button>}
           {job.status === 'paused' && <button type="button" disabled={engine.pending} onClick={() => void engine.act('resume')}>Resume</button>}
-          {(active || awaitingApproval || job.status === 'paused') && <button type="button" disabled={engine.pending} onClick={() => void engine.act('cancel')}>Cancel job</button>}
+          {(active || job.status === 'paused') && <button type="button" disabled={engine.pending} onClick={() => void engine.act('cancel')}>Cancel job</button>}
           {job.status === 'failed' && job.kind === 'generate' && engine.draftPaths.length > 0 &&
             <button type="button" disabled={engine.pending} onClick={() => void engine.begin('repair',
               'Complete missing entry files and repair the saved Flutter draft. Preserve the project features and tests.',
@@ -905,7 +963,15 @@ export function PythonEngineConversation() {
               undefined, undefined, effort, false, undefined, requireApproval)}>
               Repair project
             </button>
-          </> : ['failed', 'cancelled'].includes(job.status) && <button type="button" disabled={engine.pending} onClick={() => void engine.act('retry')}>Retry</button>}
+          </> : <>
+            {job.status === 'failed' && job.kind !== 'generate' && result?.validation && !result.validation.passed &&
+              <button type="button" disabled={engine.pending} onClick={() => void engine.begin('repair',
+                'Repair the failing Flutter checks using the existing project files. Preserve the current features and tests.',
+                undefined, undefined, effort, false, undefined, requireApproval)}>
+                Repair project
+              </button>}
+            {['failed', 'cancelled'].includes(job.status) && <button type="button" disabled={engine.pending} onClick={() => void engine.act('retry')}>Retry</button>}
+          </>}
           {job.status === 'completed' && result?.validation?.passed && <>
             {result.changes.length > 0 && <button type="button" disabled={engine.pending || engine.applied} onClick={() => void engine.apply()}>
               {engine.applied ? 'Applied to Studio' : 'Apply verified changes'}
@@ -920,8 +986,24 @@ export function PythonEngineConversation() {
         </div>
       </section>}
     </div>
+    {showLatest && <div className="ff-latest"><button type="button" aria-label="Jump to latest message"
+      onClick={() => {
+        if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
+        followLatest.current = true;
+        setShowLatest(false);
+      }}><ArrowDown size={15} /> Latest</button></div>}
     <form className="python-engine-compose" onSubmit={event => {
       event.preventDefault();
+      if (active && job) {
+        const text = prompt.trim();
+        if (!text) return;
+        void pythonRequest(`jobs/${job.id}/steer`, engine.token, {
+          method: 'POST', body: JSON.stringify({ instructions: text }),
+        }).then(() => {
+          setPrompt(current => current === text ? '' : current);
+        }).catch(() => { /* Keep prompt if steering fails. */ });
+        return;
+      }
       const context = engine.visual ? { screen: screen.trim(), component: component.trim(), ...(path.trim() ? { path: path.trim() } : {}) } : undefined;
       void engine.begin(effectiveMode, prompt.trim(), context, images, effort, needsPrompt && search,
         undefined, requireApproval).then(started => {
@@ -940,6 +1022,31 @@ export function PythonEngineConversation() {
         <label>Source path (optional) <input value={path} onChange={event => setPath(event.target.value)} /></label>
         <button type="button" onClick={() => engine.setVisual(false)}>Clear visual context</button>
       </fieldset>}
+      {!active && !awaitingApproval && job?.status !== 'paused' && !prompt.trim() && hasBuilt && (
+        <div className="ff-suggestions" aria-label="Quick suggestions">
+          {([
+            ['Validate & run', 'validate it and run the project'],
+            ['Fix all errors', 'correct all bugs and run the project'],
+            ['Add dark mode', 'Add polished dark mode theme support'],
+            ['Add widget tests', 'Add comprehensive Flutter widget tests'],
+          ] as const).map(([label, text]) => (
+            <button key={label} type="button"
+              disabled={engine.pending || readingImages}
+              onClick={() => {
+                if (images.length || engine.visual || mode) {
+                  setPrompt(text);
+                  composer.current?.focus();
+                  return;
+                }
+                const action = automaticAction(text, true, 'modify');
+                void engine.begin(action, text, undefined, undefined, effort, search, undefined, requireApproval)
+                  .then(started => { if (!started) setPrompt(current => current || text); });
+              }}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <textarea ref={composer} aria-label="Instructions" rows={3} value={prompt} maxLength={12000} required={needsPrompt}
         onPointerDown={event => { event.currentTarget.dataset.pointer = 'true'; }}
         onBlur={event => { delete event.currentTarget.dataset.pointer; }}
@@ -966,7 +1073,9 @@ export function PythonEngineConversation() {
           <button type="button" title="Attach design references" aria-label="Attach design references"
             disabled={readingImages || engine.pending || images.length === 2} onClick={() => picker.current?.click()}><ImagePlus size={18} /></button>
         </>}
-        <label><select aria-label="Action" value={effectiveMode} disabled={engine.visual} onChange={event => setMode(event.target.value as PythonJobKind)}>
+        <label><select aria-label="Action" value={engine.visual ? 'modify' : (mode ?? 'auto')} disabled={engine.visual}
+          onChange={event => setMode(event.target.value === 'auto' ? undefined : event.target.value as PythonJobKind)}>
+          <option value="auto">{`Auto (${operations[autoMode]})`}</option>
           {Object.entries(operations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select><ChevronDown size={14} /></label>
         <label><select aria-label="Model effort" title="Model effort: reasoning depth and reply budget"
@@ -983,8 +1092,10 @@ export function PythonEngineConversation() {
         {needsPrompt && engine.webSearch && <button type="button" className="python-engine-web" aria-label="Web search"
           aria-pressed={search} title={search ? 'Web search on: ground this request in local Crawl4AI results' : 'Web search off — click to search the local web before sending'}
           disabled={engine.pending} onClick={() => setSearch(value => !value)}><Globe size={16} /><span>Web</span></button>}
-        <button type="submit" className="python-engine-primary" aria-label={operations[effectiveMode]} title={operations[effectiveMode]}
-          disabled={engine.pending || active || awaitingApproval || job?.status === 'paused' || readingImages || (!needsPrompt && !!images.length) || (needsPrompt && !prompt.trim())}>
+        <button type="submit" className="python-engine-primary"
+          aria-label={active ? 'Steer running job' : operations[effectiveMode]}
+          title={active ? 'Steer running job without cancelling' : operations[effectiveMode]}
+          disabled={engine.pending || awaitingApproval || job?.status === 'paused' || readingImages || (active ? !prompt.trim() : ((!needsPrompt && !!images.length) || (needsPrompt && !prompt.trim())))}>
           {active || readingImages ? <Loader2 className="animate-spin" size={18} /> : <ArrowUp size={19} />}
         </button>
       </div>
@@ -1208,25 +1319,68 @@ function ConversationPlan({ job, build }: { job: PythonJob; build: (job: PythonJ
   </section>;
 }
 
-/** Reply body plus the web sources the engine appended as a plain list:
- *  the footer becomes hover-card citations instead of raw URLs. */
-export function EngineReply({ text, animating }: { text: string; animating?: boolean }) {
-  const { text: body, sources } = splitReplySources(text);
-  return <>
-    {/^\s*\{\s*"calls"\s*:/.test(body)
-      ? <p className="python-engine-error">The assistant returned a tool request without an answer. Please retry.</p>
-      : body && <MessageResponse className="python-engine-reply" isAnimating={animating}>{body}</MessageResponse>}
-    <InlineCitationList sources={sources} label="Sources" className="python-engine-citations" />
-  </>;
+// Only fetch a past turn's event stream when the reader opens it.
+function SavedActivity({ job, token }: { job: PythonJob; token: string }) {
+  const [open, setOpen] = useState(false);
+  const [events, setEvents] = useState<PythonEvent[]>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!open || events) return;
+    const abort = new AbortController();
+    const batch: PythonEvent[] = [];
+    setError('');
+    streamPythonEvents(job.id, 0, token, event => batch.push(event), abort.signal)
+      .then(() => { if (!abort.signal.aborted) setEvents(batch); })
+      .catch(err => { if (!abort.signal.aborted) setError(message(err)); });
+    return () => abort.abort();
+  }, [open, events, job.id, token]);
+  return <details className="python-engine-activity" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>Saved activity</summary>
+    {open && (events ? <EngineTrace embedded events={events} active={false} jobStatus={job.status} />
+      : error ? <p role="alert">{error} Reopen to retry.</p> : <p role="status">Loading activity…</p>)}
+  </details>;
 }
 
-function JobProgress({ events, files, active, onOpenFile, validating }: {
+function JobReply({ job, liveReply, animating, onRetry }: {
+  job: PythonJob; liveReply?: string; animating?: boolean; onRetry?: () => void;
+}) {
+  const reply = job.result?.reply || (job.kind === 'chat' && liveReply);
+  if (reply) return <EngineReply jobId={job.id} text={reply} animating={animating} onRetry={onRetry} />;
+  // Build and validation jobs may only have a completion summary.
+  if (!job.error && job.result?.summary) return <EngineReply jobId={job.id} text={job.result.summary} />;
+  return null;
+}
+
+/** Reply body plus the web sources the engine appended as a plain list:
+ *  the footer becomes hover-card citations instead of raw URLs. */
+export function EngineReply({ text, animating, onRetry, jobId }: { text: string; jobId?: string; animating?: boolean; onRetry?: () => void }) {
+  const { text: body, sources } = splitReplySources(text);
+  return <div className="python-engine-answer" role="article" aria-label="assistant message">
+    <div className="chat-name">FlutterForge</div>
+    {/^\s*\{\s*"calls"\s*:/.test(body)
+      ? <p className="python-engine-error">The assistant returned a tool request without an answer. Please retry.</p>
+      : body && <MessageResponse className="python-engine-reply" lineNumbers isAnimating={animating}
+          components={sources.length ? {
+            p: ({ children }) => <p>{citedProse(children, sources)}</p>,
+            li: ({ children }) => <li>{citedProse(children, sources)}</li>,
+          } : undefined}>{body}</MessageResponse>}
+    {sources.length > 0 && (/\[\d+\]/.test(body)
+      ? <details className="ff-source-list"><summary>Sources ({sources.length})</summary>
+          <InlineCitationList sources={sources} className="python-engine-citations" />
+        </details>
+      : <InlineCitationList sources={sources} label="Sources" className="python-engine-citations" />)}
+    {!animating && body && <TurnActions jobId={jobId} text={text} onRetry={onRetry} />}
+  </div>;
+}
+
+function JobProgress({ events, files, active, onOpenFile, validating, status }: {
+  status: PythonJob['status'];
   validating: boolean;
   events: PythonEvent[]; files: string[]; active: boolean;
   onOpenFile: (path: string) => void;
 }) {
   return <>
-    <EngineTrace events={events} active={active} onOpenFile={onOpenFile} />
+    <EngineTrace events={events} active={active} jobStatus={status} onOpenFile={onOpenFile} />
     {files.length > 0 && <FileCitations files={files} label={validating ? (files.length === 1 ? 'file changed during validation' : 'files changed during validation') : files.length === 1 ? 'generated file' : 'generated files'}
       onOpenFile={onOpenFile} />}
   </>;

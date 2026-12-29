@@ -29,7 +29,7 @@ export interface ChatAnswerOptions {
   maxRetries?: number;
 }
 
-export const FAST_CHAT_MODEL = 'nvidia/nemotron-3.5-lightning:free';
+export const FAST_CHAT_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 
 /**
  * Legacy local fallback helper — retained for backward compatibility with imports,

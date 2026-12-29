@@ -17,7 +17,9 @@ from .terminal import CommandError, TerminalSession
 from .web import LocalCrawler, WebFailure
 
 MAX_TOOL_OUTPUT = 12_000
-ASSISTANT_ONLY_TOOLS = frozenset({"write_file", "delete_file", "move_file", "patch_file"})
+ASSISTANT_ONLY_TOOLS = frozenset({"delete_file", "move_file"})
+SPECIALIST_EDIT_TOOLS = frozenset({"write_file", "patch_file"})
+SPECIALIST_EDIT_ROLES = {"assistant", "flutter", "backend", "integration", "qa", "repair", "database", "devops"}
 TERMINAL_ROLES = {"assistant", "flutter", "backend", "integration", "qa", "repair", "devops", "database"}
 
 
@@ -123,6 +125,7 @@ def tool_catalog(role, web: bool = False):
             if (web or name not in {'web_search', 'web_read'})
             and (name not in {"run_command", "terminal_history"} or role in TERMINAL_ROLES)
             and (name not in ASSISTANT_ONLY_TOOLS or role == 'assistant')
+            and (name not in SPECIALIST_EDIT_TOOLS or role in SPECIALIST_EDIT_ROLES)
             and (role not in {'assistant', 'security', 'performance'} or name not in {'remember', 'send_message'})]
 
 
@@ -228,13 +231,16 @@ class AgentTools:
             if call.name == 'search_source' and not result.get('error'):
                 # Cited files for the trace; the clipped output may not be valid JSON.
                 fields['paths'] = list(result)[:50]
-            if call.name in ASSISTANT_ONLY_TOOLS and result.get('operation'):
+            if call.name in (ASSISTANT_ONLY_TOOLS | SPECIALIST_EDIT_TOOLS) and result.get('operation'):
                 fields['path'] = result.get('path')
                 fields['operation'] = result.get('operation')
+                if result.get('diff'):
+                    fields['diff'] = result['diff']
         await asyncio.to_thread(self.store.record, self.job, 'tool_completed', **fields)
-        if call.name in ASSISTANT_ONLY_TOOLS and isinstance(result, dict) and result.get('operation'):
+        if call.name in (ASSISTANT_ONLY_TOOLS | SPECIALIST_EDIT_TOOLS) and isinstance(result, dict) and result.get('operation'):
             await asyncio.to_thread(self.store.record, self.job, 'candidate_file_updated', agent=self.role,
-                                    path=result['path'], operation=result['operation'])
+                                    task=self.task, path=result['path'], operation=result['operation'],
+                                    **({'diff': result['diff']} if result.get('diff') else {}))
         if call.name == "move_file" and result.get("operation"):
             await asyncio.to_thread(self.store.record, self.job, "candidate_file_updated", agent=self.role,
                                     path=args.destination, operation="create")
@@ -313,6 +319,7 @@ class AgentTools:
             if args.path not in self.files:
                 return {"error": "File does not exist"}
             candidate = dict(self.files)
+            before_text = self.files.get(args.path, "")
             if name == "move_file":
                 if args.destination in candidate:
                     return {"error": "Destination exists"}
@@ -327,7 +334,12 @@ class AgentTools:
             self.files.update(candidate)
             if name == "move_file":
                 return {"operation": "delete", "path": args.path, "destination": args.destination}
-            return {"operation": "update", "path": args.path}
+            diff = "".join(difflib.unified_diff(
+                before_text.splitlines(keepends=True),
+                candidate[args.path].splitlines(keepends=True),
+                f"a/{args.path}", f"b/{args.path}",
+            ))[:1600]
+            return {"operation": "update", "path": args.path, "diff": diff}
         if name == 'read_file':
             if args.path not in self.files:
                 return {'error': 'File does not exist'}
@@ -359,12 +371,18 @@ class AgentTools:
                 checked_source(candidate)
             except ValueError as error:
                 return {'error': str(error)}
+            before_text = self.files.get(args.path, "")
             operation = 'update' if args.path in self.files else 'create'
             self.files[args.path] = args.content
             await asyncio.to_thread(self.store.save_working_source, self.job, self.files)
             verb = 'Updated' if operation == 'update' else 'Created'
+            diff = "".join(difflib.unified_diff(
+                before_text.splitlines(keepends=True),
+                args.content.splitlines(keepends=True),
+                f"a/{args.path}" if operation == 'update' else "/dev/null", f"b/{args.path}",
+            ))[:1600]
             return {'path': args.path, 'operation': operation, 'characters': len(args.content),
-                    'lines': len(args.content.splitlines()),
+                    'lines': len(args.content.splitlines()), 'diff': diff,
                     'message': f'{verb} {args.path} · {len(args.content)} characters'}
         if name == 'delete_file':
             if args.path not in self.files:
@@ -381,7 +399,10 @@ class AgentTools:
                 async def publish(stream, text):
                     await asyncio.to_thread(self.store.record, self.job, "terminal_output", agent=self.role,
                                             task=self.task, stream=stream, tool="run_command", text=text)
-                result = await self.session.run(self.files, args.command, publish)
+                command = args.command.strip()
+                if command == "flutter pub get" or (command.startswith("flutter pub get ") and "--offline" not in command):
+                    command = f"{command} --offline"
+                result = await self.session.run(self.files, command, publish)
                 if result["code"]:
                     report = evidence(self.files, result["output"])
                     result["diagnostics"] = report

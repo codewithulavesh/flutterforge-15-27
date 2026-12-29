@@ -125,6 +125,7 @@ print(json.dumps({p: pathlib.Path(p).read_text() for p in dart}))
 
     async def _validate_in_container(self, source: Path, output: Path, name: str, *, on_gate=None, on_output=None) -> Validation:
         started = time.monotonic()
+        check_script = Path(__file__).resolve().parent.parent / "deploy" / "check-flutter.sh"
         args = [
             "docker", "run", "--rm", "--pull", "never", "--name", name, "--network", "none",
             "--init", "--cpus", "2", "--memory", "3g", "--memory-swap", "3g", "--pids-limit", "256",
@@ -133,6 +134,8 @@ print(json.dumps({p: pathlib.Path(p).read_text() for p in dart}))
             "--env", f"FF_PREVIEW_BASE=/preview/{name.removeprefix('ff-flutter-')}/",
             "--mount", f"type=bind,source={source},target=/source,readonly",
             "--mount", f"type=bind,source={output},target=/output",
+            *(["--mount", f"type=bind,source={check_script},target=/opt/flutterforge/check-flutter,readonly"]
+              if check_script.is_file() else []),
             "--entrypoint", "/opt/flutterforge/check-flutter",
             self.image,
         ]
@@ -146,13 +149,18 @@ print(json.dumps({p: pathlib.Path(p).read_text() for p in dart}))
         marker_tail = b""
         steps = []
         note = ""
+        gate_started = started
 
         async def scan(line):
+            nonlocal gate_started
             parts = line.rstrip(b"\r").split(b"\t")
             if len(parts) == 3 and parts[0] == b"FF_GATE":
                 index, code = parts[1:]
                 if index.isdigit() and code.isdigit() and int(index) == len(steps) < len(GATES):
-                    step = {"name": GATES[int(index)], "exit_code": int(code)}
+                    now = time.monotonic()
+                    step = {"name": GATES[int(index)], "exit_code": int(code),
+                            "duration_ms": round((now - gate_started) * 1000)}
+                    gate_started = now
                     steps.append(step)
                     if on_gate is not None:
                         await on_gate(step)
@@ -235,6 +243,59 @@ print(json.dumps({p: pathlib.Path(p).read_text() for p in dart}))
                 shutil.rmtree(staging)
 
 
+    async def precheck_dart(self, files: dict[str, str], paths: set[str]) -> str | None:
+        """Run a fast offline dart analyze across lib/ and test/ to catch ripple errors before full validation."""
+        selected = sorted(p for p in paths if p in files and p.endswith(".dart") and p.startswith(("lib/", "test/")))
+        if not selected or "pubspec.yaml" not in files:
+            return None
+        targets = [d for d in ("lib", "test") if any(p.startswith(f"{d}/") for p in files)] or selected
+        script = (
+            "import json, pathlib, subprocess, sys\n"
+            "files, targets = json.load(sys.stdin)\n"
+            "for name, body in files.items():\n"
+            "    p = pathlib.Path(name); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(body)\n"
+            "pub = subprocess.run(['flutter', 'pub', 'get', '--offline'], capture_output=True, text=True)\n"
+            "if pub.returncode != 0:\n"
+            "    print(pub.stdout + pub.stderr); sys.exit(pub.returncode)\n"
+            "res = subprocess.run(['dart', 'analyze', *targets], capture_output=True, text=True)\n"
+            "print(res.stdout + res.stderr); sys.exit(res.returncode)\n"
+        )
+        name = "ff-precheck-" + uuid4().hex
+        try:
+            process = await asyncio.create_subprocess_exec(
+                "docker", "run", "--rm", "-i", "--pull", "never", "--name", name, "--network", "none",
+                "--cpus", "2", "--memory", "2g", "--pids-limit", "128", "--cap-drop", "ALL",
+                "--security-opt", "no-new-privileges", "--user", f"{os.getuid()}:{os.getgid()}",
+                "--env", "HOME=/tmp/home", "--workdir", "/tmp", "--entrypoint", "/opt/ff-python/bin/python",
+                self.image, "-I", "-c", script, stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+            try:
+                async with asyncio.timeout(30):
+                    out, _ = await process.communicate(json.dumps([files, targets]).encode())
+            finally:
+                if process.returncode is None:
+                    cleanup = await asyncio.create_subprocess_exec(
+                        "docker", "rm", "-f", name, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+                    await cleanup.wait()
+                    await process.wait()
+            if process.returncode != 0:
+                return redact(out.decode("utf-8", errors="replace"))[:4000]
+        except (OSError, TimeoutError, ValueError):
+            pass
+        return None
+
+    async def warm_worker(self) -> None:
+        """Speculatively verify the Flutter worker image is warm in the local Docker daemon."""
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                "docker", "image", "inspect", self.image,
+                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+            async with asyncio.timeout(5):
+                await proc.wait()
+        except (OSError, TimeoutError):
+            pass
+
+
 class ToolRegistry:
     def __init__(self, validator):
         self.validator = validator
@@ -243,6 +304,15 @@ class ToolRegistry:
         if isinstance(self.validator, DockerFlutter):
             return await self.validator.format_candidate(files, paths)
         return files
+
+    async def precheck_dart(self, files, paths) -> str | None:
+        if isinstance(self.validator, DockerFlutter):
+            return await self.validator.precheck_dart(files, paths)
+        return None
+
+    async def warm_worker(self) -> None:
+        if isinstance(self.validator, DockerFlutter):
+            await self.validator.warm_worker()
 
     async def validate_flutter(self, actor: str, files: dict[str, str], *, on_gate=None, on_output=None) -> dict:
         if actor != "qa":

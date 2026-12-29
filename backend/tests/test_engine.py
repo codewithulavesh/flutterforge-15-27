@@ -306,9 +306,13 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
             await flow.plan()
             # Stop before external validation and reviews to inspect the durable implementation.
             await flow.implement()
-        self.assertCountEqual(seen, ["Product", "Design", "Architecture", "Patch", "Patch"])
+        self.assertCountEqual(seen, ["Product", "Design", "Architecture", "Patch"])
         files = self.store.step(claimed, "working-source")
-        self.assertCountEqual(files, ["lib/main.dart", "pubspec.yaml", "CLAUDE.md", "WATERMARK.md"])
+        self.assertCountEqual(files, [
+            "lib/main.dart", "pubspec.yaml", "CLAUDE.md", "WATERMARK.md",
+            "ai_design/README.md", "ai_design/architecture.md", "ai_design/interface.md",
+            "ai_design/plan.md", "ai_design/product.md",
+        ])
         self.assertIn("India", files["lib/main.dart"])
         _, events = self.store.events(self.owner, job["id"])
         self.assertFalse(any(e["type"] == "reasoning_delta" for e in events))
@@ -435,7 +439,10 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.validation_calls), 2)
         self.assertCountEqual(result["result"]["changes"], [
             {"path": "lib/main.dart", "action": "modified"},
-            {"path": "CLAUDE.md", "action": "created"}, {"path": "WATERMARK.md", "action": "created"}])
+            {"path": "CLAUDE.md", "action": "created"}, {"path": "WATERMARK.md", "action": "created"},
+            {"path": "ai_design/README.md", "action": "created"}, {"path": "ai_design/architecture.md", "action": "created"},
+            {"path": "ai_design/interface.md", "action": "created"}, {"path": "ai_design/plan.md", "action": "created"},
+            {"path": "ai_design/product.md", "action": "created"}])
         _, verified = restarted.compare_job_source(self.owner, job["id"])
         self.assertIn("Shop verified", verified["lib/main.dart"])
         self.assertEqual(verified["lib/untouched.dart"], SOURCE["lib/untouched.dart"])

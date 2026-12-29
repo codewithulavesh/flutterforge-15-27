@@ -30,6 +30,9 @@ export interface EngineTraceTask {
   failedTitle: string;
   status: EngineTraceStatus;
   steps: EngineTraceStep[];
+  startedAt?: number;
+  duration?: number;
+  result?: string;
 }
 
 type TaskLabels = [running: string, done: string, failed: string];
@@ -86,6 +89,25 @@ const TOOL_TITLES: Record<string, string> = {
   'flutter-validation': 'Verifying the Flutter build',
 };
 
+const COMPLETED_TOOLS: Record<string, string> = {
+  read_file: 'Read project source', move_file: 'Moved a file', file_diff: 'Inspected changes',
+  patch_file: 'Edited source', terminal_history: 'Inspected command history',
+  project_inspect: 'Inspected project structure', search_source: 'Searched project source',
+  list_files: 'Listed workspace files', write_file: 'Wrote workspace file', delete_file: 'Deleted workspace file',
+  run_command: 'Ran terminal command', read_memory: 'Checked project memory',
+  remember: 'Recorded a project decision', send_message: 'Sent a handoff message',
+  read_inbox: 'Read handoff messages', run_skill: 'Ran a project skill',
+};
+
+export function stepLabel(step: EngineTraceStep, status: EngineTraceStatus) {
+  if (!step.tool || status === 'running') return step.title;
+  const tool = step.tool;
+  if (status === 'error' && /^Web (search|read) failed/i.test(step.title)) return step.title;
+  if (status === 'error') return tool === 'run_command' ? 'Command failed' : `Failed · ${step.title}`;
+  if (step.title.startsWith('Creating ')) return step.title.replace('Creating ', 'Created ');
+  return step.title === TOOL_TITLES[tool] ? COMPLETED_TOOLS[tool] ?? step.title : step.title;
+}
+
 /** Tools whose structured events already have a dedicated trace row. */
 const QUIET_COMPLETIONS = new Set(['web_search', 'web_read', 'flutter-validation', 'flutter_validation']);
 
@@ -119,6 +141,7 @@ const GATE_TITLES: Record<string, string> = {
 
 export interface NormalizedEvent extends PythonEvent {
   error?: string;
+  skills?: string[];
 }
 
 function normalizeTask(task: string) {
@@ -229,7 +252,44 @@ export function buildEngineTrace(events: PythonEvent[]): EngineTraceTask[] {
       if (!key) continue;
       const task = ensureTask(key, agent || key);
       task.status = 'running';
-      if (event.paths?.length) task.title = 'Writing ' + event.paths.map(path => path.split('/').pop()).join(', ');
+      task.startedAt = event.at;
+      if (event.paths?.length) {
+        task.title = 'Writing ' + event.paths.map(path => path.split('/').pop()).join(', ');
+        for (const p of event.paths) {
+          if (!task.steps.some(s => s.path === p)) {
+            task.steps.push({
+              key: `${task.key}:target:${p}`,
+              title: `Creating ${p}`,
+              status: 'running',
+              tool: 'write_file',
+              path: p,
+            });
+          }
+        }
+      } else if (event.skills?.length) {
+        task.steps.push({
+          key: `${task.key}:skills:${event.seq}`,
+          title: `Applying skills: ${event.skills.join(', ')}`,
+          status: 'running',
+          tool: 'run_skill',
+        });
+      }
+      continue;
+    }
+
+    if (type === 'task_progress' && key) {
+      const task = ensureTask(key, agent || key);
+      const existing = task.steps.find(s => s.key === `${key}:progress`);
+      if (existing) {
+        existing.title = event.message || existing.title;
+        existing.status = 'running';
+      } else {
+        task.steps.push({
+          key: `${key}:progress`,
+          title: event.message || `Running ${agent || key}…`,
+          status: 'running',
+        });
+      }
       continue;
     }
 
@@ -249,6 +309,8 @@ export function buildEngineTrace(events: PythonEvent[]): EngineTraceTask[] {
       if (!key) continue;
       const task = tasks.get(key);
       if (!task) continue;
+      if (event.at != null && task.startedAt != null) task.duration = Math.max(0, event.at - task.startedAt);
+      task.result = event.message || event.output;
       finishRunningSteps(task);
       if (!task.steps.some(step => step.status === 'error')) task.status = 'done';
       continue;
@@ -275,6 +337,7 @@ export function buildEngineTrace(events: PythonEvent[]): EngineTraceTask[] {
     if (type === 'tool_completed') {
       if (!key) continue;
       const tool = event.tool ?? '';
+      const output = [event.error, event.diff || event.output].filter((part, index, all) => part && all.indexOf(part) === index).join('\n');
       const task = ensureTask(key, agent || key, labelsFor(key, agent));
       const step = [...task.steps].reverse().find(item => item.tool === tool && item.status === 'running');
       if (!step) {
@@ -286,7 +349,7 @@ export function buildEngineTrace(events: PythonEvent[]): EngineTraceTask[] {
           status: event.outcome === 'error' || event.error ? 'error' : 'done',
           tool,
           detail: toolDetail(event),
-          output: event.output,
+          output,
           path: event.path,
           operation: event.operation,
           ...(citations.length ? { citations } : {}),
@@ -295,7 +358,7 @@ export function buildEngineTrace(events: PythonEvent[]): EngineTraceTask[] {
       }
       step.status = event.outcome === 'error' || event.error ? 'error' : 'done';
       step.detail = step.detail ?? toolDetail(event);
-      if (event.output) step.output = event.output;
+      if (output) step.output = output;
       if (event.path) step.path = event.path;
       if (event.operation) step.operation = event.operation;
       const citations = eventCitations(event);
@@ -349,6 +412,7 @@ export function buildEngineTrace(events: PythonEvent[]): EngineTraceTask[] {
         tool: 'file',
         path: event.path,
         operation: event.operation,
+        ...(event.diff ? { output: event.diff } : {}),
       });
       continue;
     }
@@ -394,6 +458,8 @@ export function buildEngineTrace(events: PythonEvent[]): EngineTraceTask[] {
       failedTitle: `${task.failedTitle}${suffix}`,
       status: task.status,
       steps: task.steps,
+      duration: task.duration,
+      result: task.result,
     };
   });
 }

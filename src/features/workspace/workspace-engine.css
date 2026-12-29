@@ -26,10 +26,19 @@
 .engine-preview-panel{height:100%;display:flex;flex-direction:column;background:#0c1016;color:#c9d1dc}.engine-preview-toolbar{height:45px;border-bottom:1px solid #ffffff0c;background:#151a22;display:flex;align-items:center;gap:15px;padding:0 18px;flex-shrink:0}.engine-preview-toolbar button,.engine-preview-toolbar a{color:#8693a5;padding:5px}.engine-preview-toolbar button:disabled{opacity:.35}.engine-preview-devices{display:flex;gap:4px;border:1px solid #ffffff0c;border-radius:7px;padding:2px}.engine-preview-devices button{border-radius:4px;padding:4px 7px}.engine-preview-devices button[aria-pressed=true]{background:#ffffff0d;color:#c5fa75}.engine-preview-url{flex:1;font-size:10px;color:#758294;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.engine-preview-canvas{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 20%,#1b253333,transparent 65%),#0c1016}.engine-preview-empty{max-width:420px;text-align:center;padding:24px}.engine-preview-emblem{margin:0 auto 24px;display:grid;place-items:center;width:64px;height:64px;border:1px solid #ffffff10;background:#ffffff03;border-radius:18px;color:#9aaa9c}.engine-preview-empty h2{font-size:25px;letter-spacing:-.035em;color:#e3e8ee;margin:13px 0}.engine-preview-empty p{font-size:12px;line-height:1.8;color:#8592a3}.engine-preview-empty-actions{display:flex;gap:9px;justify-content:center;margin-top:24px;flex-wrap:wrap}.engine-preview-empty-actions button{font-size:11px;padding:9px 13px;border:1px solid #ffffff17;border-radius:7px;background:#ffffff04}.engine-preview-empty-actions button:first-child{background:#c5fa75;color:#152017;border-color:#c5fa75}.engine-preview-empty-actions button:disabled{opacity:.5}.engine-preview-frame{height:100%;position:relative;border:1px solid #ffffff20;border-radius:10px;overflow:hidden;box-shadow:0 15px 50px #0004;background:#fff;transition:width .2s}.engine-preview-frame-desktop{width:100%}.engine-preview-frame-tablet{width:min(768px,100%)}.engine-preview-frame-mobile{width:min(390px,100%);max-height:844px;border:6px solid #252c36;border-radius:28px}.engine-preview-frame iframe{border:0;height:100%;width:100%}.engine-preview-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;background:#151a22;color:#a5b1c2;font-size:12px}.engine-preview-error{display:flex;gap:8px;align-items:flex-start;padding:12px 18px;background:#c55d5d0a;border-top:1px solid #c55d5d25;font-size:11px;color:#e6a8a8;max-height:150px;overflow:auto}.engine-preview-error svg{flex-shrink:0}.engine-preview-footer{height:32px;display:flex;align-items:center;gap:7px;padding:0 18px;border-top:1px solid #ffffff0c;font-size:10px;color:#8592a3;background:#11161d}
 
 /* Studio chrome stays quiet around the generated application. */
-.ff-workspace-studio {font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#101318;color:#edf0f3}
-.ff-workspace-studio .studio-toolbar {background:#171b20;border-bottom:1px solid #31373d;box-shadow:none}
-.studio-toolbar nav button {border-radius:7px;font-size:.8125rem;min-height:36px}
-.studio-toolbar nav button[aria-current="page"] {background:#2a3330;border-color:#48594b;color:#e3f3dc}
+.ff-workspace-studio {
+  font-family: var(--forge-body, Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  background: var(--studio-canvas); color: var(--studio-text);
+}
+.ff-workspace-studio .studio-toolbar {
+  background: var(--studio-surface); border-bottom: 1px solid var(--studio-line); box-shadow: none;
+}
+.studio-toolbar nav button { border-radius: 8px; font-size: .8125rem; min-height: 36px; }
+.studio-toolbar nav button[aria-current="page"] {
+  background: color-mix(in srgb, var(--studio-accent) 16%, var(--studio-raised));
+  border-color: color-mix(in srgb, var(--studio-accent) 36%, var(--studio-line));
+  color: var(--studio-accent);
+}
 .engine-builder {--engine-bg:#161a1f;--engine-panel:#20252b;--engine-line:#343a41;--engine-muted:#adb7c2;--engine-accent:#c4e8a5}
 .engine-builder-header {min-height:56px;padding:10px 18px}
 .engine-builder-title h2 {font-size:1rem;font-weight:600}

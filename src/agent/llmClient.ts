@@ -203,19 +203,18 @@ async function meterLlmCall(model: string, label: string, configuredWeight?: num
 export const AGENT_MODELS = {
   frontier: [
     ...(ENV_MODEL ? [ENV_MODEL] : []),
-    'nvidia/nemotron-3.5-lightning:free',
+    'nvidia/nemotron-3-ultra-550b-a55b:free',
     'meta-llama/llama-3.3-70b-instruct:free',
     'deepseek/deepseek-chat:free',
     'google/gemini-2.0-flash-001',
     'google/gemini-2.0-flash-exp:free',
-    'nvidia/nemotron-3-ultra-550b-a55b:free',
   ],
   economy: [
     ...(ENV_MODEL ? [ENV_MODEL] : []),
-    'nvidia/nemotron-3.5-lightning:free',
-    'meta-llama/llama-3.1-8b-instruct:free',
-    'google/gemini-2.0-flash-lite-001',
+    'nvidia/nemotron-3-ultra-550b-a55b:free',
+    'meta-llama/llama-3.3-70b-instruct:free',
     'deepseek/deepseek-chat:free',
+    'google/gemini-2.0-flash-001',
   ],
 };
 
