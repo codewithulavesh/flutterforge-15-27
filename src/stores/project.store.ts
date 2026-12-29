@@ -130,7 +130,7 @@ interface ProjectState {
 
   loadProjects: () => Promise<void>;
   projectsLoadError: string | null;
-  createProject: (data: { starter?: 'sprout'; name: string; description: string; template: string; flutter_version?: string; state_management?: string; theme_mode?: string; platform?: string }) => Promise<Project | null>;
+  createProject: (data: { starter?: 'sprout' | 'empty'; name: string; description: string; template: string; flutter_version?: string; state_management?: string; theme_mode?: string; platform?: string }) => Promise<Project | null>;
   /** Returns false when the remote update failed (state error is also set). */
   updateProject: (id: string, data: Partial<Project>) => Promise<boolean>;
   /** Returns false when the remote delete failed — nothing is removed locally. */
@@ -230,7 +230,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       };
       const files = starter
         ? Object.entries(starter).map(([path, content]) => browserFile(id, path, content))
-        : generateMinimalStarterFiles(project.name, id).map(file => browserFile(id, file.path, file.content ?? ''));
+        : data.starter === 'empty' ? [] : generateMinimalStarterFiles(project.name, id).map(file => browserFile(id, file.path, file.content ?? ''));
       try {
         writeBrowserProjects([{ project, files, versions: [] }, ...readBrowserProjects()]);
       } catch {

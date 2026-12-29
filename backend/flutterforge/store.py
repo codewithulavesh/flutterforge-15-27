@@ -612,6 +612,30 @@ class Store:
             db("INSERT INTO ff_steps VALUES (?,?,?)", (job["id"], name, dump(output)))
             self._event(db, job["id"], "task_completed", task=name)
 
+    def commit_tool_edit(self, job, previous, candidate, name, checkpoint):
+        """Persist workspace and replay token together, under the live job lease."""
+        checked_source(candidate)
+        with self.connect(write=True) as db:
+            row = self._lease(db, job)
+            saved = db("SELECT output FROM ff_steps WHERE job_id=? AND name='working-source'",
+                       (job["id"],)).fetchone()
+            if json.loads(saved["output"] if saved else row["source"]) != previous:
+                raise ValueError("Working source changed. Reload the current revision before editing.")
+            db("""INSERT INTO ff_steps VALUES (?, 'working-source', ?) ON CONFLICT(job_id,name)
+                  DO UPDATE SET output=excluded.output""", (job["id"], dump(candidate)))
+            db("INSERT INTO ff_steps VALUES (?,?,?)", (job["id"], name, dump(checkpoint)))
+
+    def preview_evidence(self, job):
+        with self.connect() as db:
+            self._lease(db, job)
+            project = db("SELECT preview FROM ff_projects WHERE id=?", (job["project_id"],)).fetchone()
+            preview = json.loads(project["preview"] or "null")
+            if not preview:
+                return {"status": "unavailable", "logs": []}
+            logs = db("""SELECT level,message FROM ff_runtime_logs WHERE project_id=? AND preview_key=?
+                         ORDER BY created DESC LIMIT 20""", (job["project_id"], preview["key"])).fetchall()
+            return {"key": preview["key"], "revision": preview["revision"], "logs": [dict(row) for row in reversed(logs)]}
+
     def save_working_source(self, job, files):
         with self.connect(write=True) as db:
             self._lease(db, job)
@@ -635,16 +659,17 @@ class Store:
                 return {}
             return {p: saved[p] for p in missing}
 
-    def latest_working_source(self, job):
+    def latest_working_source(self, job, *, exclude_self: bool = False):
         """Only expose unapplied files from the current thread."""
         with self.connect() as db:
             self._lease(db, job)
             thread = job["input"].get("conversation_id")
             scope = " AND c.conversation_id=?" if thread else " AND c.conversation_id IS NULL"
-            args = (job["project_id"],) + ((thread,) if thread else ())
+            skip_self = " AND j.id!=?" if exclude_self else ""
+            args = (job["project_id"],) + ((thread,) if thread else ()) + ((job["id"],) if exclude_self else ())
             row = db("""SELECT s.output FROM ff_steps s JOIN ff_jobs j ON j.id=s.job_id
                         LEFT JOIN ff_conversation_jobs c ON c.job_id=j.id
-                        WHERE j.project_id=? AND s.name='working-source'""" + scope +
+                        WHERE j.project_id=? AND s.name='working-source'""" + scope + skip_self +
                      " ORDER BY j.created DESC LIMIT 1", args).fetchone()
             return json.loads(row["output"]) if row else None
 
@@ -859,11 +884,11 @@ class Store:
     def inbox(self, job, recipient):
         with self.connect() as db:
             self._lease(db, job)
-            return [dict(row) for row in db(
-                "SELECT sender,content,created FROM ff_messages WHERE job_id=? AND recipient=? ORDER BY created LIMIT 40",
-                (job["id"], recipient)).fetchall()]
+            rows = db("SELECT sender,content,created FROM ff_messages WHERE job_id=? AND recipient=? "
+                      "ORDER BY created DESC, operation_id DESC LIMIT 40", (job["id"], recipient)).fetchall()
+            return [dict(row) for row in reversed(rows)]
 
-    def reserve_model_call(self, job, maximum=100):
+    def reserve_model_call(self, job, maximum=200):
         with self.connect(write=True) as db:
             self._lease(db, job)
             row = db("SELECT output FROM ff_steps WHERE job_id=? AND name='model-budget'", (job["id"],)).fetchone()

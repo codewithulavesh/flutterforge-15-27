@@ -67,6 +67,9 @@ const FILE_TITLES: TaskLabels = [
 ];
 
 const TOOL_TITLES: Record<string, string> = {
+  read_range: 'Reading source lines', find_references: 'Finding references', dependency_graph: 'Checking imports',
+  apply_patch: 'Applying edits', restore_checkpoint: 'Restoring a file', get_diagnostics: 'Reading diagnostics',
+  get_runtime_logs: 'Reading preview logs', flutter_check: 'Running Flutter checks', inspect_preview: 'Testing the preview',
   read_file: 'Reading project source',
   move_file: 'Moving a file',
   file_diff: 'Inspecting changes',
@@ -90,6 +93,9 @@ const TOOL_TITLES: Record<string, string> = {
 };
 
 const COMPLETED_TOOLS: Record<string, string> = {
+  read_range: 'Read source lines', find_references: 'Searched for references', dependency_graph: 'Checked imports',
+  apply_patch: 'Applied edits', restore_checkpoint: 'Restored a file', get_diagnostics: 'Read diagnostics',
+  get_runtime_logs: 'Read preview logs', flutter_check: 'Ran Flutter checks', inspect_preview: 'Tested the preview',
   read_file: 'Read project source', move_file: 'Moved a file', file_diff: 'Inspected changes',
   patch_file: 'Edited source', terminal_history: 'Inspected command history',
   project_inspect: 'Inspected project structure', search_source: 'Searched project source',
@@ -113,6 +119,11 @@ const QUIET_COMPLETIONS = new Set(['web_search', 'web_read', 'flutter-validation
 
 function toolDetail(event: NormalizedEvent): string | undefined {
   const args = event.arguments ?? {};
+  if (event.tool === 'inspect_preview' && args.width && args.height) {
+    return [`${args.width} × ${args.height}`, args.steps ? `${args.steps} actions` : 'Page load'].join(' · ');
+  }
+  if (event.tool === 'flutter_check') return [args.check, args.path].filter(Boolean).join(' · ');
+  if (event.tool === 'read_range') return `${args.path} · lines ${args.first}–${args.last}`;
   const command = args.command;
   if (typeof command === 'string' && command.trim()) return `$ ${command.trim()}`;
   const path = args.path;
@@ -193,6 +204,9 @@ function eventCitations(event: NormalizedEvent): CitationSource[] {
   if (event.type !== 'tool_completed') return [];
   if (event.tool === 'list_files' || event.tool === 'project_inspect') return fileCitations(event.paths);
   if (event.tool === 'search_source') return sourceCitations(event);
+  if (event.tool === 'read_range' && typeof event.arguments?.path === 'string' && !event.error) {
+    return fileCitations([event.arguments.path]);
+  }
   if (event.tool === 'web_read') {
     const url = typeof event.arguments?.url === 'string' ? event.arguments.url : undefined;
     return url ? [{ kind: 'web', title: event.title || url, url }] : [];
@@ -239,6 +253,21 @@ export function buildEngineTrace(events: PythonEvent[]): EngineTraceTask[] {
     const key = normalizeTask(event.task ?? '');
     const agent = event.agent ?? '';
 
+    if (type === 'route_selected' && event.message) {
+      const task = ensureTask('route', 'engine', ['Choosing workflow', event.message, 'Workflow selection failed']);
+      task.status = 'done';
+      continue;
+    }
+    if (type === 'prompt_enhanced' && event.message) {
+      const task = ensureTask('prompt-enhance', 'engine', ['Enhancing prompt', event.message, 'Prompt enhancement failed']);
+      task.status = 'done';
+      continue;
+    }
+    if (type === 'visual_qa' && event.message) {
+      const task = ensureTask('visual-qa', 'qa', ['Running responsive QA', event.message, event.message]);
+      task.status = event.outcome === 'error' ? 'error' : 'done';
+      continue;
+    }
     if ((type === 'debug_started' || type === 'debug_retry') && key) {
       const task = ensureTask(key, agent || 'repair');
       task.steps.push({
@@ -311,6 +340,7 @@ export function buildEngineTrace(events: PythonEvent[]): EngineTraceTask[] {
       if (!task) continue;
       if (event.at != null && task.startedAt != null) task.duration = Math.max(0, event.at - task.startedAt);
       task.result = event.message || event.output;
+      task.steps = task.steps.filter(step => step.key !== `${key}:progress`);
       finishRunningSteps(task);
       if (!task.steps.some(step => step.status === 'error')) task.status = 'done';
       continue;
@@ -403,6 +433,9 @@ export function buildEngineTrace(events: PythonEvent[]): EngineTraceTask[] {
       const owner = agent || 'engine';
       const latest = tasks.get(key) ?? [...tasks.values()].reverse().find(task => task.agent === owner);
       const task = latest ?? ensureTask(`files:${owner}`, owner, FILE_TITLES);
+      // A target and its landed diff describe one edit, even when the
+      // proposal checkpoint was emitted first.
+      task.steps = task.steps.filter(step => step.key !== `${task.key}:target:${event.path}`);
       const verb = event.operation === 'create' ? 'Created'
         : event.operation === 'delete' ? 'Deleted' : 'Updated';
       task.steps.push({

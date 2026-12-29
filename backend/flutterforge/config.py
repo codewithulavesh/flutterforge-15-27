@@ -93,7 +93,8 @@ class Settings:
             for key, values in json.loads(read("FF_PROVIDERS_JSON", "{}")).items()
         }
         if not providers and read("NVIDIA_API_KEY"):
-            nvidia_model = read("FF_NVIDIA_MODEL") or "nvidia/nemotron-3-ultra-550b-a55b"
+            nvidia_model = read("FF_NVIDIA_CODE_MODEL") or read("FF_NVIDIA_MODEL") or "nvidia/nemotron-3-ultra-550b-a55b"
+            nvidia_tools = read("FF_NVIDIA_TOOLS", "false").lower() in {"1", "true", "yes"}
             providers["nvidia"] = Provider(
                 base_url="https://integrate.api.nvidia.com/v1",
                 api_key=read("NVIDIA_API_KEY"),
@@ -101,10 +102,12 @@ class Settings:
                 context_tokens=int(read("FF_NVIDIA_CONTEXT_TOKENS") or 131072),
                 stream_usage=read("FF_NVIDIA_STREAM_USAGE", "false").lower() == "true",
                 streaming=True, nemotron_thinking="nemotron" in nvidia_model.lower(), json_mode=True,
+                tools=nvidia_tools,
                 vision="vl" in nvidia_model.lower(),
-                token_field="max_tokens", max_tokens=16_384, timeout=60, context_chars=400_000,
+                token_field="max_tokens", max_tokens=32_768, timeout=180, context_chars=600_000,
             )
-            fallback_model = read("FF_NVIDIA_FALLBACK_MODEL", "").strip()
+            default_fallback = "nvidia/nemotron-3-ultra-550b-a55b" if "vl" in nvidia_model.lower() else ""
+            fallback_model = (read("FF_NVIDIA_FALLBACK_MODEL", "").strip() or default_fallback)
             if fallback_model and fallback_model != nvidia_model:
                 providers["fallback"] = Provider(
                     base_url="https://integrate.api.nvidia.com/v1",
@@ -113,8 +116,9 @@ class Settings:
                     context_tokens=int(read("FF_NVIDIA_CONTEXT_TOKENS") or 131072),
                     stream_usage=read("FF_NVIDIA_STREAM_USAGE", "false").lower() == "true",
                     streaming=True, nemotron_thinking="nemotron" in fallback_model.lower(), json_mode=True,
+                    tools=nvidia_tools,
                     vision="vl" in fallback_model.lower(),
-                    token_field="max_tokens", max_tokens=16_384, timeout=90, context_chars=400_000,
+                    token_field="max_tokens", max_tokens=32_768, timeout=180, context_chars=600_000,
                 )
         if not providers and read("FF_OPENAI_API_KEY") and read("FF_OPENAI_MODEL"):
             providers["default"] = Provider(

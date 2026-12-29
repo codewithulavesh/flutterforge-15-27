@@ -4,20 +4,23 @@ from __future__ import annotations
 import asyncio
 import difflib
 import json
+import re
 from pathlib import Path
 from typing import Literal
 
 from pydantic import Field
 
-from .contracts import MAX_FILE_BYTES, MAX_FILES, Role, SafePath, Strict, checked_source, safe_path
+from .contracts import MAX_FILE_BYTES, Role, SafePath, Strict, checked_source, safe_path, Patch, revision
 from .diagnostics import evidence, redact
+from .harness import content_id
 from .local_skills import PACKS, REPOS
-from .skills import ROLES, execute_skill, index_file, ranked_source
+from .skills import ROLES, execute_skill, index_file, ranked_source, project_graph, apply_patch
+from .preview_probe import Probe, inspect_preview
 from .terminal import CommandError, TerminalSession
 from .web import LocalCrawler, WebFailure
 
 MAX_TOOL_OUTPUT = 12_000
-ASSISTANT_ONLY_TOOLS = frozenset({"delete_file", "move_file"})
+ASSISTANT_ONLY_TOOLS = frozenset({"delete_file", "move_file", "apply_patch", "restore_checkpoint"})
 SPECIALIST_EDIT_TOOLS = frozenset({"write_file", "patch_file"})
 SPECIALIST_EDIT_ROLES = {"assistant", "flutter", "backend", "integration", "qa", "repair", "database", "devops"}
 TERMINAL_ROLES = {"assistant", "flutter", "backend", "integration", "qa", "repair", "devops", "database"}
@@ -26,7 +29,8 @@ TERMINAL_ROLES = {"assistant", "flutter", "backend", "integration", "qa", "repai
 class ToolCall(Strict):
     name: Literal['read_file', 'search_source', 'list_files', 'write_file', 'delete_file', 'run_command',
                   'move_file', 'patch_file', 'file_diff', 'project_inspect', 'terminal_history',
-                 'read_memory', 'remember', 'send_message', 'read_inbox', 'run_skill', 'web_search', 'web_read']
+                  'read_range', 'find_references', 'dependency_graph', 'apply_patch', 'restore_checkpoint',
+                  'get_diagnostics', 'get_runtime_logs', 'flutter_check', 'read_memory', 'remember', 'inspect_preview', 'send_message', 'read_inbox', 'run_skill', 'web_search', 'web_read']
     arguments: dict = Field(default_factory=dict)
 
 
@@ -41,21 +45,46 @@ class ListFiles(Strict):
     limit: int = Field(default=240, ge=1, le=400)
 
 
-class WriteFile(Strict):
+class Range(Strict):
+    path: SafePath
+    first: int = Field(ge=1)
+    last: int = Field(ge=1)
+
+
+class Edit(Strict):
+    expected_revision: str | None = Field(default=None, pattern="^[0-9a-f]{64}$")
+
+
+class PatchSet(Strict):
+    expected_revision: str = Field(pattern="^[0-9a-f]{64}$")
+    patch: Patch
+
+
+class Restore(Strict):
+    path: SafePath
+    expected_revision: str = Field(pattern="^[0-9a-f]{64}$")
+
+
+class FlutterCheck(Strict):
+    check: Literal["sdk", "packages", "dependencies", "syntax", "analyze", "test", "build"]
+    path: SafePath | None = None
+
+
+class WriteFile(Edit):
     path: SafePath
     content: str = Field(max_length=MAX_FILE_BYTES)
 
 
-class DeleteFile(Strict):
+class DeleteFile(Edit):
     path: SafePath
 
 
-class MoveFile(Strict):
+class MoveFile(Edit):
     path: SafePath
     destination: SafePath
 
 
-class PatchFile(Strict):
+class PatchFile(Edit):
     path: SafePath
     before: str = Field(min_length=1, max_length=MAX_FILE_BYTES)
     after: str = Field(max_length=MAX_FILE_BYTES)
@@ -95,6 +124,15 @@ class WebRead(Strict):
 
 TOOL_SCHEMAS = {
     'read_file': (ReadFile, 'Read an exact source slice; offsets are characters.'),
+    'read_range': (Range, 'Read an inclusive 1-based range of up to 200 lines with workspace revision.'),
+    'find_references': (Search, 'Find exact symbol occurrences with paths and line numbers.'),
+    'dependency_graph': (Strict, 'Inspect local imports and workspace revision.'),
+    'apply_patch': (PatchSet, 'Apply atomic multi-file edits against the workspace revision from read_file.'),
+    'restore_checkpoint': (Restore, 'Restore one file from the beginning of this job, discarding only current job edits.'),
+    'get_diagnostics': (Strict, 'Inspect recorded compiler evidence for the project revision.'),
+    'inspect_preview': (Probe, 'Run a fresh offline browser against the current verified preview. Inspect accessibility, screenshot, errors and interact using labels.'),
+    'get_runtime_logs': (Strict, 'Read recent runtime errors for the last verified preview.'),
+    'flutter_check': (FlutterCheck, 'Run a fixed, isolated Flutter check. Optional path for a focused test or syntax check.'),
     'search_source': (Search, 'Find relevant source and symbols.'),
     'list_files': (ListFiles, 'List project workspace files, optionally under a directory prefix.'),
     'write_file': (WriteFile, 'Create or replace a workspace file with full UTF-8 text.'),
@@ -117,14 +155,15 @@ TOOL_SCHEMAS = {
 }
 
 
-def tool_catalog(role, web: bool = False):
+def tool_catalog(role, web: bool = False, *, full_access: bool = False):
     if role not in (*ROLES, 'assistant'):
         return []
+    allow_advanced_edits = role == 'assistant' or (full_access and role in SPECIALIST_EDIT_ROLES)
     return [{'name': name, 'description': description, 'arguments': schema.model_json_schema()}
             for name, (schema, description) in TOOL_SCHEMAS.items()
             if (web or name not in {'web_search', 'web_read'})
-            and (name not in {"run_command", "terminal_history"} or role in TERMINAL_ROLES)
-            and (name not in ASSISTANT_ONLY_TOOLS or role == 'assistant')
+            and (name not in {"run_command", "terminal_history", "flutter_check"} or role in TERMINAL_ROLES)
+            and (name not in ASSISTANT_ONLY_TOOLS or allow_advanced_edits)
             and (name not in SPECIALIST_EDIT_TOOLS or role in SPECIALIST_EDIT_ROLES)
             and (role not in {'assistant', 'security', 'performance'} or name not in {'remember', 'send_message'})]
 
@@ -158,8 +197,13 @@ def _clip(text: str, limit: int = MAX_TOOL_OUTPUT) -> str:
 
 
 class AgentTools:
+    edit_tools = ASSISTANT_ONLY_TOOLS | SPECIALIST_EDIT_TOOLS
+
     def __init__(self, store, job, role, files, task, crawler: LocalCrawler | None = None,
-                 data_dir: Path | None = None, flutter_image: str | None = None):
+                 data_dir: Path | None = None, flutter_image: str | None = None, *, read_only=False,
+                 full_access: bool = False):
+        self.read_only = read_only
+        self.full_access = full_access and not read_only and role not in {"security", "performance"}
         self.store, self.job, self.role, self.files, self.task = store, job, role, files, task
         self.crawler = crawler
         self.data_dir = data_dir
@@ -180,7 +224,9 @@ class AgentTools:
             elif result.get("code") is not None:
                 self.failed_checks[command] = result
 
-    async def execute(self, call: ToolCall, ordinal: int):
+    async def execute(self, call: ToolCall, ordinal: int | str):
+        if self.read_only and call.name in self.edit_tools:
+            raise PermissionError("Specialists return a patch for validation before editing shared source.")
         name = f'tool:{self.task}:{ordinal}'
         cached = await asyncio.to_thread(self.store.step, self.job, name)
         if cached is not None:
@@ -188,6 +234,8 @@ class AgentTools:
                 raise ValueError('Recovered tool call differs from its checkpoint')
             if call.name == 'web_search':
                 self._remember_results(cached['result'])
+            if call.name == "flutter_check" and cached["result"].get("command"):
+                self.track_command(cached["result"]["command"], cached["result"])
             if call.name == "run_command" and self.session:
                 command = call.arguments["command"]
                 self.track_command(command, cached["result"])
@@ -195,16 +243,52 @@ class AgentTools:
                     self.session.cwd = cached["result"].get("cwd", "/").lstrip("/")
                 self.session.history.append({**cached["result"], "command": redact(command)})
             return cached['result']
-        if call.name not in {item['name'] for item in tool_catalog(self.role, web=self.crawler is not None)}:
+        if call.name not in {item['name'] for item in tool_catalog(self.role, web=self.crawler is not None, full_access=self.full_access)}:
             raise PermissionError('Tool is not authorized for this role')
         if call.name in {"run_command", "terminal_history"} and not self.session and self.role != "assistant":
             raise PermissionError("Terminal not configured for this worker")
         args = TOOL_SCHEMAS[call.name][0].model_validate(call.arguments)
         arguments = self._event_arguments(call.name, args)
+        editing = call.name in self.edit_tools
+        before = dict(self.files) if editing else None
         await asyncio.to_thread(self.store.record, self.job, 'tool_started', task=self.task,
                                 agent=self.role, tool=call.name, arguments=arguments)
         try:
-            result = await self._invoke(call.name, args, name)
+            if editing and args.expected_revision and args.expected_revision != revision(self.files):
+                raise ValueError("Stale workspace revision. Read the file again before editing.")
+            if call.name == "flutter_check":
+                commands = {"sdk": "flutter --version", "packages": "flutter pub deps", "dependencies": "flutter pub get",
+                            "syntax": "dart format --output=none", "analyze": "flutter analyze",
+                            "test": "flutter test", "build": "flutter build web"}
+                command = commands[args.check]
+                if args.path:
+                    if args.check not in {"syntax", "test"} or args.path.startswith("-") or not args.path.endswith(".dart") or args.path not in self.files:
+                        raise ValueError("Select a current Dart file for syntax or test.")
+                    command += " " + args.path
+                elif args.check == "syntax":
+                    command += " lib"
+                result = await self._invoke("run_command", RunCommand(command=command), name)
+                result["command"] = command
+                self.track_command(command, result)
+            elif editing:
+                candidate, result = self._edit(call.name, args)
+                if candidate is not None:
+                    checked_source(candidate)
+                    dart_changed = {p: body for p, body in candidate.items()
+                                    if p.endswith(".dart") and before.get(p) != body}
+                    if dart_changed and self.flutter_image and self.data_dir:
+                        from .tools import DockerFlutter
+                        try:
+                            await DockerFlutter(self.data_dir, self.flutter_image).check_syntax(dart_changed)
+                        except (OSError, TimeoutError) as exc:
+                            raise ValueError("Dart parser unavailable. No edits saved.") from exc
+                    result["revision"] = revision(candidate)
+                    await asyncio.to_thread(self.store.commit_tool_edit, self.job, before, candidate, name,
+                                            {"call": call.model_dump(), "result": result})
+                    self.files.clear()
+                    self.files.update(candidate)
+            else:
+                result = await self._invoke(call.name, args, name)
         except (ValueError, PermissionError) as error:
             message = str(error)[:1000]
             await asyncio.to_thread(self.store.record, self.job, 'tool_completed', task=self.task,
@@ -213,8 +297,32 @@ class AgentTools:
             raise
         if call.name == "run_command":
             self.track_command(args.command, result)
+        # Persist two-way container sync results from mutating CLI commands (dart fix, rm, mv, cp).
+        if (
+            not self.read_only
+            and call.name in {"run_command", "flutter_check"}
+            and isinstance(result, dict)
+            and isinstance(result.get("synced_files"), dict)
+            and result.get("code") == 0
+        ):
+            synced = checked_source(result.pop("synced_files"))
+            if synced != self.files:
+                prev = dict(self.files)
+                changed_paths = sorted(
+                    p for p in (prev.keys() | synced.keys()) if prev.get(p) != synced.get(p)
+                )
+                self.files.clear()
+                self.files.update(synced)
+                await asyncio.to_thread(self.store.save_working_source, self.job, self.files)
+                for path in changed_paths[:30]:
+                    op = "delete" if path not in synced else "create" if path not in prev else "update"
+                    await asyncio.to_thread(
+                        self.store.record, self.job, "candidate_file_updated",
+                        agent=self.role, task=self.task, path=path, operation=op,
+                    )
+                result["synced_paths"] = changed_paths[:30]
         failed = bool(isinstance(result, dict) and (
-            result.get('error') or (call.name == 'run_command' and result.get('code') not in (None, 0))
+            result.get('error') or (call.name in {'run_command','flutter_check'} and result.get('code') not in (None, 0))
         ))
         fields = {'task': self.task, 'agent': self.role, 'tool': call.name,
                   'outcome': 'error' if failed else 'done', 'arguments': arguments,
@@ -222,7 +330,7 @@ class AgentTools:
         if isinstance(result, dict):
             if result.get('error'):
                 fields['error'] = str(result['error'])[:1000]
-            if call.name == 'run_command':
+            if call.name in {'run_command', 'flutter_check'}:
                 fields['code'] = result.get('code')
             if call.name == 'list_files' and not result.get('error'):
                 fields['paths'] = [item['path'] for item in result['files'][:50]]
@@ -237,28 +345,37 @@ class AgentTools:
                 if result.get('diff'):
                     fields['diff'] = result['diff']
         await asyncio.to_thread(self.store.record, self.job, 'tool_completed', **fields)
-        if call.name in (ASSISTANT_ONLY_TOOLS | SPECIALIST_EDIT_TOOLS) and isinstance(result, dict) and result.get('operation'):
-            await asyncio.to_thread(self.store.record, self.job, 'candidate_file_updated', agent=self.role,
-                                    task=self.task, path=result['path'], operation=result['operation'],
-                                    **({'diff': result['diff']} if result.get('diff') else {}))
+        if editing and result.get('operation'):
+            for path in result.get("paths", [result["path"]]):
+                operation = "delete" if path not in self.files else "create" if path not in before else "update"
+                await asyncio.to_thread(self.store.record, self.job, 'candidate_file_updated', agent=self.role,
+                                        task=self.task, path=path, operation=operation,
+                                        **({'diff': result['diff']} if result.get('diff') else {}))
         if call.name == "move_file" and result.get("operation"):
             await asyncio.to_thread(self.store.record, self.job, "candidate_file_updated", agent=self.role,
                                     path=args.destination, operation="create")
-        await asyncio.to_thread(self.store.checkpoint, self.job, name,
-                                {'call': call.model_dump(), 'result': result})
+        if not editing or not result.get("revision"):
+            await asyncio.to_thread(self.store.checkpoint, self.job, name,
+                                    {'call': call.model_dump(), 'result': result})
         return result
 
     @staticmethod
     def _event_arguments(name, args) -> dict:
+        if name == "read_range":
+            return {"path": args.path, "first": args.first, "last": args.last}
+        if name == "flutter_check":
+            return {"check": args.check, "path": args.path}
+        if name == "inspect_preview":
+            return {"width": args.width, "height": args.height, "steps": len(args.steps)}
         if name == 'read_file':
             return {'path': args.path, 'start': args.start, 'length': args.length}
-        if name == 'search_source':
+        if name in {'search_source', 'find_references'}:
             return {'query': args.query[:500]}
         if name == 'list_files':
             return {'path': args.path, 'limit': args.limit}
         if name == 'write_file':
             return {'path': args.path, 'characters': len(args.content)}
-        if name in {"delete_file", "file_diff", "move_file", "patch_file"}:
+        if name in {"delete_file", "file_diff", "move_file", "patch_file", "restore_checkpoint"}:
             return {"path": args.path}
         if name == 'run_command':
             return {'command': args.command[:1000]}
@@ -278,7 +395,7 @@ class AgentTools:
     def _event_output(name, result) -> str:
         if isinstance(result, dict) and result.get('error'):
             return _clip(str(result['error']))
-        if name == 'run_command' and isinstance(result, dict):
+        if name in {'run_command', 'flutter_check'} and isinstance(result, dict):
             return _clip(str(result.get('output', '')))
         if name == 'write_file' and isinstance(result, dict):
             return str(result.get('message', f"Wrote {result.get('path', 'file')}"))
@@ -293,7 +410,7 @@ class AgentTools:
                                    for item in result.get('results', [])) or 'No results.')
         if name == 'web_read' and isinstance(result, dict):
             return _clip(str(result.get('markdown', '')))
-        if name == 'read_file' and isinstance(result, dict):
+        if name in {'read_file', 'read_range'} and isinstance(result, dict):
             return _clip(str(result.get('content', '')))
         return _clip(json.dumps(result, ensure_ascii=False, indent=2))
 
@@ -303,6 +420,51 @@ class AgentTools:
         for item in payload.get('results') or []:
             if isinstance(item, dict) and isinstance(item.get('url'), str):
                 self.visible_urls.add(item['url'])
+
+    def _edit(self, name, args):
+        candidate = dict(self.files)
+        if name == "apply_patch":
+            paths = {item.path for item in args.patch.changes}
+            if not paths or any(c.operation == "create" and c.path in candidate for c in args.patch.changes):
+                raise ValueError("Supply changes and use replace for existing paths.")
+            candidate = apply_patch(candidate, args.patch, paths)
+            changed = sorted(p for p in paths if self.files.get(p) != candidate.get(p))
+            if not changed:
+                raise ValueError("No files changed")
+            return candidate, {"paths": changed, "path": changed[0], "operation": "update"}
+        path = args.path
+        original = self.files.get(path)
+        if name == "restore_checkpoint":
+            if path in self.baseline:
+                candidate[path] = self.baseline[path]
+            elif path in candidate:
+                del candidate[path]
+            else:
+                raise ValueError("Path missing from this job")
+        elif name == "write_file":
+            candidate[path] = args.content
+        elif original is None:
+            return None, {"error": "File does not exist"}
+        elif name == "delete_file":
+            del candidate[path]
+        elif name == "move_file":
+            if args.destination in candidate:
+                return None, {"error": "Destination exists"}
+            candidate[args.destination] = candidate.pop(path)
+        elif name == "patch_file":
+            if original.count(args.before) != 1:
+                return None, {"error": "Expected one unchanged excerpt. Read the file again."}
+            candidate[path] = original.replace(args.before, args.after, 1)
+        else:
+            raise ValueError("Unknown edit")
+        text = candidate.get(path, "")
+        op = "delete" if path not in candidate else "create" if original is None else "update"
+        diff = "".join(difflib.unified_diff((original or "").splitlines(True), text.splitlines(True),
+                                           f"a/{path}" if original is not None else "/dev/null", f"b/{path}"))
+        return candidate, {"path": path, "operation": op, "characters": len(text),
+                           "lines": len(text.splitlines()), "diff": redact(diff)[:1600],
+                           "deleted": op == "delete", "message": f"{op.capitalize()}d {path} · {len(text)} characters",
+                           **({"destination": args.destination} if name == "move_file" else {})}
 
     async def _invoke(self, name, args, operation_id):
         if name == "project_inspect":
@@ -315,37 +477,50 @@ class AgentTools:
             return {"diff": _clip(redact("".join(difflib.unified_diff(before, after, args.path, args.path))))}
         if name == "terminal_history":
             return {"commands": self.session.history[-4:] if self.session else []}
-        if name in {"patch_file", "move_file"}:
-            if args.path not in self.files:
-                return {"error": "File does not exist"}
-            candidate = dict(self.files)
-            before_text = self.files.get(args.path, "")
-            if name == "move_file":
-                if args.destination in candidate:
-                    return {"error": "Destination exists"}
-                candidate[args.destination] = candidate.pop(args.path)
-            else:
-                if candidate[args.path].count(args.before) != 1:
-                    return {"error": "Expected one unchanged excerpt. Read the file again."}
-                candidate[args.path] = candidate[args.path].replace(args.before, args.after, 1)
-            checked_source(candidate)
-            await asyncio.to_thread(self.store.save_working_source, self.job, candidate)
-            self.files.clear()
-            self.files.update(candidate)
-            if name == "move_file":
-                return {"operation": "delete", "path": args.path, "destination": args.destination}
-            diff = "".join(difflib.unified_diff(
-                before_text.splitlines(keepends=True),
-                candidate[args.path].splitlines(keepends=True),
-                f"a/{args.path}", f"b/{args.path}",
-            ))[:1600]
-            return {"operation": "update", "path": args.path, "diff": diff}
+        if name == "inspect_preview":
+            preview = await asyncio.to_thread(self.store.preview_evidence, self.job)
+            if not self.data_dir or preview.get("revision") != revision(self.files):
+                return {"error": "Build and verify this revision before preview inspection."}
+            try:
+                return await inspect_preview(self.data_dir, preview["key"], args)
+            except (OSError, TimeoutError) as exc:
+                raise ValueError("Preview worker unavailable or timed out.") from exc
+        if name == "get_runtime_logs":
+            data = await asyncio.to_thread(self.store.preview_evidence, self.job)
+            data.pop("key", None)
+            return {**data, "matches_workspace": data.get("revision") == revision(self.files)}
+        if name == "get_diagnostics":
+            last = await asyncio.to_thread(self.store.last_validation, self.job)
+            if not last:
+                return {"status": "no validation on record"}
+            return {"passed": last["passed"], "matches_workspace": revision(self.files) == self.job["revision"],
+                    "diagnostics": evidence(self.baseline, last["logs"], last["steps"])}
+        if name == "dependency_graph":
+            return {"revision": revision(self.files), "imports": {p: sorted(v)[:30] for p,v in project_graph(self.files).items()}}
+        if name == "find_references":
+            if not re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$]*", args.query):
+                raise ValueError("Use one symbol name.")
+            pattern = re.compile(r"(?<![\w$])" + re.escape(args.query) + r"(?![\w$])")
+            matches = []
+            for path, body in self.files.items():
+                for number, line in enumerate(body.splitlines(), 1):
+                    if pattern.search(line):
+                        matches.append({"path": path, "line": number, "text": redact(line)[:200]})
+                        if len(matches) == 50:
+                            return {"references": matches, "limited": True}
+            return {"references": matches}
+        if name == "read_range":
+            if args.last < args.first or args.last - args.first >= 200 or args.path not in self.files:
+                raise ValueError("Expected an existing file and up to 200 consecutive lines.")
+            lines = self.files[args.path].splitlines(keepends=True)
+            return {"path": args.path, "revision": revision(self.files), "total_lines": len(lines),
+                    "content": _clip("".join(lines[args.first-1:args.last]))}
         if name == 'read_file':
             if args.path not in self.files:
                 return {'error': 'File does not exist'}
             value = self.files[args.path]
             return {'path': args.path, 'content': value[args.start:args.start + args.length],
-                    'total_characters': len(value)}
+                    'total_characters': len(value), 'revision': revision(self.files), 'file_revision': content_id(value)}
         if name == 'search_source':
             return ranked_source(self.files, args.query, 16000)
         if name == 'list_files':
@@ -360,37 +535,6 @@ class AgentTools:
             selected = matching[:args.limit]
             return {'files': [{'path': path, 'characters': len(self.files[path])} for path in selected],
                     'total': len(matching), 'truncated': len(matching) > len(selected)}
-        if name == 'write_file':
-            if '\x00' in args.content:
-                return {'error': 'File content must not contain NUL bytes.'}
-            candidate = dict(self.files)
-            candidate[args.path] = args.content
-            if len(candidate) > MAX_FILES:
-                return {'error': f'At most {MAX_FILES} text files can be processed'}
-            try:
-                checked_source(candidate)
-            except ValueError as error:
-                return {'error': str(error)}
-            before_text = self.files.get(args.path, "")
-            operation = 'update' if args.path in self.files else 'create'
-            self.files[args.path] = args.content
-            await asyncio.to_thread(self.store.save_working_source, self.job, self.files)
-            verb = 'Updated' if operation == 'update' else 'Created'
-            diff = "".join(difflib.unified_diff(
-                before_text.splitlines(keepends=True),
-                args.content.splitlines(keepends=True),
-                f"a/{args.path}" if operation == 'update' else "/dev/null", f"b/{args.path}",
-            ))[:1600]
-            return {'path': args.path, 'operation': operation, 'characters': len(args.content),
-                    'lines': len(args.content.splitlines()), 'diff': diff,
-                    'message': f'{verb} {args.path} · {len(args.content)} characters'}
-        if name == 'delete_file':
-            if args.path not in self.files:
-                return {'error': 'File does not exist'}
-            del self.files[args.path]
-            await asyncio.to_thread(self.store.save_working_source, self.job, self.files)
-            return {'path': args.path, 'operation': 'delete', 'deleted': True,
-                    'message': f'Deleted {args.path}'}
         if name == 'run_command':
             if self.data_dir is None or not self.flutter_image:
                 message = 'Terminal commands are not configured for agent tools.'

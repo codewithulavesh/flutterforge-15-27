@@ -70,7 +70,7 @@ Role = Literal["assistant", "product", "architecture", "design", "database", "ba
                "flutter", "integration", "qa", "repair", "devops", "security", "performance"]
 OwnerRole = Literal["database", "backend", "flutter", "integration", "qa", "devops"]
 JobStatus = Literal["queued", "running", "approval", "paused", "completed", "failed", "cancelled"]
-ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1200)]
 
 
 class Strict(BaseModel):
@@ -139,6 +139,9 @@ class JobInput(Strict):
     prompt: Annotated[str, StringConstraints(strip_whitespace=True, max_length=12_000)] = ""
     expected_revision: Digest
     require_approval: bool = True
+    access_mode: Literal["read_only", "workspace_auto", "full_auto_sandbox"] = "workspace_auto"
+    enhance_prompt: bool = True
+    visual_qa: bool = False
     visual: VisualContext | None = None
     source: Source | None = None
     request_id: UUID | None = None
@@ -209,17 +212,17 @@ class FileAssignment(Strict):
     path: SafePath
     role: OwnerRole
     purpose: ShortText
-    depends_on: list[SafePath] = Field(default_factory=list, max_length=20)
+    depends_on: list[SafePath] = Field(default_factory=list, max_length=40)
 
 
 class Architecture(Strict):
     pattern: ShortText
-    decisions: list[ShortText] = Field(min_length=1, max_length=30)
+    decisions: list[ShortText] = Field(min_length=1, max_length=40)
     navigation: list[ShortText] = Field(max_length=40)
-    models: list[ShortText] = Field(max_length=50)
-    endpoints: list[ShortText] = Field(max_length=50)
+    models: list[ShortText] = Field(max_length=60)
+    endpoints: list[ShortText] = Field(max_length=60)
     dependencies: list[ShortText] = Field(max_length=40)
-    files: list[FileAssignment] = Field(min_length=1, max_length=60)
+    files: list[FileAssignment] = Field(min_length=1, max_length=100)
 
 
 class FileChange(BaseModel):
@@ -242,7 +245,7 @@ class FileChange(BaseModel):
 
 class Patch(Strict):
     summary: ShortText
-    changes: list[FileChange] = Field(max_length=40)
+    changes: list[FileChange] = Field(max_length=60)
 
 
 class ReleaseNotes(Strict):

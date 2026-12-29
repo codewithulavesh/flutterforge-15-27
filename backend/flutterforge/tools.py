@@ -36,6 +36,40 @@ class DockerFlutter:
         self.root = data_dir
         self.image = image
 
+    async def check_syntax(self, changed):
+        """Ask the worker SDK to parse only changed Dart files, without fetching dependencies."""
+        files = {p: text for p, text in changed.items() if p.endswith(".dart")}
+        if not files:
+            return
+        checked_source(files)
+        script = """
+import json, pathlib, subprocess, sys
+files = json.load(sys.stdin)
+for name, body in files.items():
+    path = pathlib.Path(name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body)
+sys.exit(subprocess.run(["dart", "format", "--output=none", *("./" + p for p in files)]).returncode)
+"""
+        name = "ff-parse-" + uuid4().hex
+        proc = await asyncio.create_subprocess_exec(
+            "docker", "run", "--rm", "-i", "--pull", "never", "--name", name, "--network", "none",
+            "--cpus", "1", "--memory", "1g", "--pids-limit", "96", "--cap-drop", "ALL",
+            "--security-opt", "no-new-privileges", "--user", f"{os.getuid()}:{os.getgid()}",
+            "--env", "HOME=/tmp/home", "--workdir", "/tmp", "--entrypoint", "/opt/ff-python/bin/python",
+            self.image, "-I", "-c", script, stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+        try:
+            async with asyncio.timeout(40):
+                output, _ = await proc.communicate(json.dumps(files).encode())
+        finally:
+            if proc.returncode is None:
+                await self._stop(proc, name)
+        if proc.returncode == 65:
+            raise ValueError("Dart syntax error: " + redact(output.decode(errors="replace"))[:1800])
+        if proc.returncode:
+            raise OSError("Dart parser worker unavailable. Check the local Flutter image.")
+
     async def format_candidate(self, files, paths):
         """Format changed Dart files with the worker SDK, without executing the app."""
         checked_source(files)
@@ -107,7 +141,15 @@ print(json.dumps({p: pathlib.Path(p).read_text() for p in dart}))
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content, encoding="utf-8")
             key = uuid4().hex
-            report = await self._validate_in_container(source, output, f"ff-flutter-{key}", on_gate=on_gate, on_output=on_output)
+            cache_dir = None
+            if os.environ.get("FF_BUILD_CACHE", "1") != "0":
+                cache_key = revision({"pubspec.yaml": files.get("pubspec.yaml", "")})[:16]
+                cache_dir = self.root / "build-cache" / cache_key
+                cache_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+            report = await self._validate_in_container(
+                source, output, f"ff-flutter-{key}",
+                on_gate=on_gate, on_output=on_output, cache_dir=cache_dir,
+            )
             if report.passed:
                 try:
                     lock = output / ".ff-pubspec.lock"
@@ -123,17 +165,24 @@ print(json.dumps({p: pathlib.Path(p).read_text() for p in dart}))
                 report.preview = {"key": key, "revision": revision(verified_source)}
             return asdict(report)
 
-    async def _validate_in_container(self, source: Path, output: Path, name: str, *, on_gate=None, on_output=None) -> Validation:
+    async def _validate_in_container(self, source: Path, output: Path, name: str, *,
+                                     on_gate=None, on_output=None, cache_dir: Path | None = None) -> Validation:
         started = time.monotonic()
         check_script = Path(__file__).resolve().parent.parent / "deploy" / "check-flutter.sh"
+        cpus = os.environ.get("FF_DOCKER_CPUS", "2").strip() or "2"
+        memory = os.environ.get("FF_DOCKER_MEMORY", "3g").strip() or "3g"
+        fast_preview = os.environ.get("FF_FAST_PREVIEW", "1").lower() not in {"0", "false", "no"}
         args = [
             "docker", "run", "--rm", "--pull", "never", "--name", name, "--network", "none",
-            "--init", "--cpus", "2", "--memory", "3g", "--memory-swap", "3g", "--pids-limit", "256",
+            "--init", "--cpus", cpus, "--memory", memory, "--memory-swap", memory, "--pids-limit", "256",
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--user", f"{os.getuid()}:{os.getgid()}",
             "--env", f"FF_PREVIEW_BASE=/preview/{name.removeprefix('ff-flutter-')}/",
+            "--env", f"FF_FAST_PREVIEW={'1' if fast_preview else '0'}",
+            *(["--env", "FF_SOURCE_MAPS=1"] if os.environ.get("FF_SOURCE_MAPS") in {"1", "true", "yes"} else []),
             "--mount", f"type=bind,source={source},target=/source,readonly",
             "--mount", f"type=bind,source={output},target=/output",
+            *(["--mount", f"type=bind,source={cache_dir},target=/ff-build-cache"] if cache_dir is not None else []),
             *(["--mount", f"type=bind,source={check_script},target=/opt/flutterforge/check-flutter,readonly"]
               if check_script.is_file() else []),
             "--entrypoint", "/opt/flutterforge/check-flutter",
@@ -279,7 +328,7 @@ print(json.dumps({p: pathlib.Path(p).read_text() for p in dart}))
                     await cleanup.wait()
                     await process.wait()
             if process.returncode != 0:
-                return redact(out.decode("utf-8", errors="replace"))[:4000]
+                return redact(out.decode("utf-8", errors="replace"))[:16000]
         except (OSError, TimeoutError, ValueError):
             pass
         return None

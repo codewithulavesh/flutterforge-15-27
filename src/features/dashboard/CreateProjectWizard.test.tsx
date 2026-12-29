@@ -52,6 +52,29 @@ describe('CreateProjectWizard generation handoff', () => {
     expect(handoff.state.richPrompt).toContain('Description: A local habit tracker');
   });
 
+  it('honors explicit SDK-only and light theme requirements in the handoff', async () => {
+    createProjectMock.mockResolvedValueOnce({ id: 'small' });
+    const user = userEvent.setup();
+    render(<MemoryRouter><CreateProjectWizard open onClose={vi.fn()} /><LocationProbe /></MemoryRouter>);
+    await user.type(screen.getByPlaceholderText(/Describe your Flutter app/i), 'Single-screen counter, light theme, no packages');
+    await user.click(screen.getByRole('button', { name: 'Generate App' }));
+    await waitFor(() => expect(screen.getByTestId('location-state').textContent).toContain('/project/small'));
+    const { state } = JSON.parse(screen.getByTestId('location-state').textContent ?? '{}');
+    expect(createProjectMock).toHaveBeenCalledWith(expect.objectContaining({ starter: 'empty' }));
+    expect(state.stateManagement).toBe('setState');
+    expect(state.themeMode).toBe('light');
+    expect(state.richPrompt).not.toMatch(/provider|shared_preferences/i);
+  });
+
+  it('uses a named app and displays the actual settings for an SDK-only handoff', async () => {
+    render(<MemoryRouter><CreateProjectWizard open onClose={vi.fn()}
+      initialDescription="Build ScoreBloom, a single-screen score keeper with no packages and a light theme." /></MemoryRouter>);
+    expect(screen.getByDisplayValue('ScoreBloom')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: /Flutter SDK · Light · Web · Local/ }));
+    expect(screen.getByText(/setState/)).toBeTruthy();
+    expect(screen.getByText(/Light .*from prompt/)).toBeTruthy();
+  });
+
   it('shows create failures and unlocks the form for retry', async () => {
     createProjectMock.mockRejectedValueOnce(new Error('Network unavailable'));
     const user = userEvent.setup();

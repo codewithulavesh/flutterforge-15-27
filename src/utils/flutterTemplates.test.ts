@@ -14,6 +14,7 @@ describe('project recipe starter manifest', () => {
     ['minimal starter', generateMinimalStarterFiles('Shop', 'seed', DEFAULT_THEME)],
     ['full project template', generateFlutterProjectFiles('Shop', 'ecommerce', [], DEFAULT_THEME, 'seed')],
   ])('includes a valid flutterforge.skills.json in the %s', (_label, files) => {
+    expect(files.find(file => file.path === 'pubspec.yaml')?.content).toContain("flutter_lints: '>=5.0.0 <7.0.0'");
     const manifestFile = files.find(file => file.path === 'flutterforge.skills.json');
     expect(manifestFile?.content).toBe(generateProjectSkillsManifest());
     const manifest = JSON.parse(manifestFile?.content ?? '[]') as typeof PROJECT_RECIPES[number][];

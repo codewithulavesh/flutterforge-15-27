@@ -10,9 +10,41 @@ export function readLocalEngineToken() {
 }
 
 export type EngineSource = Record<string, string>;
+export type AccessMode = 'read_only' | 'workspace_auto' | 'full_auto_sandbox';
 export type PythonJobKind = 'chat' | 'plan' | 'generate' | 'modify' | 'validate' | 'repair';
 export type PythonJobStatus = 'queued' | 'running' | 'approval' | 'paused' | 'completed' | 'failed' | 'cancelled';
 export type VisualContext = { screen: string; component: string; path?: string };
+
+export interface PromptEnhanceResult {
+  original: string;
+  compiled: string;
+  enhanced: boolean;
+  archetype: string;
+  strict_contract: string;
+}
+
+export interface ResponsiveQADefect {
+  viewport: string;
+  width: number;
+  height: number;
+  kind: string;
+  message: string;
+}
+
+export interface ResponsiveQAReport {
+  passed: boolean;
+  summary: string;
+  defects: ResponsiveQADefect[];
+  viewports: Record<string, { width: number; height: number; image?: string | null }>;
+  repair_context: string;
+}
+
+export interface EngineLesson {
+  signature: string;
+  fix: string;
+  source: string;
+  hits: number;
+}
 
 export interface PythonResult {
   file_count?: number;
@@ -149,6 +181,24 @@ export async function streamPythonEvents(id: string, after: number, token: strin
 
 export function exportPythonSource(jobId: string, token: string) {
   return request(`jobs/${jobId}/export`, token, { method: 'POST' }).then(response => response.blob());
+}
+
+export function enhancePythonPrompt(prompt: string, token: string, autoEnhance = true) {
+  return pythonRequest<PromptEnhanceResult>('prompts/enhance', token, {
+    method: 'POST',
+    body: JSON.stringify({ prompt, auto_enhance: autoEnhance }),
+  });
+}
+
+export function runResponsivePreviewQA(projectId: string, key: string, token: string, signal?: AbortSignal) {
+  return pythonRequest<ResponsiveQAReport>(`projects/${projectId}/preview/${key}/qa`, token, {
+    method: 'POST',
+    signal,
+  });
+}
+
+export function getEngineLessons(projectId: string, token: string) {
+  return pythonRequest<EngineLesson[]>(`projects/${projectId}/lessons`, token);
 }
 
 export function verifiedPreviewUrl(preview: PythonPreview | undefined) {

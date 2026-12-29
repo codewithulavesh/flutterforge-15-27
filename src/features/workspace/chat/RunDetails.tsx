@@ -5,18 +5,21 @@ import { Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigg
 import type { PythonEvent, PythonJob } from '@/agent/pythonEngineClient';
 import { CodeBlock } from './CodeBlock';
 
-export function ImplementationPlan({ events, active }: { events: PythonEvent[]; active: boolean }) {
+export function ImplementationPlan({ events, active, onOpenFile }: {
+  events: PythonEvent[]; active: boolean; onOpenFile?: (path: string) => void;
+}) {
   const [open, setOpen] = useState<boolean>();
   const board = events.findLast(event => event.type === 'swarm_updated' && event.board)?.board;
   if (!board) return null;
   const tasks = Object.entries(board);
   if (!tasks.length) return null;
   const done = tasks.filter(([, item]) => item.status === 'landed').length;
-  const failed = tasks.some(([, item]) => item.status === 'failed');
+  const failed = tasks.some(([, item]) => ['failed', 'blocked'].includes(item.status));
+  const inProgress = active && done !== tasks.length;
   return <Trace aria-label="Implementation plan">
-    <TraceCollapsible open={open ?? (active || failed)} onOpenChange={setOpen}>
+    <TraceCollapsible open={open ?? (inProgress || failed)} onOpenChange={setOpen}>
       <TraceCollapsibleTrigger>
-        <TraceLine status={failed ? 'error' : active ? 'running' : undefined}>
+        <TraceLine status={failed ? 'error' : inProgress ? 'running' : undefined}>
           <TraceIcon><Route /></TraceIcon>
           <TraceTitle>Implementation plan</TraceTitle>
           <TraceDescription>{done} of {tasks.length} done</TraceDescription>
@@ -25,12 +28,23 @@ export function ImplementationPlan({ events, active }: { events: PythonEvent[]; 
       <TraceCollapsibleContent keepMounted>
         <Trace className="ff-trace-nested">
           {tasks.map(([path, item]) => {
-            const status = item.status === 'landed' ? 'done' : item.status === 'failed' ? 'error'
+            const dependencies = item.depends_on ?? [];
+            const waiting = dependencies.filter(name => board[name]?.status !== 'landed');
+            const blocked = item.status === 'blocked';
+            const status = item.status === 'landed' ? 'done' : blocked || item.status === 'failed' ? 'error'
               : active && item.status === 'working' ? 'running' : 'pending';
             const Icon = { done: Check, running: CircleDot, pending: Circle, error: X }[status];
             return <TraceLine key={path} status={status}>
               <TraceIcon><Icon /></TraceIcon>
-              <TraceTitle>{path}<span className="ff-trace-detail">{item.owner} · {status}</span>
+              <TraceTitle>
+                {onOpenFile && status === 'done'
+                  ? <button type="button" className="ff-file-link" onClick={() => onOpenFile(path)}>{path}</button>
+                  : path}
+                <span className="ff-trace-detail">{item.owner} · {blocked ? 'blocked' : status}</span>
+                {waiting.length > 0 && (blocked || status === 'pending') &&
+                  <span className="ff-agent-result">{blocked ? 'Blocked by' : 'Waiting for'} {waiting.join(', ')}</span>}
+                {!waiting.length && dependencies.length > 0 && status !== 'pending' &&
+                  <span className="ff-agent-result">Inputs · {dependencies.join(', ')}</span>}
                 {item.summary && <span className="ff-agent-result">{item.summary}</span>}
               </TraceTitle>
             </TraceLine>;

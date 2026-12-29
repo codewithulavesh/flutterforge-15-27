@@ -10,6 +10,18 @@ const event = (seq: number, fields: Partial<PythonEvent> & { type: string }): Py
 afterEach(cleanup);
 
 describe('engine trace model', () => {
+  it('connects harness tools to viewport, check and file details', () => {
+    const tasks = buildEngineTrace([
+      event(1, { type: 'route_selected', message: 'Selected sdk workflow' }),
+      event(2, { type: 'tool_completed', task: 'assistant', tool: 'inspect_preview', arguments: { width: 390, height: 844, steps: 0 } }),
+      event(3, { type: 'tool_completed', task: 'assistant', tool: 'flutter_check', arguments: { check: 'test', path: 'test/a.dart' } }),
+      event(4, { type: 'tool_completed', task: 'assistant', tool: 'read_range', arguments: { path: 'lib/a.dart', first: 1, last: 7 } }),
+    ]);
+    expect(tasks[0].finishedTitle).toBe('Selected sdk workflow');
+    expect(tasks[1].steps.map(step => step.detail)).toEqual(['390 × 844 · Page load', 'test · test/a.dart', 'lib/a.dart · lines 1–7']);
+    expect(tasks[1].steps[2].citations).toHaveLength(1);
+  });
+
   it('opens a cited workspace path from the inventory result', () => {
     const onOpenFile = vi.fn();
     render(<EngineTrace active onOpenFile={onOpenFile} events={[
@@ -50,6 +62,17 @@ describe('engine trace model', () => {
       event(3, { type: 'failed', message: 'Flutter validation failed.' }),
     ]);
     expect(tasks[0].status).toBe('error');
+  });
+
+  it('keeps earlier failures available after the build succeeds', () => {
+    render(<EngineTrace active={false} jobStatus="completed" events={[
+      event(1, { type: 'tool_started', task: 'flutter-check.1', tool: 'flutter-validation' }),
+      event(2, { type: 'validation_gate', task: 'flutter-check.1', message: 'format: failed' }),
+      event(3, { type: 'task_completed', task: 'flutter-check.1' }),
+      event(4, { type: 'completed' }),
+    ]} />);
+    fireEvent.click(screen.getByText(/Completed with earlier errors/));
+    expect(screen.getByText(/Flutter verification failed/)).toBeTruthy();
   });
 
   it('shows validation gates and marks a failed verification as an error', () => {

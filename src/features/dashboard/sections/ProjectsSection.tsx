@@ -4,6 +4,7 @@ import { useProjectStore } from '@/stores/project.store';
 import { toast } from '@/components/ui/toast-events';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, LayoutGrid, List, Layers, FolderOpen, Search, SearchX, Sparkles, X } from 'lucide-react';
+import { EngineProjects } from '../EngineProjects';
 import { ProjectCard } from '../ProjectCard';
 import { CreateProjectCard } from '../CreateProjectCard';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -178,6 +179,7 @@ export function ProjectsSection({
           {starters.map(([label, prompt]) => <button type="button" key={label} onClick={() => { setBrief(prompt); briefInput.current?.focus(); }}>{label}</button>)}</div>
         </div>
       </section>
+      {!loading && <EngineProjects projects={projects} />}
       <div className="project-tools">
         <h2>Your projects <span aria-live="polite">{loading ? '…' : searching ? `${filtered.length} of ${projects.length}` : projects.length}</span></h2>
         {hasProjects && <>

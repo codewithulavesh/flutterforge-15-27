@@ -52,4 +52,7 @@ def sdk_test_entry(source: str) -> str:
                     "import 'package:forge_app/main.dart' as app;", source)
     if re.search(r"""(?m)^import ['"]package:forge_app/main\.dart['"] as app;""", source):
         source = re.sub(r"(?m)^(\s*)await tester\.pumpWidget\(app\.main\(\)\);", r"\1app.main();", source)
+    if (re.search(r"\btestWidgets\s*\(", source)
+            and "package:flutter_test/flutter_test.dart" not in source):
+        source = "import 'package:flutter_test/flutter_test.dart';\n" + source
     return source

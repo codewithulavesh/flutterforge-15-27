@@ -37,6 +37,27 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
                            expected_revision=self.project["revision"], **kwargs))
         return self.store.claim(1)
 
+    def test_inspection_requires_current_owned_preview(self):
+        config = Settings(local_token=LOCAL_TOKEN, data_dir=self.root, providers={"default": PROVIDER})
+        key = "b" * 32
+        url = f"/api/projects/{self.key}/preview/{key}/inspect"
+        with TestClient(create_app(config, store=self.store)) as api, patch("flutterforge.api.inspect_preview") as inspect:
+            self.assertEqual(api.post(url, json={}).status_code, 401)
+            self.assertEqual(api.post(url, headers=HEADERS, json={}).status_code, 409)
+            other = self.store.create("other", ProjectInput(name="Private", files=FILES))
+            self.assertEqual(api.post(url.replace(self.key, other["id"]), headers=HEADERS, json={}).status_code, 404)
+            self.assertEqual(api.post(url, headers=HEADERS, json={"width": 9000}).status_code, 422)
+            inspect.assert_not_awaited()
+            with self.store.connect(write=True) as db:
+                db("UPDATE ff_projects SET preview=? WHERE id=?", (json.dumps({"key":key,"revision":self.project["revision"]}),self.key))
+            inspect.return_value = {"tree":"button Save","image":"abc"}
+            response = api.post(url, headers=HEADERS, json={"width":390})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["image"], "abc")
+            self.assertEqual(response.headers["cache-control"], "no-store")
+            inspect.side_effect = OSError("unavailable")
+            self.assertEqual(api.post(url, headers=HEADERS, json={}).status_code, 503)
+
     async def test_terminal_http_stream_directory_history_and_owner(self):
         config = Settings(local_token=LOCAL_TOKEN, data_dir=self.root, providers={"default": PROVIDER})
         with TestClient(create_app(config, store=self.store), headers=HEADERS) as api:
@@ -73,7 +94,8 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result["timedOut"])
         self.assertEqual(result["code"], 124)
 
-    async def test_multi_agent_inspection_patch_move_diff_and_log(self):
+    @patch("flutterforge.tools.DockerFlutter.check_syntax")
+    async def test_multi_agent_inspection_patch_move_diff_and_log(self, parse):
         job = self.claim()
         files = dict(FILES)
         agents = [AgentTools(self.store, job, role, files, role, data_dir=self.root, flutter_image="fixture")
@@ -86,6 +108,7 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         assistant = agents[-1]
         await assistant.execute(ToolCall(name="patch_file", arguments={"path": "lib/theme.dart",
                                 "before": "1;", "after": "2;"}), 1)
+        parse.assert_awaited_once_with({"lib/theme.dart": "const theme = 2;\n"})
         diff = await assistant.execute(ToolCall(name="file_diff", arguments={"path": "lib/theme.dart"}), 2)
         self.assertIn("+const theme = 2;", diff["diff"])
         await assistant.execute(ToolCall(name="move_file", arguments={"path": "lib/theme.dart",

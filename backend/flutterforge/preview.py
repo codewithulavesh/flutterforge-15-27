@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, Response
@@ -15,6 +16,7 @@ def diagnostics(origins):
     return f"""(() => {{
       const origins = {json.dumps(origins)};
       if (window.parent === window) return;
+      window.addEventListener("message", {Path(__file__).with_name("preview_selection.js").read_text(encoding="utf8")});
       let emitted = 0;
       const publish = (level, values) => {{
         if (emitted++ >= 100) return;

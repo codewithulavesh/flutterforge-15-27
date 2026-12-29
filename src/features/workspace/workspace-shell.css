@@ -75,7 +75,21 @@
   --studio-accent-ink: #ffffff;
   --ff-error: #a32126;
 }
-.workspace-shell { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+html:has(.workspace-shell),
+body:has(.workspace-shell) {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.workspace-shell {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 .workspace-shell :is(button, a, input, textarea, select, [tabindex]):focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 2px; }
 .workspace-shell button { transition: color var(--ws-transition), background var(--ws-transition), border-color var(--ws-transition); }
 .workspace-shell button:disabled { opacity: .45; cursor: not-allowed; }

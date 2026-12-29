@@ -154,6 +154,9 @@
   padding: 12px;
   grid-template-columns: minmax(0,1fr);
   flex-shrink: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
   border: 1px solid var(--studio-line);
   background: var(--studio-card);
   border-radius: 20px;
@@ -177,6 +180,8 @@
   padding: 3px;
   min-height: 52px;
   resize: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
   field-sizing: content;
   max-height: 24dvh;
 }
@@ -184,8 +189,9 @@
 .python-engine-compose fieldset { min-width: 0; }
 .python-engine-compose fieldset input { min-width: 0; width: 100%; }
 .python-engine-compose .studio-reference { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.studio-compose-tools { gap: 4px; }
-.studio-compose-tools label { min-width: 0; }
+.studio-compose-tools { flex-wrap: wrap; min-width: 0; gap: 4px; }
+.studio-compose-tools label { min-width: 0; max-width: 100%; flex: 0 1 auto; }
+.workspace-shell .studio-compose-tools select { max-width: 100%; min-width: 0; }
 .workspace-shell .studio-compose-tools :is(button, select) {
   border-radius: 999px;
   min-height: 36px;
@@ -222,18 +228,19 @@
   background: var(--studio-raised);
   color: var(--studio-accent);
 }
-@container composer (max-width: 530px) {
+@container composer (max-width: 720px) {
   .studio-compose-tools button span { display: none; }
   .workspace-shell .studio-compose-tools select { font-size: 12px; padding-inline: 8px 23px; }
 }
-@container composer (max-width: 390px) {
+@container composer (max-width: 560px) {
   .studio-compose-tools {
-    display: grid; grid-template-columns: 36px 36px 36px minmax(0, 1fr) minmax(90px, 40%);
-    gap: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
   }
-  .studio-compose-tools label:first-of-type { grid-area: 1 / 1 / 2 / 5; }
-  .studio-compose-tools label:last-of-type { grid-area: 1 / 5 / 2 / 6; }
-  .studio-compose-tools .python-engine-primary { grid-column: 5; }
+  .studio-compose-tools label { order: 0; flex: 1 1 calc(33.333% - 5px); min-width: 78px; }
+  .studio-compose-tools button { order: 1; }
+  .studio-compose-tools .python-engine-primary { order: 2; margin-left: auto; }
   .studio-compose-tools select { width: 100%; }
 }
 @container chatpane (max-width: 440px) {

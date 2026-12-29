@@ -20,6 +20,11 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from .agent_tools import project_skills, tool_catalog
 from .config import Settings
+from .eval_suite import evaluate_prompt_compiler
+from .lessons import BUILTIN_LESSONS, LessonStore
+from .preview_probe import Probe, inspect_preview
+from .prompt_compiler import STRICT_CODE_CONTRACT, compile_build_prompt
+from .visual_qa import format_qa_repair_context, run_responsive_qa
 from .contracts import (
     ConversationInput,
     ConversationMessageInput,
@@ -254,6 +259,40 @@ def create_app(config: Settings | None = None, *, store: Store | None = None, tr
         web = bool(config.crawler_url)
         return {role: tool_catalog(role, web=web) for role in (*AGENTS, "assistant")}
 
+    @app.get("/api/projects/{project_id}/lessons")
+    def project_lessons(project_id: UUID, db: Store = database, user: str = account):
+        db.project(user, str(project_id))
+        learned = (
+            LessonStore(config.data_dir).list_lessons()
+            if (config.data_dir / "lessons.db").is_file()
+            else []
+        )
+        return [
+            {"signature": l.signature, "fix": l.fix, "source": l.source, "hits": l.hits}
+            for l in [*learned, *BUILTIN_LESSONS]
+        ]
+
+    @app.get("/api/evals/prompt-compiler")
+    def prompt_compiler_eval(user: str = account):
+        return evaluate_prompt_compiler()
+
+    @app.post("/api/prompts/enhance")
+    def enhance_prompt(body: dict, user: str = account):
+        raw = str((body or {}).get("prompt") or "").strip()
+        if not raw:
+            raise HTTPException(422, "Enter a prompt to enhance.")
+        if len(raw) > 12_000:
+            raise HTTPException(422, "Prompt exceeds maximum length (12,000 characters).")
+        auto = bool((body or {}).get("auto_enhance", True))
+        result = compile_build_prompt(raw, auto_enhance=auto)
+        return {
+            "original": result.original,
+            "compiled": result.compiled,
+            "enhanced": result.enhanced,
+            "archetype": result.archetype,
+            "strict_contract": STRICT_CODE_CONTRACT,
+        }
+
     async def open_terminal(body, db, user):
         key = (user, str(body.project_id))
         project = await asyncio.to_thread(db.project, *key)
@@ -354,6 +393,53 @@ def create_app(config: Settings | None = None, *, store: Store | None = None, tr
             return {"status": "unavailable", "url": None}
         return {"status": "ready" if built["revision"] == project["revision"] else "previous",
                 "url": f"{config.preview_origin}/preview/{built['key']}/", "revision": built["revision"]}
+
+    inspection_slot = asyncio.Lock()
+
+    @app.post("/api/projects/{project_id}/preview/{key}/inspect")
+    async def inspect_build(project_id: UUID, key: str, body: Probe, db: Store = database, user: str = account):
+        project = await asyncio.to_thread(db.project, user, str(project_id))
+        built = project["preview"]
+        if not built or built["key"] != key or built["revision"] != project["revision"]:
+            raise HTTPException(409, "Refresh the current verified preview before inspecting it.")
+        if inspection_slot.locked():
+            raise HTTPException(429, "A browser inspection is running. Try again shortly.")
+        async with inspection_slot:
+            try:
+                result = await inspect_preview(config.data_dir, key, body, inline=True)
+            except (ValueError, TimeoutError, OSError) as exc:
+                raise HTTPException(503, "Browser inspection unavailable. Check Docker and the local browser image.") from exc
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/projects/{project_id}/preview/{key}/qa")
+    async def responsive_qa(project_id: UUID, key: str, db: Store = database, user: str = account):
+        project = await asyncio.to_thread(db.project, user, str(project_id))
+        built = project["preview"]
+        if not built or built["key"] != key or built["revision"] != project["revision"]:
+            raise HTTPException(409, "Refresh the current verified preview before running responsive QA.")
+        if inspection_slot.locked():
+            raise HTTPException(429, "A browser inspection is running. Try again shortly.")
+        async with inspection_slot:
+            try:
+                report = await run_responsive_qa(config.data_dir, key)
+            except (ValueError, TimeoutError, OSError) as exc:
+                raise HTTPException(503, "Responsive QA unavailable. Check Docker and the local browser image.") from exc
+        return JSONResponse(
+            {
+                "passed": report.passed,
+                "summary": report.summary(),
+                "defects": [
+                    {"viewport": d.viewport, "width": d.width, "height": d.height, "kind": d.kind, "message": d.message}
+                    for d in report.defects
+                ],
+                "viewports": {
+                    label: {"width": cap["width"], "height": cap["height"], "image": cap.get("image")}
+                    for label, cap in report.captures.items()
+                },
+                "repair_context": format_qa_repair_context(report),
+            },
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.get("/api/projects/{project_id}/preview/{key}/logs")
     def runtime_logs(project_id: UUID, key: str, db: Store = database, user: str = account):

@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { automaticAction, PythonEngineConversation, PythonEnginePreview, PythonEngineProvider } from './PythonEngineWorkspace';
+import { selectionBox } from './PreviewSurface';
 import type { PythonJob } from '@/agent/pythonEngineClient';
 import type { Project, ProjectFile } from '@/types';
 import { readBrowserProject, writeBrowserProjects } from '@/services/browserProjects';
@@ -74,6 +75,8 @@ describe('Python engine Studio wiring', () => {
     expect(automaticAction('fix pub get', true, 'chat')).toBe('repair');
     expect(automaticAction('plan a budgeting flow', false, 'generate')).toBe('plan');
     expect(automaticAction('add a calendar', true, 'chat')).toBe('modify');
+    expect(automaticAction('can you create some more other impp screens', true, 'chat')).toBe('modify');
+    expect(automaticAction('build a settings page', true, 'chat')).toBe('modify');
     expect(automaticAction('Create a habit journal', false, 'generate')).toBe('generate');
   });
 
@@ -203,7 +206,7 @@ describe('Python engine Studio wiring', () => {
     fireEvent.click(generate);
     await screen.findByText('Review required');
     const generation = mocks.request.mock.calls.find(([path]) => path.endsWith('/generate'));
-    expect(JSON.parse(generation?.[2].body)).toEqual({ prompt: job.prompt, expected_revision: 'base', require_approval: true, effort: 'fast', search: true, request_id: expect.any(String) });
+    expect(JSON.parse(generation?.[2].body)).toEqual({ prompt: job.prompt, expected_revision: 'base', require_approval: true, effort: 'fast', access_mode: 'workspace_auto', search: true, request_id: expect.any(String) });
     fireEvent.click(screen.getByRole('button', { name: 'View candidate diff' }));
     expect(await screen.findByText('-old +new')).toBeTruthy();
 
@@ -297,9 +300,47 @@ describe('Python engine Studio wiring', () => {
       expect(screen.getByTitle('Verified Flutter preview')).toBe(frame);
     }
     fireEvent.click(screen.getByRole('button', { name: 'Describe a visual edit' }));
+    const layer = screen.getByRole('application', { name: 'Select a preview element' });
+    fireEvent.keyDown(layer, { key: 'Escape' });
+    expect(screen.queryByRole('application')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Describe a visual edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit whole screen' }));
     expect(mocks.setActiveView).toHaveBeenCalledWith('ai-builder');
     expect(screen.getByRole('group', { name: 'Visual edit context' })).toBeTruthy();
   });
+  it('picks the smallest matching control and supports reverse drags and blank canvas', () => {
+    const size = {width:390,height:844};
+    const point = {x:45,y:80};
+    const child = {...point,width:50,height:20,label:'Save'};
+    const parent = {x:0,y:0,width:390,height:110,label:'Toolbar'};
+    expect(selectionBox(point,undefined,[parent,child],size)).toEqual(child);
+    expect(selectionBox(point,{x:90,y:150},[child],size)).toEqual({...point,width:45,height:70,label:'Selected region'});
+    expect(selectionBox({x:389,y:843},undefined,[],size)).toMatchObject({x:342,y:796});
+  });
+  it('inspects the selected viewport, shows its capture and drops stale results', async () => {
+    mocks.request.mockImplementation((path: string) => {
+      if (path.endsWith('/inspect')) return Promise.resolve({ image: 'abc', tree: 'button Add one', errors: [], network_errors: [] });
+      if (path.endsWith('/preview')) return Promise.resolve({ status: 'ready', url: 'https://preview.example/preview/a/' });
+      return Promise.resolve([]);
+    });
+    render(<PythonEngineProvider project={project}><PythonEnginePreview /></PythonEngineProvider>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mobile' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect preview' }));
+    await screen.findByText(/390 × 844 · Page loaded without errors/);
+    expect(mocks.request).toHaveBeenCalledWith('projects/shop-project/preview/a/inspect', 'session token',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ width: 390, height: 844 }) }));
+    fireEvent.click(screen.getByText('Screenshot and accessible controls'));
+    expect(screen.getByAltText('Offline preview capture').getAttribute('src')).toBe('data:image/jpeg;base64,abc');
+    expect(screen.getByText('button Add one')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Desktop' }));
+    expect(screen.queryByText('button Add one')).toBeNull();
+    mocks.request.mockRejectedValueOnce(new Error('Browser offline'));
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect preview' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Browser offline');
+    fireEvent.click(screen.getByRole('button', { name: 'Close inspection' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('accepts logs only from its preview frame and persists them for repair', async () => {
     mocks.request.mockImplementation((path: string) => Promise.resolve(path.includes('/jobs?default_thread=true') ? []
       : { status: 'ready', url: 'https://preview.example/preview/a/' }));

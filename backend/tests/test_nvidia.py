@@ -103,7 +103,7 @@ class NvidiaTests(unittest.IsolatedAsyncioTestCase):
             result = await gateway.generate("design", "Design", {}, Design, effort="fast")
         self.assertEqual(len(requests), 1)
         self.assertFalse(requests[0]["chat_template_kwargs"]["enable_thinking"])
-        self.assertEqual(requests[0]["max_tokens"], 3200)
+        self.assertEqual(requests[0]["max_tokens"], 8000)
         self.assertEqual(result.output.direction, spec["direction"].strip())
         self.assertEqual(result.output.palette, colors)
         self.assertEqual(result.output.dark_palette, colors)
@@ -127,7 +127,7 @@ class NvidiaTests(unittest.IsolatedAsyncioTestCase):
             gateway = ModelGateway(settings, client, use_sdk=False)
             await gateway.respond({"prompt": "hi"}, emit, effort="fast")
         self.assertFalse(seen["chat_template_kwargs"]["enable_thinking"])
-        self.assertEqual(seen["max_tokens"], 1_200)
+        self.assertEqual(seen["max_tokens"], 4_096)
 
     async def check_streams(self, use_sdk):
         with patch.dict("os.environ", {"NVIDIA_API_KEY": "test", "FF_OPENAI_MODEL": "other",
@@ -143,7 +143,7 @@ class NvidiaTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.headers["Authorization"], "Bearer test")
             self.assertEqual(body["model"], "nvidia/nemotron-3-ultra-550b-a55b")
             # The assistant reply uses the balanced budget; structured generation uses the full one.
-            self.assertEqual(body["max_tokens"], 8192 if len(requests) == 1 else 16384)
+            self.assertEqual(body["max_tokens"], 16_384 if len(requests) == 1 else 32_768)
             self.assertEqual(body["temperature"], 1)
             self.assertEqual(body["top_p"], .95)
             self.assertTrue(body["stream"])

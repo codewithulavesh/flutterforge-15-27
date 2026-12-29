@@ -33,3 +33,6 @@ line-length = 120
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 ignore = ["E501", "SIM108", "RUF001", "RUF002", "RUF003"]
+
+[tool.setuptools.package-data]
+flutterforge = ["preview_selection.js"]

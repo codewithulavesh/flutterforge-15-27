@@ -43,3 +43,20 @@ it('uses actual response timestamps and keeps nested tool state across toggles',
   rerender(<EngineTrace events={[...events, { seq: 4, type: 'answer_started', at: 12.5 }]} active />);
   expect(screen.getByText('2.5 s to reply')).toBeTruthy();
 });
+
+it('explains waiting and blocked dependencies and opens landed files', () => {
+  let opened = '';
+  render(<ImplementationPlan active onOpenFile={path => { opened = path; }} events={[{
+    type: 'swarm_updated', seq: 1, board: {
+      'lib/app.dart': { owner: 'flutter', status: 'landed' },
+      'lib/form.dart': { owner: 'flutter', status: 'working' },
+      'lib/list.dart': { owner: 'flutter', status: 'failed' },
+      'test/form_test.dart': { owner: 'qa', status: 'pending', depends_on: ['lib/app.dart', 'lib/form.dart'] },
+      'test/list_test.dart': { owner: 'qa', status: 'blocked', depends_on: ['lib/list.dart'] },
+    },
+  }]} />);
+  expect(screen.getByText('Waiting for lib/form.dart')).toBeTruthy();
+  expect(screen.getByText('Blocked by lib/list.dart')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'lib/app.dart' }));
+  expect(opened).toBe('lib/app.dart');
+});

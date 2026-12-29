@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import posixpath
 import shlex
@@ -20,14 +21,43 @@ TIMEOUT_SECONDS = 180
 # First token -> allowed second tokens; None allows any further arguments.
 COMMANDS: dict[str, set[str] | None] = {
     "history": None, "cd": None, "service": None, "stop": None, "pytest": None,
-    "flutter": {"build", "analyze", "test", "pub", "format", "doctor", "clean", "devices", "--version", "-v"},
+    "flutter": {"build", "analyze", "test", "pub", "format", "create", "doctor", "clean", "devices", "--version", "-v"},
     "dart": {"analyze", "format", "fix", "test", "pub", "--version"},
     "git": {"status", "log", "diff", "show", "branch", "ls-files", "rev-parse", "blame"},
     "ls": None, "cat": None, "head": None, "tail": None, "grep": None, "rg": None,
     "find": None, "wc": None, "pwd": None, "echo": None, "mkdir": None, "touch": None,
-    "rm": None, "tree": None, "du": None, "file": None,
+    "rm": None, "cp": None, "mv": None, "sed": None, "tree": None, "du": None, "file": None,
 }
+MUTATING_COMMANDS = frozenset({"rm", "cp", "mv", "sed", "mkdir", "touch"})
+SYNC_IGNORE_DIRS = frozenset({".dart_tool", ".git", "build", ".idea", ".vscode", "__pycache__", ".pytest_cache"})
 SHELL_OPERATORS = frozenset("|&;<>`$")
+
+
+def is_mutating_command(tokens: list[str]) -> bool:
+    if not tokens:
+        return False
+    name = tokens[0]
+    if name in MUTATING_COMMANDS:
+        return True
+    if name == "dart" and tokens[1:2] in (["format"], ["fix"]):
+        return "--output=none" not in tokens and "--dry-run" not in tokens
+    if name == "flutter" and tokens[1:2] == ["create"]:
+        return True
+    return False
+
+
+def parse_synced_files(payload: dict[str, str]) -> dict[str, str]:
+    """Validate and filter synced text files returned from the isolated container."""
+    filtered: dict[str, str] = {}
+    for rel, content in payload.items():
+        if not isinstance(rel, str) or not isinstance(content, str):
+            continue
+        norm = posixpath.normpath(rel).lstrip("/")
+        if not norm or norm == "." or norm.startswith("..") or any(part in SYNC_IGNORE_DIRS for part in norm.split("/")):
+            continue
+        safe_path(norm)
+        filtered[norm] = content
+    return checked_source(filtered)
 
 
 class CommandError(ValueError):
@@ -249,7 +279,39 @@ class TerminalSession:
         result = await capture(["docker", "exec", "-w", "/tmp/app/" + self.cwd, self.name, *tokens], output=output)
         if result["timedOut"] or result["code"] == 125:
             await self.close()
+        elif result["code"] == 0 and is_mutating_command(tokens):
+            synced = await self.sync_from_container()
+            if synced is not None:
+                result["synced_files"] = synced
+                self.digest = revision(synced)
         return result
+
+    async def sync_from_container(self) -> dict[str, str] | None:
+        """Read safe UTF-8 project files back from /tmp/app after a mutating container command."""
+        if not self.name:
+            return None
+        script = (
+            "import json, pathlib\n"
+            "root = pathlib.Path('/tmp/app')\n"
+            f"ignore = {sorted(SYNC_IGNORE_DIRS)!r}\n"
+            "out = {}\n"
+            "for p in sorted(root.rglob('*')):\n"
+            "    if p.is_symlink() or not p.is_file(): continue\n"
+            "    rel = p.relative_to(root).as_posix()\n"
+            "    if any(part in ignore for part in rel.split('/')): continue\n"
+            "    if p.stat().st_size > 200_000: continue\n"
+            "    try: out[rel] = p.read_text(encoding='utf-8')\n"
+            "    except UnicodeDecodeError: continue\n"
+            "print(json.dumps(out))\n"
+        )
+        res = await capture(["docker", "exec", self.name, "python3", "-I", "-c", script], timeout=15)
+        if res["code"] != 0 or not res["output"].strip():
+            return None
+        try:
+            raw = json.loads(res["output"])
+            return parse_synced_files(raw) if isinstance(raw, dict) else None
+        except (ValueError, json.JSONDecodeError):
+            return None
 
     async def _service(self, files, args, output):
         if args == ["logs"]:

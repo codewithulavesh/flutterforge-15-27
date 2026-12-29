@@ -19,6 +19,10 @@ function usePreference<T,>(key:string,initial:T){
  return [value,set] as const
 }
 export default function CodeStudio({light}:{light:boolean}){
+ const projectId=useProjectStore(state=>state.currentProject?.id)
+ return projectId ? <ProjectEditor key={projectId} projectId={projectId} light={light}/> : null
+}
+function ProjectEditor({projectId,light}:{projectId:string;light:boolean}){
  const {files,currentProject:project}=useProjectStore()
  const {activeFile,openFile,setActiveView,editorDrafts,layoutMode}=useWorkspaceStore()
  const engine=usePythonEngineContext()
@@ -33,7 +37,7 @@ export default function CodeStudio({light}:{light:boolean}){
  const [width,resize]=usePreference('width',252)
  const [height,raise]=usePreference('height',212)
  const [map,minimap]=usePreference('map',false)
- const [recent,remember]=usePreference<string[]>('recent:'+project!.id,[])
+ const [recent,remember]=usePreference<string[]>('recent:'+projectId,[])
  const [position,cursor]=useState('Ln 1, Col 1')
  const [jump,go]=useState<Issue>()
  const [markers,report]=useState<Record<string,Issue[]>>({})

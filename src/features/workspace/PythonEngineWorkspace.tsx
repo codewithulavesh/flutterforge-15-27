@@ -1,4 +1,5 @@
 import './python-engine-workspace.css';
+import { PreviewSurface } from './PreviewSurface';
 import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, Globe, ImagePlus, LogOut, MessageSquarePlus, Monitor, Smartphone, Tablet, RefreshCw, ShieldCheck, ShieldOff, Sparkles, Wand2, X, Loader2, Code2, Plug, Wallet, MapPin, CalendarCheck } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTerminalStore } from '@/stores/terminal.store';
@@ -15,8 +16,8 @@ import { TurnActions } from './chat/TurnActions';
 import { EngineTrace } from './EngineTrace';
 import { downloadBlob } from '@/utils/exportProject';
 import {
-  exportPythonSource, PythonRequestError, pythonRequest, sameEngineSource, streamPythonEvents, verifiedPreviewUrl,
-  type EngineConversation, type EngineImage, type EngineSource, type PythonEvent, type PythonJob, type PythonJobKind, type PythonPreview, type PythonResult, type VisualContext,
+  enhancePythonPrompt, exportPythonSource, PythonRequestError, pythonRequest, runResponsivePreviewQA, sameEngineSource, streamPythonEvents, verifiedPreviewUrl,
+  type AccessMode, type EngineConversation, type EngineImage, type EngineSource, type PythonEvent, type PythonJob, type PythonJobKind, type PythonPreview, type PythonResult, type ResponsiveQAReport, type VisualContext,
 } from '@/agent/pythonEngineClient';
 import type { ProjectFile, ProjectVersion } from '@/types';
 
@@ -84,14 +85,14 @@ interface EngineContext {
   workingPaths: string[];
   preview?: PythonPreview;
   reloadPreview: () => Promise<void>;
-  visual: boolean;
-  setVisual: (active: boolean) => void;
+  visual: false | VisualContext;
+  setVisual: (active: false | VisualContext) => void;
   pending: boolean;
   error: string;
   webSearch: boolean;
   begin: (kind: PythonJobKind, prompt: string, visual?: VisualContext, images?: EngineImage[],
     effort?: 'fast' | 'balanced' | 'deep', search?: boolean, runtimeKey?: string,
-    requireApproval?: boolean, planId?: string) => Promise<boolean>;
+    requireApproval?: boolean, planId?: string, accessMode?: AccessMode) => Promise<boolean>;
   act: (action: JobAction) => Promise<void>;
   apply: () => Promise<void>;
   exportFiles: () => Promise<void>;
@@ -126,7 +127,7 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
   const eventCursor = useRef({ id: '', seq: 0 });
   const autoApplied = useRef('');
   const [preview, setPreview] = useState<PythonPreview>();
-  const [visual, setVisual] = useState(false);
+  const [visual, setVisual] = useState<false | VisualContext>(false);
   const [webSearch, setWebSearch] = useState(false);
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
@@ -258,12 +259,6 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
                 if (event.operation !== 'delete') paths.push(path);
                 return { id: jobId, paths };
               });
-              void pythonRequest<{ files: EngineSource; revision?: string }>(`jobs/${jobId}/source`, token, { signal: abort.signal })
-                .then(async payload => {
-                  if (abort.signal.aborted || !payload?.files || !Object.keys(payload.files).length) return;
-                  await restoreDraft(project.id, { files: payload.files, revision: payload.revision ?? '' });
-                })
-                .catch(() => { /* Live source sync is best-effort while running. */ });
             }
             const addLine = useTerminalStore.getState().addLine;
             const label = '[' + (event.agent || 'engine') + '] ';
@@ -271,10 +266,13 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
               addLine({ type: event.stream === 'stderr' ? 'error' : 'output', content: label + event.text.trimEnd() });
               return;
             }
+            if (event.type === 'tool_started' && event.tool === 'flutter_check') {
+              addLine({ type: 'command', content: label + ['Flutter check', event.arguments?.check, event.arguments?.path].filter(Boolean).join(' · ') });
+            }
             if (event.type === 'tool_started' && event.tool === 'run_command') {
               addLine({ type: 'command', content: label + '$ ' + String(event.arguments?.command ?? '') });
             }
-            if (event.type === 'tool_completed' && event.tool === 'run_command') {
+            if (event.type === 'tool_completed' && (event.tool === 'run_command' || event.tool === 'flutter_check')) {
               addLine({ type: event.outcome === 'error' ? 'error' : 'success',
                 content: label + 'Exit ' + (event.code ?? 'unknown') + (event.error ? ' · ' + event.error : '') });
             }
@@ -294,7 +292,16 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
               }
               setLiveReply(previous => previous + event.text);
             }
-            if (!event.type.startsWith('reply_') && !event.type.startsWith('reasoning_')) setEvents(previous => [...previous, event].slice(-500));
+            if (!event.type.startsWith('reply_') && !event.type.startsWith('reasoning_')) {
+              // A board event is a complete snapshot. Retain it across long runs
+              // without keeping hundreds of obsolete copies of every file.
+              setEvents(previous => {
+                const board = event.type === 'swarm_updated' ? event : previous[0]?.type === 'swarm_updated' ? previous[0] : undefined;
+                const rest = previous[0]?.type === 'swarm_updated' ? previous.slice(1) : previous;
+                const timeline = event.type === 'swarm_updated' ? rest : [...rest, event].slice(-500);
+                return board ? [board, ...timeline] : timeline;
+              });
+            }
             if (event.status && !['queued', 'running'].includes(event.status)) void checkStatus();
           }, abort.signal);
           await checkStatus();
@@ -405,6 +412,7 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
     setEvents([]);
     setLiveReply('');
     setApplied(false);
+    setVisual(false);
     setConversationId(id);
   }
 
@@ -429,7 +437,8 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
   }
 
   async function begin(kind: PythonJobKind, prompt: string, context?: VisualContext, images?: EngineImage[],
-    effort?: 'fast' | 'balanced' | 'deep', search?: boolean, runtimeKey?: string, requireApproval = true, planId?: string) {
+    effort?: 'fast' | 'balanced' | 'deep', search?: boolean, runtimeKey?: string, requireApproval = true, planId?: string,
+    accessMode: AccessMode = 'workspace_auto') {
     if (submitting.current || pending || active || loadingThread || job?.status === 'paused' || job?.status === 'approval') return false;
     submitting.current = true;
     setError('');
@@ -475,6 +484,7 @@ export function PythonEngineProvider({ project, initialPrompt = '', children }: 
       const body = JSON.stringify({
           prompt, plan_id: planId, expected_revision: saved.revision, visual: context,
           require_approval: runtimeKey ? false : requireApproval, runtime_key: runtimeKey, effort: effort ?? 'fast',
+          access_mode: accessMode,
           search: search || undefined,
           kind: conversationId ? kind : undefined, images: images?.length ? images : undefined,
           request_id: crypto.randomUUID(), source: sameEngineSource(files, saved.files) ? undefined : files,
@@ -657,7 +667,10 @@ export function automaticAction(text: string, hasFiles: boolean, fallback: Pytho
   }
   if (/^(?:plan|design the architecture|create a plan)\b/i.test(command)) return 'plan';
   if (!hasFiles && /^(?:build|create|generate|make|continue)\b/i.test(command)) return 'generate';
-  if (hasFiles && /^(?:add|change|update|modify|edit|remove|delete|implement|refactor|style|rename|replace)\b/i.test(command)) {
+  if (hasFiles && (
+    /^(?:add|change|update|modify|edit|remove|delete|implement|refactor|style|rename|replace)\b/i.test(command)
+    || /^(?:create|build|make|generate)\b.*\b(?:more|other|another|extra|additional|new|screens?|pages?|tabs?|views?|dialogs?|modals?|widgets?|features?|components?|cards?|sections?|buttons?|forms?|routes?|menus?|navbars?|headers?|footers?|settings?|profile)\b/i.test(command)
+  )) {
     return 'modify';
   }
   return fallback;
@@ -715,12 +728,11 @@ export function PythonEngineConversation() {
   }, [engine, prompt]);
   const [mode, setMode] = useState<PythonJobKind>();
   const [effort, setEffort] = useState<'fast' | 'balanced' | 'deep'>('fast');
+  const [accessMode, setAccessMode] = useState<AccessMode>('workspace_auto');
+  const [enhancing, setEnhancing] = useState(false);
   const [search, setSearch] = useState(false);
   const [approvalChoice, setRequireApproval] = useState<boolean>();
   const requireApproval = approvalChoice ?? false;
-  const [screen, setScreen] = useState('');
-  const [component, setComponent] = useState('');
-  const [path, setPath] = useState('');
   const [diff, setDiff] = useState<Array<{ path: string; diff: string }>>();
   const [images, setImages] = useState<EngineImage[]>([]);
   const [attachmentError, setAttachmentError] = useState('');
@@ -731,6 +743,9 @@ export function PythonEngineConversation() {
   const sourceCache = useRef<EngineSource>();
   const fileRequest = useRef(0);
   const composer = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (engine.visual && !(document.activeElement instanceof HTMLInputElement)) composer.current?.focus({ preventScroll: true });
+  }, [engine.visual]);
   const picker = useRef<HTMLInputElement>(null);
   const jobId = engine.job?.id;
   const thread = useRef<HTMLDivElement>(null);
@@ -741,6 +756,11 @@ export function PythonEngineConversation() {
     const element = thread.current;
     if (element && followLatest.current) element.scrollTop = element.scrollHeight;
   }, [jobId, engine.history, engine.events, engine.liveReply, engine.draftPaths, engine.job?.status]);
+  const latestFileUpdateSeq = engine.events.reduce((max, event) =>
+    event.type === 'candidate_file_updated' && event.seq > max ? event.seq : max, 0);
+  useEffect(() => {
+    sourceCache.current = undefined;
+  }, [latestFileUpdateSeq]);
   useEffect(() => {
     setDiff(undefined); setDiffError(''); setOpenCode(undefined); setFileError('');
     fileRequest.current++;
@@ -765,7 +785,13 @@ export function PythonEngineConversation() {
   const generatedFiles = engine.workingPaths;
   function userTurn(turn: PythonJob) {
     if (!turn.prompt) return null;
-    return <ChatMessage role="user" content={turn.prompt}>
+    const wizard = turn.kind === 'generate'
+      ? turn.prompt.match(/^Build [^\n]+\n\nProject: [^\n]+\nTemplate: [^\n]+\nDescription: ([\s\S]+)\nPlatform: [^\n]+\nBackend: [^\n]+\nState Management: [^\n]+\nTheme Mode: [^\n]+\nFlutter Version: [^\n]+\n\nRequirements: [\s\S]+$/)
+      : null;
+    return <ChatMessage role="user" content={wizard?.[1] ?? turn.prompt}>
+      {wizard && <details className="ff-project-brief"><summary>Full build instructions</summary>
+        <div>{turn.prompt}</div>
+      </details>}
       <TurnActions text={turn.prompt} onEdit={() => {
         if (!active) setMode(turn.kind);
         setPrompt(turn.prompt);
@@ -885,9 +911,9 @@ export function PythonEngineConversation() {
           onOpenFile={path => useWorkspaceStore.getState().openFile(path)} />}
         {userTurn(job)}
         {!!job.attachments?.length && <p>{job.attachments.map(item => item.name).join(', ')}</p>}
+        <ImplementationPlan events={engine.events} active={active} onOpenFile={path => void showFile(path)} />
         <JobProgress status={job.status} validating={job.kind === 'validate'} events={engine.events} files={generatedFiles.filter(path => !engine.draftPaths.includes(path))} active={active}
           onOpenFile={path => void showFile(path)} />
-        <ImplementationPlan events={engine.events} active={active} />
         {job.error && <RunError error={job.error} live />}
         <JobReply job={job} liveReply={engine.liveReply} animating={active}
           onRetry={job.status === 'completed' && job.kind === 'chat' && !job.attachments?.length && !engine.pending
@@ -912,11 +938,40 @@ export function PythonEngineConversation() {
           <div className="python-engine-code-head">
             <strong>{openCode.path}</strong>
             <span className="python-engine-code-actions">
-              {useProjectStore.getState().files.some(file => file.path === openCode.path && file.content === openCode.content) &&
+              {useProjectStore.getState().files.some(file => file.path === openCode.path && file.content === openCode.content) ?
               <button type="button" onClick={() => {
                 useWorkspaceStore.getState().openFile(openCode.path);
                 setOpenCode(undefined);
-              }}>Open in editor</button>}
+              }}>Open in editor</button> :
+              <button type="button" onClick={() => {
+                const currentProject = useProjectStore.getState().currentProject;
+                if (!currentProject) return;
+                const savedPath = openCode.path;
+                const savedContent = openCode.content;
+                const nextFile = browserFile(currentProject.id, savedPath, savedContent);
+                if (isSupabaseConfigured) {
+                  void supabase.from('project_files').upsert(
+                    { project_id: currentProject.id, path: savedPath, content: savedContent, is_directory: false, file_type: nextFile.file_type },
+                    { onConflict: 'project_id,path' },
+                  ).then(({ error }) => {
+                    if (error) { setFileError(error.message); return; }
+                    return useProjectStore.getState().loadFiles(currentProject.id).then(() => {
+                      useWorkspaceStore.getState().openFile(savedPath);
+                    });
+                  });
+                } else {
+                  updateBrowserProject(currentProject.id, entry => {
+                    const existing = entry.files.findIndex(f => f.path === savedPath);
+                    const files = existing >= 0
+                      ? entry.files.map((f, i) => i === existing ? { ...f, content: savedContent } : f)
+                      : [...entry.files, nextFile];
+                    return { ...entry, files };
+                  });
+                  void useProjectStore.getState().loadFiles(currentProject.id).then(() => {
+                    useWorkspaceStore.getState().openFile(savedPath);
+                  });
+                }
+              }}>Save to Code</button>}
               <button type="button" onClick={() => setOpenCode(undefined)}>Close</button>
             </span>
           </div>
@@ -953,21 +1008,21 @@ export function PythonEngineConversation() {
           {job.status === 'failed' && job.kind === 'generate' && engine.draftPaths.length > 0 &&
             <button type="button" disabled={engine.pending} onClick={() => void engine.begin('repair',
               'Complete missing entry files and repair the saved Flutter draft. Preserve the project features and tests.',
-              undefined, undefined, effort, false, undefined, requireApproval)}>Repair saved draft</button>}
+              undefined, undefined, effort, false, undefined, requireApproval, undefined, accessMode)}>Repair saved draft</button>}
           {job.status === 'failed' && job.kind === 'validate' ? <>
             <button type="button" disabled={engine.pending} onClick={() => void engine.begin('validate', '')}>
               Validate current files
             </button>
             <button type="button" disabled={engine.pending} onClick={() => void engine.begin('repair',
               'Repair the failing Flutter checks using the existing project files. Preserve the current features and tests.',
-              undefined, undefined, effort, false, undefined, requireApproval)}>
+              undefined, undefined, effort, false, undefined, requireApproval, undefined, accessMode)}>
               Repair project
             </button>
           </> : <>
             {job.status === 'failed' && job.kind !== 'generate' && result?.validation && !result.validation.passed &&
               <button type="button" disabled={engine.pending} onClick={() => void engine.begin('repair',
                 'Repair the failing Flutter checks using the existing project files. Preserve the current features and tests.',
-                undefined, undefined, effort, false, undefined, requireApproval)}>
+                undefined, undefined, effort, false, undefined, requireApproval, undefined, accessMode)}>
                 Repair project
               </button>}
             {['failed', 'cancelled'].includes(job.status) && <button type="button" disabled={engine.pending} onClick={() => void engine.act('retry')}>Retry</button>}
@@ -1004,9 +1059,9 @@ export function PythonEngineConversation() {
         }).catch(() => { /* Keep prompt if steering fails. */ });
         return;
       }
-      const context = engine.visual ? { screen: screen.trim(), component: component.trim(), ...(path.trim() ? { path: path.trim() } : {}) } : undefined;
+      const context = engine.visual || undefined;
       void engine.begin(effectiveMode, prompt.trim(), context, images, effort, needsPrompt && search,
-        undefined, requireApproval).then(started => {
+        undefined, requireApproval, undefined, accessMode).then(started => {
         if (!started) return;
         setPrompt(current => current === prompt ? '' : current);
         setMode(undefined);
@@ -1014,15 +1069,22 @@ export function PythonEngineConversation() {
         try { localStorage.removeItem(engine.handoffKey); } catch { /* Storage can be unavailable. */ }
       });
     }}>
-      {engine.visual && <fieldset>
+      {engine.visual && <fieldset className="ff-visual-target">
         <legend>Visual edit context</legend>
-        <p>Describe the screen and component in the preview.</p>
-        <label>Screen <input required value={screen} onChange={event => setScreen(event.target.value)} /></label>
-        <label>Component <input required value={component} onChange={event => setComponent(event.target.value)} /></label>
-        <label>Source path (optional) <input value={path} onChange={event => setPath(event.target.value)} /></label>
-        <button type="button" onClick={() => engine.setVisual(false)}>Clear visual context</button>
+        <div><strong>{engine.visual.screen}</strong>
+          <button type="button" aria-label="Clear visual context" onClick={() => engine.setVisual(false)}><X size={15}/></button>
+        </div>
+        <p>{engine.visual.component}</p>
+        <details><summary>Adjust target</summary>
+          {(['screen','component','path'] as const).map(key => <label key={key}>
+            {{screen:'Screen',component:'Component',path:'Source path (optional)'}[key]}
+            <input required={key !== 'path'} maxLength={key==='path'?240:500}
+              value={(engine.visual && engine.visual[key]) || ''}
+              onChange={event => engine.visual && engine.setVisual({...engine.visual,[key]:event.target.value || (key==='path'?undefined:'')})}/>
+          </label>)}
+        </details>
       </fieldset>}
-      {!active && !awaitingApproval && job?.status !== 'paused' && !prompt.trim() && hasBuilt && (
+      {!engine.visual && !active && !awaitingApproval && job?.status !== 'paused' && !prompt.trim() && hasBuilt && (
         <div className="ff-suggestions" aria-label="Quick suggestions">
           {([
             ['Validate & run', 'validate it and run the project'],
@@ -1057,7 +1119,7 @@ export function PythonEngineConversation() {
           }
         }}
         onChange={event => setPrompt(event.target.value)}
-        placeholder={needsPrompt ? 'Ask FlutterForge…' : 'Optional instructions…'} />
+        placeholder={engine.visual ? 'What should change here?' : needsPrompt ? 'Ask FlutterForge…' : 'Optional instructions…'} />
       {images.map((image, index) => <button key={`${image.name}:${index}`} type="button" className="studio-reference"
         aria-label={`Remove ${image.name}`} onClick={() => setImages(previous => previous.filter((_, position) => position !== index))}>
         <span>{image.name}</span><X size={14} />
@@ -1073,7 +1135,7 @@ export function PythonEngineConversation() {
           <button type="button" title="Attach design references" aria-label="Attach design references"
             disabled={readingImages || engine.pending || images.length === 2} onClick={() => picker.current?.click()}><ImagePlus size={18} /></button>
         </>}
-        <label><select aria-label="Action" value={engine.visual ? 'modify' : (mode ?? 'auto')} disabled={engine.visual}
+        <label><select aria-label="Action" value={engine.visual ? 'modify' : (mode ?? 'auto')} disabled={Boolean(engine.visual)}
           onChange={event => setMode(event.target.value === 'auto' ? undefined : event.target.value as PythonJobKind)}>
           <option value="auto">{`Auto (${operations[autoMode]})`}</option>
           {Object.entries(operations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -1084,6 +1146,28 @@ export function PythonEngineConversation() {
           <option value="balanced">Balanced</option>
           <option value="deep">Deep</option>
         </select><ChevronDown size={14} /></label>
+        <label><select aria-label="Access mode" title="Agent workspace access policy"
+          value={accessMode} onChange={event => setAccessMode(event.target.value as 'read_only' | 'workspace_auto' | 'full_auto_sandbox')}>
+          <option value="read_only">Read-only</option>
+          <option value="workspace_auto">Workspace auto</option>
+          <option value="full_auto_sandbox">Full auto</option>
+        </select><ChevronDown size={14} /></label>
+        {needsPrompt && <button type="button" className="python-engine-enhance" aria-label="Enhance prompt"
+          title="Expand short prompt into a strict Flutter engineering spec"
+          disabled={engine.pending || enhancing || !prompt.trim()}
+          onClick={() => {
+            const raw = prompt.trim();
+            if (!raw || enhancing) return;
+            setEnhancing(true);
+            setAttachmentError('');
+            void enhancePythonPrompt(raw, engine.token, true).then(result => {
+              if (result.compiled) setPrompt(result.compiled);
+            }).catch(err => {
+              setAttachmentError(message(err));
+            }).finally(() => setEnhancing(false));
+          }}>
+          {enhancing ? <Loader2 className="animate-spin" size={16} /> : <Sparkles size={16} />}<span>Enhance</span>
+        </button>}
         <button type="button" className="python-engine-approval" aria-label="Require approval" aria-pressed={requireApproval}
           title={requireApproval ? 'Approval required: review the candidate diff before validation' : 'Approval off: validate automatically after implementation'}
           disabled={engine.pending} onClick={() => setRequireApproval(!requireApproval)}>
@@ -1157,10 +1241,91 @@ function PreviewCard() {
   </div>;
 }
 
+type Inspection = {
+  image: string;
+  tree: string;
+  errors: string[];
+  network_errors: string[];
+  error?: string;
+};
+
+function InspectPreview({ endpoint, token, device }: { endpoint: string; token: string; device: string }) {
+  const [result, setResult] = useState<Inspection>();
+  const [qaResult, setQaResult] = useState<ResponsiveQAReport>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [qaBusy, setQaBusy] = useState(false);
+  const request = useRef<AbortController>();
+  useEffect(() => () => request.current?.abort(), []);
+  const [width, height] = device === 'phone' ? [390, 844] : device === 'tablet' ? [820, 1180] : [1280, 800];
+  async function inspect() {
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
+    setError('');
+    setResult(undefined);
+    try {
+      const response = await pythonRequest<Inspection>(endpoint, token, {
+        method: 'POST', body: JSON.stringify({ width, height }), signal: controller.signal,
+      });
+      if (!controller.signal.aborted) setResult(response);
+    } catch (err) {
+      if (!controller.signal.aborted) setError(message(err));
+    } finally {
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+  async function runQa() {
+    const match = endpoint.match(/^projects\/([^/]+)\/preview\/([^/]+)\/inspect$/);
+    if (!match) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setQaBusy(true);
+    setError('');
+    setQaResult(undefined);
+    try {
+      const response = await runResponsivePreviewQA(match[1], match[2], token, controller.signal);
+      if (!controller.signal.aborted) setQaResult(response);
+    } catch (err) {
+      if (!controller.signal.aborted) setError(message(err));
+    } finally {
+      if (!controller.signal.aborted) setQaBusy(false);
+    }
+  }
+  return <>
+    <button type="button" onClick={() => void inspect()} disabled={busy || qaBusy} aria-label="Inspect preview"
+      title={`Check a fresh page load at ${width} × ${height} in an offline browser`}>
+      {busy ? <Loader2 size={16} /> : <ShieldCheck size={16} />}{busy ? 'Inspecting…' : 'Inspect'}
+    </button>
+    <button type="button" onClick={() => void runQa()} disabled={busy || qaBusy} aria-label="Responsive QA"
+      title="Check 320px, 390px, and 1280px viewports for overflows and runtime errors">
+      {qaBusy ? <Loader2 size={16} /> : <Smartphone size={16} />}{qaBusy ? 'Checking QA…' : 'QA'}
+    </button>
+    {qaResult && <span className="sr-only" role="status">{qaResult.summary}</span>}
+    {(error || result) && <section className="studio-inspection" aria-label="Browser inspection" aria-live="polite">
+      <button type="button" aria-label="Close inspection" onClick={() => { setResult(undefined); setError(''); }}><X size={15} /></button>
+      {error && <p role="alert">{error}</p>}
+      {qaResult && <>
+        <strong>{qaResult.summary}</strong>
+        {qaResult.defects.length > 0 && <pre role="alert">{qaResult.repair_context}</pre>}
+      </>}
+      {result && <>
+        <strong>{width} × {height} · {result.error ? 'Page load reported issues' : 'Page loaded without errors'}</strong>
+        {result.error && <pre role="alert">{[result.error, ...result.errors, ...result.network_errors].join('\n')}</pre>}
+        <details><summary>Screenshot and accessible controls</summary>
+          <img src={`data:image/jpeg;base64,${result.image}`} alt="Offline preview capture" />
+          <pre>{result.tree || 'No accessible controls found.'}</pre>
+        </details>
+      </>}
+    </section>}
+  </>;
+}
+
 export function PythonEnginePreview() {
   const engine = useContext(Context)!;
   const setActiveView = useWorkspaceStore(state => state.setActiveView);
   const [device, setDevice] = useState('desktop');
+  const [picking, setPicking] = useState(false);
   const [reload, setReload] = useState(0);
   const [runtime, setRuntime] = useState<Array<{ level: string; text: string }>>([]);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -1213,6 +1378,7 @@ export function PythonEnginePreview() {
     }, 800);
     return () => window.clearTimeout(timer);
   }, [autoRepair, engine, faultKey, url]);
+  useEffect(() => { setPicking(false); }, [url, reload, device, engine.pending]);
   if (!url) return <PreviewCard />;
   return <div className="python-engine-preview">
     <div className="python-engine-preview-tools">
@@ -1226,16 +1392,35 @@ export function PythonEnginePreview() {
           ))}
       </div>
       <button type="button" onClick={() => void engine.reloadPreview().then(() => setReload(value => value + 1))} aria-label="Refresh" title="Refresh"><RefreshCw size={16} /></button>
-      <button className="studio-edit" type="button" onClick={() => { engine.setVisual(true); setActiveView('ai-builder'); }}
-        aria-label="Describe a visual edit" title="Visual edit"><Wand2 size={16} /><span>Visual edit</span></button>
+      {engine.preview?.status === 'ready' && <InspectPreview key={`${url}:${reload}:${device}`}
+        endpoint={`${engine.projectPath}/preview/${new URL(url).pathname.split('/')[2]}/inspect`} token={engine.token} device={device} />}
+      <button className="studio-edit" type="button" aria-pressed={picking}
+        disabled={engine.pending || isActive(engine.job) || engine.job?.status === 'approval' || engine.job?.status === 'paused'}
+        onClick={() => setPicking(previous => !previous)}
+        aria-label="Describe a visual edit" title="Visual edit"><Wand2 size={16} /><span>{picking ? 'Cancel selection' : 'Visual edit'}</span></button>
       <label className="studio-repair" title="Auto-repair">
         <input type="checkbox" aria-label="Auto-repair" checked={autoRepair} onChange={event => setAutoRepair(event.target.checked)} />
         <span>Auto-repair</span>
       </label>
       {engine.preview?.status === 'previous' && <span role="status">Previous verified build</span>}
     </div>
-    <iframe ref={frame} key={`${url}:${reload}`} title="Verified Flutter preview" data-device={device} src={url}
-      sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" />
+    {picking && <div className="ff-selection-hint" role="status">Click a control or drag an area
+      <button type="button" onClick={() => {
+        setPicking(false);
+        engine.setVisual({screen: device === 'phone' ? 'Mobile' : device === 'tablet' ? 'Tablet' : 'Desktop', component:'Entire screen'});
+        setActiveView('ai-builder');
+      }}>Edit whole screen</button>
+    </div>}
+    <PreviewSurface frame={frame} url={url} device={device} picking={picking} onCancel={() => setPicking(false)}
+      onSelect={target => {
+        setPicking(false);
+        engine.setVisual(target);
+        const panel = frame.current?.closest('main')?.querySelector('.workspace-chat-panel');
+        if (!panel?.getClientRects().length) setActiveView('ai-builder');
+      }}>
+      <iframe ref={frame} key={`${url}:${reload}`} title="Verified Flutter preview" data-device={device} src={url}
+        tabIndex={picking ? -1 : undefined} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" />
+    </PreviewSurface>
     {runtime.length > 0 && <details className="python-engine-runtime">
       <summary>Preview logs ({runtime.length})</summary>
       {runtime.some(entry => entry.level === 'error') && <button type="button"

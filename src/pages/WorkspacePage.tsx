@@ -48,6 +48,12 @@ export function WorkspacePage() {
   const loadSeq = useRef(0);
   useKeyboardShortcuts();
   useEffect(() => {
+    // Reset any scroll offset carried over from /dashboard or marketing pages.
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [projectId]);
+  useEffect(() => {
     if (!projectId) return;
     const seq = ++loadSeq.current;
     setSettledProjectId(undefined); setLoadError('');

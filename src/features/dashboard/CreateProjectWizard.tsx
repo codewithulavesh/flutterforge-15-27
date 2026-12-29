@@ -76,6 +76,11 @@ function SettingSelect({
   );
 }
 
+function suggestedName(description: string) {
+  const title = description.trim().match(/^(?:build|create|make)\s+([A-Z][\w-]{1,39})(?=,|\s+[-–—])/i);
+  return title?.[1] ?? '';
+}
+
 export function CreateProjectWizard({
   open,
   onClose,
@@ -89,7 +94,7 @@ export function CreateProjectWizard({
   const { createProject } = useProjectStore();
 
   const [prompt, setPrompt] = useState(initialDescription);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(() => suggestedName(initialDescription));
   const [selectedTemplate, setSelectedTemplate] = useState<Template>(TEMPLATES[0]);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
@@ -114,8 +119,7 @@ export function CreateProjectWizard({
       if (initialDescription) {
         setPrompt(initialDescription);
         if (!name) {
-          const words = initialDescription.trim().split(/\s+/).slice(0, 3).join(' ');
-          setName(words.length > 20 ? 'My Flutter App' : words);
+          setName(suggestedName(initialDescription));
         }
       }
       setTimeout(() => textareaRef.current?.focus(), 60);
@@ -130,9 +134,16 @@ export function CreateProjectWizard({
   );
   const willUseSupabase = backendMode === 'supabase' ? true : backendMode === 'local' ? false : autoNeedsSupabase;
 
+  // Explicit requirements take precedence over the wizard presets.
+  const sdkOnly = /\b(no (?:external |third[- ]party )?(?:packages|dependencies)|flutter sdk only|sdk[- ]only)\b/i.test(prompt);
+  const resolvedState = sdkOnly ? 'setState' : stateManagement;
+  const explicitTheme = /\blight (?:mode|theme)\b/i.test(prompt) ? 'light'
+    : /\bdark (?:mode|theme)\b/i.test(prompt) ? 'dark' : undefined;
+  const resolvedTheme = explicitTheme ?? themeMode;
+
   const settingsSummary = [
-    STATE_LABELS[stateManagement] ?? stateManagement,
-    THEME_LABELS[themeMode] ?? themeMode,
+    sdkOnly ? 'Flutter SDK' : STATE_LABELS[stateManagement] ?? stateManagement,
+    THEME_LABELS[resolvedTheme] ?? resolvedTheme,
     PLATFORM_LABELS[platform] ?? platform,
     willUseSupabase ? 'Supabase' : 'Local',
   ].join(' · ');
@@ -167,7 +178,7 @@ export function CreateProjectWizard({
       return;
     }
 
-    const finalName = name.trim() || selectedTemplate.suggestedName || 'My Flutter App';
+    const finalName = name.trim() || suggestedName(finalPrompt) || selectedTemplate.suggestedName || 'My Flutter App';
     const usesSupabase = backendMode === 'supabase'
       ? true
       : backendMode === 'local'
@@ -180,10 +191,11 @@ export function CreateProjectWizard({
       project = await createProject({
         name: finalName,
         description: finalPrompt,
+        ...(sdkOnly && !usesSupabase && selectedTemplate.id === 'blank' ? { starter: 'empty' as const } : {}),
         template: selectedTemplate.id,
         flutter_version: flutterVersion,
-        state_management: stateManagement,
-        theme_mode: themeMode,
+        state_management: resolvedState,
+        theme_mode: resolvedTheme,
         platform,
       });
     } catch (error) {
@@ -199,18 +211,19 @@ export function CreateProjectWizard({
         : 'None — local only (no auth, no database, no SQL)';
       const backendRequirements = usesSupabase
         ? 'Include Supabase initialization, auth where useful, RLS SQL migrations, complete services and screens.'
+        : sdkOnly ? 'Use only the Flutter SDK and flutter_test. Keep all state in memory. No third-party packages.'
         : 'Do NOT use Supabase or any backend. Keep state local (shared_preferences/Hive if persistence is needed). No SQL, no auth screens, no service layer.';
 
       const richPrompt =
-        `Build a production-grade Flutter ${selectedTemplate.name} app called "${finalName}".\n\n` +
+        `Build a Flutter app called "${finalName}".\n\n` +
         `Project: ${finalName}\n` +
         `Template: ${selectedTemplate.id} - ${selectedTemplate.description}\n` +
         `Description: ${finalPrompt}\n` +
         `Platform: ${platform}\n` +
         `Backend: ${backendLine}\n` +
-        `State Management: ${stateManagement}\n` +
-        `Theme Mode: ${themeMode}\n` +
-        `Flutter Version: ${flutterVersion}\n\n` +
+        `State Management: ${resolvedState}\n` +
+        `Theme Mode: ${resolvedTheme} (preset, follow explicit colors in Description)\n` +
+        `Flutter Version: ${flutterVersion} (Flutter target, use the worker Dart SDK for environment.sdk)\n\n` +
         `Requirements: Generate complete, runnable Flutter code with Material 3, a coherent theme, responsive layouts and every requested feature. ${backendRequirements}`;
 
       reset();
@@ -232,8 +245,8 @@ export function CreateProjectWizard({
           projectName: finalName,
           platform,
           usesSupabase,
-          stateManagement,
-          themeMode,
+          stateManagement: resolvedState,
+          themeMode: resolvedTheme,
         },
       });
     } else {
@@ -394,17 +407,17 @@ export function CreateProjectWizard({
             {showAdvanced && (
               <div className="ff-fade-in space-y-3.5 border-t border-[var(--fb-line)] p-3.5" id={advancedId}>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <SettingSelect label="State management" onChange={setStateManagement} value={stateManagement}>
+                  {sdkOnly ? <p className="text-xs self-center">Flutter SDK · setState (no packages)</p> : <SettingSelect label="State management" onChange={setStateManagement} value={stateManagement}>
                     <option value="provider">Provider</option>
                     <option value="riverpod">Riverpod</option>
                     <option value="bloc">BLoC</option>
-                  </SettingSelect>
+                  </SettingSelect>}
 
-                  <SettingSelect label="Theme preset" onChange={setThemeMode} value={themeMode}>
+                  {explicitTheme ? <p className="text-xs self-center">Theme · {THEME_LABELS[explicitTheme]} (from prompt)</p> : <SettingSelect label="Theme preset" onChange={setThemeMode} value={resolvedTheme}>
                     <option value="dark">Dark</option>
                     <option value="light">Light</option>
                     <option value="system">System</option>
-                  </SettingSelect>
+                  </SettingSelect>}
 
                   <SettingSelect
                     label="Backend"

@@ -215,3 +215,21 @@ To exercise the same services without model inference, supply an exported SDK-on
 ```sh
 backend/.venv/bin/python backend/benchmarks/studio_live.py --fixture outputs/plan-recovery/Count.zip
 ```
+
+## Generation and repair harness
+
+Studio records the selected route on each job. A new single-screen app with an explicit SDK-only constraint can use a fixed manifest and separate implementation and widget-test tasks. Service requests, existing files, images and saved plans keep the general workflow. User approval still applies before validation.
+
+Specialists inspect source and propose patches. The coordinator checks the assigned paths and runs the Dart parser in the Flutter worker before accepting changed Dart source. Direct assistant edits commit the workspace and tool checkpoint in one transaction. Use the revision returned by a read with `apply_patch`. A stale patch requires a fresh read. `restore_checkpoint` restores a file from the start of the current job.
+
+Repeated validation failures trigger dependency inspection and then a component repair. The retry budget is bounded. Tool observations are condensed for model input while Studio retains the conversation. The repair strategy history is local to the run.
+
+The optional `inspect_preview` tool runs Chromium against a verified web build in an offline container. It supports labeled buttons, text fields, visible text assertions, accessibility snapshots, screenshots and runtime error collection. The worker expects a local `unclecode/crawl4ai:latest` image or a compatible `FF_BROWSER_IMAGE` with Python Playwright and Chromium. It never pulls an image during inspection. Captures are stored under the worker data directory.
+
+Run the harness tests from the repository root. Set the optional preview path to a built counter with Add one and Reset buttons for phone and desktop checks. Omit either variable to skip the corresponding integration test.
+
+```sh
+FF_TEST_DOCKER_IMAGE=flutterforge/flutter-worker:local \
+FF_TEST_TALLY_PREVIEW="/absolute/path/to/data/previews/<preview-id>" \
+backend/.venv/bin/python -m pytest -q backend/tests/test_harness_integration.py
+```

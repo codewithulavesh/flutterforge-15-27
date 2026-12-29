@@ -34,13 +34,13 @@ function StatusIcon({ status }: { status: Status }) {
 /** TerminalDemo-style tool glyphs: the icon names what the row actually did. */
 function ToolIcon({ tool }: { tool?: string }) {
   if (tool === 'run_command') return <SquareTerminal />;
-  if (tool === 'read_file') return <FileText />;
-  if (tool === 'search_source') return <Search />;
-  if (tool === 'list_files') return <FolderTree />;
-  if (tool === 'write_file' || tool === 'patch_file' || tool === 'file') return <FilePenLine />;
+  if (tool === 'read_file' || tool === 'read_range') return <FileText />;
+  if (tool === 'search_source' || tool === 'find_references') return <Search />;
+  if (tool === 'list_files' || tool === 'dependency_graph') return <FolderTree />;
+  if (tool === 'write_file' || tool === 'patch_file' || tool === 'apply_patch' || tool === 'file') return <FilePenLine />;
   if (tool === 'delete_file') return <Trash2 />;
-  if (tool === 'web_search' || tool === 'web_read') return <Globe />;
-  if (tool === 'flutter-validation' || tool === 'flutter_validation') return <FlaskConical />;
+  if (tool === 'web_search' || tool === 'web_read' || tool === 'inspect_preview') return <Globe />;
+  if (tool === 'flutter-validation' || tool === 'flutter_validation' || tool === 'flutter_check') return <FlaskConical />;
   return <Wrench />;
 }
 
@@ -110,7 +110,7 @@ function StepRow({ step, streaming, waiting, onOpenFile }: {
           )}
           {step.output?.trim() && (
             <CodeBlock
-              language={step.tool === 'run_command' ? 'terminal' : (step.tool === 'file' || step.tool === 'patch_file') ? 'diff' : step.tool ?? 'output'}
+              language={step.tool === 'run_command' || step.tool === 'flutter_check' ? 'terminal' : (step.tool === 'file' || step.tool === 'patch_file' || step.tool === 'apply_patch') ? 'diff' : step.tool ?? 'output'}
               code={step.output}
               maxHeight={240}
             />
@@ -191,7 +191,9 @@ export function EngineTrace({ events, active: busy, jobStatus, onOpenFile, embed
   const thinking = active && start && !answer;
   const duration = start?.at != null && answer?.at != null ? Math.max(0, answer.at - start.at) : undefined;
   const [expanded, setExpanded] = useState<boolean>();
-  const failed = tasks.some(task => displayStatus(task.status, active || Boolean(waiting)) === 'error');
+  const hadErrors = tasks.some(task => displayStatus(task.status, active || Boolean(waiting)) === 'error');
+  const completedWithErrors = jobStatus === 'completed' && hadErrors;
+  const failed = hadErrors && !completedWithErrors;
   const summaryStatus = active ? 'running' : failed ? 'error' : waiting ? 'pending' : 'done';
   const count = tasks.reduce((sum, task) => sum + Math.max(1, task.steps.length), 0);
 
@@ -223,7 +225,7 @@ export function EngineTrace({ events, active: busy, jobStatus, onOpenFile, embed
         <TraceCollapsibleTrigger>
           <TraceLine status={summaryStatus}>
             <TraceIcon><StatusIcon status={summaryStatus === 'done' ? undefined : summaryStatus} /></TraceIcon>
-            <TraceTitle>{waiting ?? (thinking ? 'Thinking' : active ? 'Working' : failed ? 'Activity with errors' : 'Activity')} · {count} {count === 1 ? 'step' : 'steps'}</TraceTitle>
+            <TraceTitle>{waiting ?? (thinking ? 'Thinking' : active ? 'Working' : failed ? 'Activity with errors' : completedWithErrors ? 'Completed with earlier errors' : 'Activity')} · {count} {count === 1 ? 'step' : 'steps'}</TraceTitle>
             {duration != null && <TraceDescription title="Time to first reply">{duration.toFixed(1)} s to reply</TraceDescription>}
           </TraceLine>
         </TraceCollapsibleTrigger>
